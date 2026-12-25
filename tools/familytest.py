@@ -114,7 +114,7 @@ class Family(unittest.TestCase):
         self.assertEqual(set(z), {'name', 'trainer', 'badges', 'champion', 'caught', 'seen', 'top', 'minutes', 'savedAt', 'rank'}, 'nothing else leaves the server')
         self.assertEqual(self.api('save', {'save': {'name': 'TOM', 'badges': ['BOULDERBADGE'] * 9, 'dex': {'caught': {'ABRA': 1}}}, 'force': True}, t, 'PUT')[0], 200)
         self.assertEqual(next(p for p in self.api('scoreboard')[1]['players'] if p['name'] == 'Tom')['caught'], 1, 'a new save shows at once')
-        with open_url(f'http://127.0.0.1:{self.port}/scoreboard') as page: self.assertIn('SCOREBOARD', page.read().decode()); self.assertIn('text/html', page.headers['Content-Type'])
+        with open_url(f'http://127.0.0.1:{self.port}/scoreboard') as page: self.assertIn('BESTENLISTE', page.read().decode()); self.assertIn('text/html', page.headers['Content-Type'])
 
     def test_the_public_server_has_no_scoreboard(self):
         with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
