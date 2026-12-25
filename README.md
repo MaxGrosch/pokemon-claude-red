@@ -81,6 +81,11 @@ node tools/build_dist.js      # bundles index.html + src/ into dist/
 python3 tools/serve.py        # http://localhost:8784
 ```
 
+### Play on your home network
+
+`uv run tools/family.py` serves the game to every device in the WLAN, with accounts by name and password. It needs only
+[uv](https://docs.astral.sh/uv/). Guide (in German): [docs/familien-server.md](docs/familien-server.md).
+
 ### Controls
 
 | | Keyboard | Touch | Gamepad |
@@ -195,6 +200,7 @@ drivers are built on top of it:
 | `node tools/pvpfuzz.js` | Two copies of the game fight random link battles through their picks alone; every turn must match in both. |
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
 | `node tools/extrastest.js` | The EXTRAS menu: every item, all 151 POKéMON and their moves, full bags and boxes, the screens by button, double speed. |
+| `uv run tools/familytest.py` | The home network server: names, passwords, saves after a restart, backups, nothing sent outside. |
 | `node tools/warpcheck.js` | Walks the warp graph and checks every exit leads back where it came from. |
 | `node tools/rendermap.js <Map> out.png` | Renders a whole map. `monsheet.js`, `vfxsheet.js` and `charsheet.js` do the same for Pokémon, move animations and characters. |
 

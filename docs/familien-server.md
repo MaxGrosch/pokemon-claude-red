@@ -1,0 +1,60 @@
+# Spielen im Heimnetz
+
+Ein Laptop startet den Server, alle anderen Geräte im WLAN spielen im Browser. Jeder hat einen eigenen Account mit Name und Passwort.
+
+## Einrichten (einmalig, Linux Mint)
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh      # nur falls uv noch fehlt
+git clone https://github.com/MaxGrosch/pokemon-claude-red.git
+cd pokemon-claude-red
+git switch feature/extras-menu
+```
+
+Mehr ist nicht nötig: kein Node.js, keine Python-Pakete. Fehlt ein passendes Python (ab 3.10), lädt uv es selbst.
+
+## Starten und beenden
+
+```sh
+uv run tools/family.py
+```
+
+Das Skript zeigt die Adresse für die anderen Geräte an, z. B. `http://192.168.178.20:8784`. `Strg+C` beendet den Server. Accounts und Spielstände bleiben erhalten.
+
+- **Kein Zugriff von anderen Geräten?** Ist die Firewall (ufw) aktiv, zeigt das Skript den passenden Freigabebefehl an. Bei einem Gast-WLAN sind Geräte oft voneinander getrennt: dann das normale WLAN nutzen.
+- **Feste Adresse:** Dem Laptop im Router eine feste IP zuweisen (FRITZ!Box: „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“). Browser speichern Login und lokalen Spielstand je Adresse. Auf einem Gerät also immer dieselbe Adresse verwenden.
+- **Standby:** Solange der Server läuft, verhindert das Skript den automatischen Standby. Den Deckel offen lassen.
+- **Anderer Port:** `uv run tools/family.py start --port 9000`
+
+## Spielen
+
+1. Im Titelmenü `LOG IN` → `CREATE ACCOUNT`. Name: 2 bis 20 Zeichen, Groß- und Kleinschreibung egal. Passwort: mindestens 8 Zeichen.
+2. Spielen und im START-Menü **SAVE** wählen. Nur dabei wird gespeichert, es gibt kein automatisches Speichern.
+3. An einem anderen Gerät einloggen: Der Spielstand ist da.
+
+**Mehrere Personen an einem Gerät:** im Titelmenü `PLAYER: NAME` → `LOG OUT`, dann loggt sich die nächste Person ein. War der Server beim Ausloggen nicht erreichbar, bleibt der Spielstand auf diesem Gerät liegen und kommt beim nächsten Login zurück.
+
+**Zwei Geräte gleichzeitig mit einem Account:** vermeiden. Beim Speichern fragt das Spiel dann, welcher Stand gelten soll.
+
+## Verwalten
+
+```sh
+uv run tools/family.py accounts               # Accounts und letzter Spielstand
+uv run tools/family.py set-password Anna      # Passwort vergessen
+uv run tools/familytest.py                    # prüft den Server mit einer Wegwerf-Datenbank
+```
+
+## Daten und Backup
+
+- Alles liegt in `data/claudered.db` (SQLite). Die Datei entsteht beim ersten Start und wird von Git ignoriert.
+- Der erste Start eines Tages legt eine Kopie in `data/backups/` ab, die letzten 14 bleiben erhalten.
+- Wiederherstellen: Server beenden, dann z. B. `cp data/backups/claudered-2026-12-26.db data/claudered.db`.
+- `git clean -x` löscht ignorierte Dateien, also auch die Datenbank.
+
+## Sicherheit
+
+- Passwörter liegen nur als gesalzener scrypt-Hash in der Datenbank.
+- Es gibt **kein HTTPS**: Im WLAN laufen Passwörter unverschlüsselt. Keine Passwörter nehmen, die ihr woanders nutzt.
+- Keine Portfreigabe im Router einrichten. Zusätzlich lehnt der Server Verbindungen von öffentlichen Adressen ab.
+- Newsletter und Statistik des Originals sind abgeschaltet, es wird nichts nach außen gesendet.
+- Manche Browser erlauben Gamepads nur über HTTPS. Am Laptop selbst klappt es über `http://localhost:8784`.
