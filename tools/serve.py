@@ -10,6 +10,12 @@
 #   python3 tools/serve.py export                print the email list (bar signups + opted-in accounts) as CSV
 #   python3 tools/serve.py sync-newsletter       re-send any signup the newsletter didn't accept yet
 #   python3 tools/serve.py stats [days]          gameplay report: visitors, the progress funnel, milestones, leaderboard
+#   python3 tools/serve.py accounts              list the accounts and when each last saved
+#   python3 tools/serve.py set-password <login>  give an account a new password (asked for, not echoed) and log it out everywhere
+#
+# CLAUDERED_HOST is the address to listen on (default 127.0.0.1: this computer only). CLAUDERED_FAMILY=1 is for playing
+# on a home network, set by tools/family.py: accounts have a name instead of an email, nothing is forwarded to the
+# newsletter or logged as analytics, and only private addresses may connect.
 #
 # Newsletter: every signup is kept here first, then forwarded to the Levy Street list on Notifuse in the background
 # (NEWSLETTER_URL / NEWSLETTER_WORKSPACE / NEWSLETTER_LIST override the defaults below; its status is in `synced`).
@@ -17,16 +23,27 @@
 # Passwords are never stored: only a salted scrypt hash (n=2^17, r=8, p=1, the OWASP minimum). Sessions are random
 # 256-bit tokens held by the browser; the server keeps only their SHA-256. The database sits outside the web root,
 # is git-ignored, and nothing here reads emails back over HTTP.
-import base64, collections, csv, hashlib, hmac, http.server, json, os, re, secrets, sqlite3, statistics, sys, threading, time, urllib.error, urllib.request
+import base64, collections, csv, getpass, hashlib, hmac, http.server, ipaddress, json, os, re, secrets, sqlite3, statistics, sys, threading, time, unicodedata, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.environ.get('CLAUDERED_DB', os.path.join(ROOT, 'data', 'claudered.db'))
 EMAIL = re.compile(r'^[^@\s"<>]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+NAME = re.compile(r"^[^\W_][\w .'-]{0,18}[^\W_]$")  # family mode: 2-20 letters (any language), digits, spaces, _ . ' -
 SESSION_DAYS, MAX_SAVE = 365, 512 * 1024
+HOST, FAMILY = os.environ.get('CLAUDERED_HOST', '127.0.0.1'), os.environ.get('CLAUDERED_FAMILY') == '1'
 NEWSLETTER_URL = os.environ.get('NEWSLETTER_URL', 'https://notifuse.mogged.email/subscribe')
 NEWSLETTER_WORKSPACE = os.environ.get('NEWSLETTER_WORKSPACE', 'levystreet')
 NEWSLETTER_LIST = os.environ.get('NEWSLETTER_LIST', 'levystreetainewsletter')
 now_iso = lambda: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+
+def login_id(raw):
+    """what the accounts table calls this login (its email column), or None: an email, or in family mode a name.
+    Names ignore case and spacing, so 'Anna', 'anna' and ' ANNA ' are one account"""
+    if FAMILY:
+        name = ' '.join(unicodedata.normalize('NFKC', str(raw or '')).split())
+        return unicodedata.normalize('NFKC', name.casefold()) if NAME.match(name) else None
+    email = str(raw or '').strip().lower()
+    return email if len(email) <= 254 and EMAIL.match(email) else None
 
 def connect():
     os.makedirs(os.path.dirname(DB), exist_ok=True)
@@ -204,6 +221,19 @@ def check_pw(pw, stored):
 DUMMY = hash_pw(secrets.token_hex(8))  # checked when the email is unknown, so a wrong email takes as long as a wrong password
 tok_hash = lambda t: hashlib.sha256(t.encode()).hexdigest()
 
+if len(sys.argv) > 1 and sys.argv[1] == 'accounts':
+    for who, made, saved in connect().execute('SELECT email, created_at, updated_at FROM accounts LEFT JOIN saves ON account = id ORDER BY email'):
+        print(f"{who:24} created {made[:10]}   last save {saved[:16].replace('T', ' ') + ' UTC' if saved else 'never'}")
+    sys.exit()
+if len(sys.argv) > 1 and sys.argv[1] == 'set-password':
+    db, who = connect(), login_id(' '.join(sys.argv[2:]))
+    row = who and db.execute('SELECT id FROM accounts WHERE email = ?', (who,)).fetchone()
+    if not row: sys.exit('No such account. "accounts" lists them.')
+    pw = getpass.getpass(f'New password for {who}: ') if sys.stdin.isatty() else sys.stdin.readline().rstrip('\n')
+    if not 8 <= len(pw) <= 200: sys.exit('Use 8 to 200 characters.')
+    db.execute('UPDATE accounts SET pw = ? WHERE id = ?', (hash_pw(pw), row[0])); db.execute('DELETE FROM sessions WHERE account = ?', row); db.commit()
+    print('Done. Log in with the new password on every device.'); sys.exit()
+
 import lounge  # after the CLI commands above: it starts the lounge's clock thread
 from urllib.parse import parse_qs
 
@@ -246,7 +276,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         d = json.loads(self.rfile.read(n))
         if not isinstance(d, dict): raise ValueError('not an object')
         return d
-    def ip(self): return self.headers.get('CF-Connecting-IP') or self.client_address[0]  # the tunnel passes the visitor's address
+    def ip(self): return (not FAMILY and self.headers.get('CF-Connecting-IP')) or self.client_address[0]  # the tunnel passes the visitor's address
     def token(self):
         m = re.match(r'Bearer ([A-Za-z0-9_-]{20,100})$', self.headers.get('Authorization') or '')
         return m and m.group(1)
@@ -312,6 +342,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split('?')[0].rstrip('/')
+        if FAMILY and path in ('/api/events', '/api/subscribe'): return self.reply(404, {'ok': False, 'error': 'not found'})
         if path == '/api/events':  # analytics batches: about one every few seconds while someone plays
             if not allow(('ev', self.ip()), 600, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
             try: rows = event_rows(self.body(96 * 1024), self.headers.get('CF-IPCountry'))
@@ -345,8 +376,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try: d = self.body()
         except Exception: return self.reply(400, {'ok': False, 'error': 'bad request'})
         if d.get('website'): return self.reply(200, {'ok': True})  # honeypot: only bots fill the hidden field
-        email = str(d.get('email', '')).strip().lower()
-        if len(email) > 254 or not EMAIL.match(email): return self.reply(400, {'ok': False, 'error': 'invalid email'})
+        email = login_id(d.get('email'))
+        if not email: return self.reply(400, {'ok': False, 'error': 'invalid email'})
+        shown = ' '.join(str(d['email']).split()) if FAMILY else email  # as typed, for the screen
         clip = lambda v: str(v or '')[:300]
         if path == '/api/subscribe':
             with lock:
@@ -364,23 +396,34 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             with lock:
                 try: cur = db.execute('INSERT INTO accounts (email, pw, created_at, source) VALUES (?, ?, ?, ?)', (email, h, now_iso(), clip(d.get('source'))))
                 except sqlite3.IntegrityError: return self.reply(409, {'ok': False, 'error': 'exists'})
-                optin = d.get('updates') is True  # the opt-in box, unticked by default
+                optin = d.get('updates') is True and not FAMILY  # the opt-in box, unticked by default
                 if optin: db.execute('INSERT OR IGNORE INTO subscribers (email, created_at, source, referrer, consent) VALUES (?, ?, ?, ?, ?)', (email, now_iso(), clip(d.get('source')), clip(d.get('referrer')), 'account-v1'))
                 db.commit(); acc = cur.lastrowid
             if optin: forward(email)
-            return self.reply(200, {'ok': True, 'token': self.new_session(acc), 'email': email, 'saveAt': None})
+            return self.reply(200, {'ok': True, 'token': self.new_session(acc), 'email': shown, 'id': email, 'saveAt': None})
 
         # login: 10 wrong passwords an hour per email, then it waits
-        if not allow(('login', email), 10, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
+        # (family mode counts per device, so nobody can lock a brother or sister out)
+        tries = ('login', email, self.ip() if FAMILY else '')
+        if not allow(tries, 10, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
         with lock: row = db.execute('SELECT id, pw FROM accounts WHERE email = ?', (email,)).fetchone()
         if not (check_pw(pw, row[1] if row else DUMMY) and row): return self.reply(401, {'ok': False, 'error': 'wrong'})
-        with limits: recent.pop(('login', email), None)
+        with limits: recent.pop(tries, None)
         with lock: saved = db.execute('SELECT updated_at FROM saves WHERE account = ?', (row[0],)).fetchone()
-        return self.reply(200, {'ok': True, 'token': self.new_session(row[0]), 'email': email, 'saveAt': saved and saved[0]})
+        return self.reply(200, {'ok': True, 'token': self.new_session(row[0]), 'email': shown, 'id': email, 'saveAt': saved and saved[0]})
 
     def log_message(self, fmt, *args):  # keep the log to API calls and errors, not every sprite script or lounge message
         if (self.path.startswith('/api/lounge/') or self.path.startswith('/api/events')) and not (len(args) > 1 and str(args[1])[:1] == '5'): return
         if self.command in ('POST', 'PUT') or (len(args) > 1 and str(args[1])[:1] in '45'): super().log_message(fmt, *args)
 
-print(f'serving {WEB} on http://127.0.0.1:{PORT}  (data -> {DB})', flush=True)
-http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()
+class Server(http.server.ThreadingHTTPServer):
+    def verify_request(self, request, client):  # family mode has no HTTPS: never answer the internet, even if a router forwards the port
+        return not FAMILY or ipaddress.ip_address(client[0]).is_private
+
+server = Server((HOST, PORT), Handler)
+print(f'serving {WEB} on http://{HOST}:{PORT}  (data -> {DB})', flush=True)
+try: server.serve_forever()
+except KeyboardInterrupt: pass
+finally:
+    server.server_close()
+    with lock: db.close()

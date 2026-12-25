@@ -17,8 +17,8 @@
     return {
       map: 'RedsHouse2F', x: 3, y: 6, dir: 'up', lastOutdoor: 'PalletTown', lastOutdoorPos: null,
       flags: {}, toggles: {}, name: 'RED', rival: 'BLUE', money: 3000, party: [], boxes: [[]], box: 0,
-      bag: [], pc: [{ id: 'POTION', n: 1 }], dex: { seen: {}, caught: {} }, badges: [], steps: 0, playTime: 0,
-      options: { textSpeed: 2, battleAnim: true, battleStyle: 'shift' }, coins: 0, lastHeal: null,
+      bag: [], bagPocket: 0, registered: null, rematch: {}, pc: [{ id: 'POTION', n: 1 }], dex: { seen: {}, caught: {} }, badges: [], steps: 0, playTime: 0,
+      options: { textSpeed: 2, battleAnim: true, battleStyle: 'shift', expShare: true }, coins: 0, lastHeal: null,
     };
   }
   G.newState = newState;
@@ -191,7 +191,7 @@
       this.t++;
       if (!focused) return; // behind a text box/menu: only the animation clock advances
       const S = G.state;
-      if (S) S.playTime++;
+      if (S && !G.engine.bonus) S.playTime++;
       for (const a of this.actors) {
         if (a.ghost || a.follower) continue; // other players in the live lounge walk on the network's clock (src/game/lounge.js), the walking partner on the player's (src/game/follower.js)
         const arrived = a.update();

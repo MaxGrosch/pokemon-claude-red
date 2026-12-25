@@ -90,6 +90,7 @@
     }
   }
 
+  const cloudLabel = () => G.cloudLabel ? G.cloudLabel() : 'CLOUD SAVE';
   G.titleScreen = function () {
     G.spawnScript((function* () {
       // the title shows the saved trainer's look
@@ -102,9 +103,9 @@
       let opts = [], r;
       G.engine.push(title); title.done = false;
       for (;;) {
-        opts = (G.hasSave() ? ['CONTINUE'] : []).concat(['NEW GAME', "WHO'S THAT POKéMON?"], G.cloudMenu ? ['CLOUD SAVE'] : [], ['SAVE TRANSFER', 'OPTION']);
+        opts = (G.hasSave() ? ['CONTINUE'] : []).concat(['NEW GAME', "WHO'S THAT POKéMON?"], G.cloudMenu ? [cloudLabel()] : [], ['SAVE TRANSFER', 'OPTION']);
         r = yield* G.choose(opts, { x: 6, y: 6, w: 150, noCancel: true });
-        if (opts[r] === 'CLOUD SAVE') { yield* G.cloudMenu(); continue; }
+        if (G.cloudMenu && opts[r] === cloudLabel()) { yield* G.cloudMenu(); continue; }
         if (opts[r] === 'SAVE TRANSFER') { yield* G.saveTransferMenu(); continue; }
         if (opts[r] === 'OPTION') { G.state = G.state || G.newState(); yield* G.optionsMenu(); continue; }
         if (opts[r] === "WHO'S THAT POKéMON?") { yield* G.whosThatPokemon(); G.music && G.music('title'); continue; }

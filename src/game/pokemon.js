@@ -67,7 +67,8 @@
       this.moves.push({ id, pp: m.pp, max: m.pp, ups: 0 });
       return true;
     }
-    replaceMove(slot, id) { const m = D().moves[id]; this.moves[slot] = { id, pp: m.pp, max: m.pp, ups: 0 }; }
+    // keepPP: the new move starts with no more PP than the old one had left, so machines can't stand in for an ETHER
+    replaceMove(slot, id, keepPP) { const m = D().moves[id], left = this.moves[slot] && this.moves[slot].pp; this.moves[slot] = { id, pp: keepPP ? Math.min(m.pp, left) : m.pp, max: m.pp, ups: 0 }; }
     expToNext() { return this.level >= 100 ? 0 : expForLevel(this.sp.growth, this.level + 1); }
     expThis() { return expForLevel(this.sp.growth, this.level); }
     movesAtLevel(lv) { return this.sp.learn.filter(([l]) => l === lv).map(([, m]) => m); }

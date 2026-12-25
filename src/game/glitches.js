@@ -125,7 +125,7 @@
 
   // ---------------- Pokédex #000: the flag lives on the 6th item's quantity, and the sprite lands on the HALL OF FAME ----------------
   function flag000(sp) {
-    const S = G.state, b = S && S.bag;
+    const S = G.state, b = S && S.bag.filter(e => G.bag.pocketOf(e.id) === 0); // the ITEMS pocket: where the player can see it happen
     if (b && b.length >= 6 && b[5].n < 128) { b[5].n += 128; G.track && G.track('glitch', { what: 'item128', item: b[5].id }); }
     const d = G.DATA.species[sp];
     if (d && d.glitch && d.glitch.look === 'block' && GS().hofBefore === undefined) GS().hofBefore = (S.hallOfFame || []).length;

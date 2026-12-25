@@ -178,7 +178,7 @@
   function* leaderTalk(o) {
     if (S.flag(o.flag)) {
       if (!S.flag(o.tmFlag)) { yield* leaderReward(o); return; }
-      yield* S.say(o.after); return;
+      yield* S.say(o.after); yield* G.rematch.offer(o.cls, 1); return;
     }
     yield* S.say(o.before);
     const r = yield* S.battle(o.cls, 1, { winText: fmt(...o.win) });

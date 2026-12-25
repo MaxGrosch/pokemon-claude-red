@@ -106,7 +106,7 @@
         const i = yield* G.choose(S.pc.map(e => G.itemName(e.id) + ' ×' + e.n), { x: 110, y: 4, w: 204 });
         if (i < 0) continue;
         const e = S.pc[i];
-        const q = yield* quantity(e.n);
+        const q = G.bag.isKey(e.id) ? 1 : yield* quantity(e.n);
         if (!q) continue;
         if (!G.bag.add(e.id, q)) { yield* G.say("You can't carry any more items."); continue; }
         e.n -= q; if (e.n <= 0) S.pc.splice(i, 1);
@@ -116,8 +116,8 @@
         const i = yield* G.choose(S.bag.map(e => G.itemName(e.id) + ' ×' + e.n), { x: 110, y: 4, w: 204 });
         if (i < 0) continue;
         const e = S.bag[i];
-        const q = yield* quantity(e.n); if (!q) continue;
-        const pe = S.pc.find(x => x.id === e.id); if (pe) pe.n += q; else S.pc.push({ id: e.id, n: q });
+        const one = G.bag.isKey(e.id), q = one ? 1 : yield* quantity(e.n); if (!q) continue;
+        const pe = S.pc.find(x => x.id === e.id); if (pe) pe.n = one ? 1 : pe.n + q; else S.pc.push({ id: e.id, n: q });
         G.bag.remove(e.id, q);
         yield* G.say(G.itemName(e.id) + ' was stored via PC.');
       } else if (r === 2) {
@@ -164,12 +164,14 @@
       if (r === 0) {
         for (;;) {
           const names = items.map(id => G.itemName(id).padEnd(12, ' ') + ' $' + G.DATA.items[id].price);
-          const i = yield* G.choose(items.map(id => G.itemName(id)), { x: 110, y: 4, w: 204, onMove: null });
+          const i = yield* G.choose(items.map(G.bag.label), { x: 110, y: 4, w: 204, onMove: null });
           if (i < 0) break;
           const id = items[i], price = G.DATA.items[id].price;
+          const one = G.bag.isKey(id); // machines last forever: one is all you need
+          if (one && G.bag.owns(id)) { yield* G.say('You already have ' + G.bag.label(id) + '!'); continue; }
           const max = Math.min(99, Math.floor(G.state.money / price));
           if (max < 1) { yield* G.say(T('PokemartNotEnoughMoneyText', "You don't have enough money.")); continue; }
-          const q = yield* quantity(max, price);
+          const q = one ? 1 : yield* quantity(max, price);
           if (!q) continue;
           if (yield* G.ask(G.itemName(id) + '? That will be $' + q * price + '. OK?')) {
             if (!G.bag.add(id, q)) { yield* G.say(T('PokemartItemBagFullText', "You can't carry any more items.")); continue; }

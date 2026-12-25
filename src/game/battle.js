@@ -8,8 +8,8 @@
   const rnd = n => Math.floor(RNG() * n);
   const chance = p => RNG() < p;
   const STAGE = [25, 28, 33, 40, 50, 66, 100, 150, 200, 250, 300, 350, 400];
-  const PHYSICAL = new Set(['NORMAL', 'FIGHTING', 'FLYING', 'POISON', 'GROUND', 'ROCK', 'BUG', 'GHOST', 'BIRD']);
   const HIGH_CRIT = new Set(['KARATE_CHOP', 'RAZOR_LEAF', 'CRABHAMMER', 'SLASH']);
+  const NO_HINT = new Set(['SPECIAL_DAMAGE', 'SUPER_FANG', 'BIDE']);
   const STAT_NAME = { atk: 'ATTACK', def: 'DEFENSE', spd: 'SPEED', spc: 'SPECIAL', acc: 'accuracy', eva: 'evade' };
   const TYPE_NAME = t => t === 'PSYCHIC_TYPE' ? 'PSYCHIC' : t;
 
@@ -393,16 +393,21 @@
       return rnd(256) < Math.min(255, acc) || md.acc >= 100 && side.v.st.acc >= 0 && tv.st.eva <= 0;
     }
 
+    // what the move menu shows beside a move: the type factor, or null where it doesn't decide the damage (status and
+    // fixed-damage moves) or would give a disguised GHOST away
+    moveHint(side, md) {
+      if (this.o.ghost || NO_HINT.has(md.effect) || !md.power || md.id === 'COUNTER') return null;
+      const x = G.typeMult(md.type, this.types(side.foe));
+      return md.effect === 'OHKO' && x ? null : x;
+    }
+
     calcDamage(side, foe, md, useCrit) {
       const A = this.mon(side), T = this.mon(foe);
       const type = md.type === 'NORMAL_CONF' ? 'NORMAL' : md.type;
-      const physical = PHYSICAL.has(type);
+      const physical = md.type === 'NORMAL_CONF' || G.rules.isPhysical(md);
       let crit = false;
       if (useCrit && md.type !== 'NORMAL_CONF') {
-        let base = Math.floor((A.sp.spd) / 2);
-        if (HIGH_CRIT.has(md.id)) base = base * 8;
-        if (side.v.focus) base = base * 4;
-        crit = rnd(256) < Math.min(255, base);
+        crit = rnd(256) < G.rules.critChance(HIGH_CRIT.has(md.id), side.v.focus); // always one roll: link battles share the sequence
       }
       let L = A.level; if (crit) L *= 2;
       let atk, def;
@@ -733,18 +738,17 @@
       const ui = this.ui, E = this.mon(this.e);
       const parts = [...this.participants].filter(m => m.hp > 0);
       if (!parts.length) return;
-      const expAll = G.bag && G.bag.has('EXP_ALL');
       let base = Math.floor(E.sp.baseExp * E.level / 7);
       if (!this.wild) base = Math.floor(base * 1.5);
-      const share = Math.max(1, Math.floor(base / (expAll ? parts.length * 2 : parts.length)));
-      const recips = expAll ? this.p.party.filter(m => m.hp > 0).map(m => [m, Math.max(1, Math.floor(base / 2 / this.p.party.filter(x => x.hp > 0).length)) + (parts.includes(m) ? share : 0)]) : parts.map(m => [m, share]);
-      for (const [m, amt0] of recips) {
+      let toldBench = false;
+      for (const { mon: m, amt: amt0, bench } of G.rules.expShares(this.p.party, parts, base, G.rules.expMode())) {
         let amt = amt0;
         const traded = m.otId !== (G.state.trainerId || 0) || m.ot !== G.state.name;
         if (traded) amt = Math.floor(amt * 1.5);
         for (const k of ['hp', 'atk', 'def', 'spd', 'spc']) m.sexp[k] = Math.min(65535, m.sexp[k] + E.sp[k]);
         if (m.level >= 100) continue;
-        yield* ui.msg(m.name + (traded ? ' gained a boosted ' : ' gained ') + amt + ' EXP. Points!');
+        if (!bench) yield* ui.msg(m.name + (traded ? ' gained a boosted ' : ' gained ') + amt + ' EXP. Points!');
+        else if (!toldBench) { toldBench = true; yield* ui.msg('The rest of your team gained EXP. Points, too!'); }
         const active = m === this.mon(this.p);
         let remaining = amt;
         while (remaining > 0 && m.level < 100) {

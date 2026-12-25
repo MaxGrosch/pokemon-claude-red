@@ -10,7 +10,8 @@
 (function (G) {
   'use strict';
   const browser = typeof document !== 'undefined' && !!document.getElementById && typeof fetch !== 'undefined' && typeof location !== 'undefined';
-  const off = !browser || location.protocol === 'file:' || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+  const off = !browser || !!document.querySelector('meta[name="family"]') || // tools/family.py: a home network, nothing is logged
+     location.protocol === 'file:' || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const rid = () => { let s = ''; for (let i = 0; i < 12; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]; return s; };

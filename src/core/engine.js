@@ -39,11 +39,13 @@
     }
   }
 
-  function step() {
+  // bonus: the extra step of double speed; play time and the share toast count real frames only
+  function step(bonus) {
     frame++;
     G.frame = frame;
+    G.engine.bonus = !!bonus;
     G.input.update();
-    if (G.preStep) G.preStep();
+    if (G.preStep && !bonus) G.preStep();
     // tasks first (scripts), then the top scene receives input; a modal scene on top pauses the scripts
     const modal = scenes.length && scenes[scenes.length - 1].modal;
     for (let i = 0; i < tasks.length && !modal; i++) {
@@ -71,6 +73,10 @@
     G.input.pointerFallback();
   }
 
+  // one 60th of a second: a step, and at double speed a second one of the same size (a longer step would skip
+  // collisions and triggers). Asked after the first step, which may just have opened a menu
+  function tick() { step(); if (G.turboActive && G.turboActive()) step(true); }
+
   function draw(surf) {
     let start = 0;
     for (let i = scenes.length - 1; i >= 0; i--) if (scenes[i].opaque) { start = i; break; }
@@ -97,13 +103,13 @@
     function loop(now) {
       acc += Math.min(100, now - last); last = now;
       let n = 0;
-      while (acc >= STEP && n < 4) { step(); acc -= STEP; n++; }
+      while (acc >= STEP && n < 4) { tick(); acc -= STEP; n++; }
       if (n) { draw(surf); view.set(surf.data); ctx.putImageData(img, 0, 0); }
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
   }
 
-  G.engine = { push, pop, top, spawn, run, wait, waitFor, all, step, draw, startBrowser, scenes, tasks };
+  G.engine = { push, pop, top, spawn, run, wait, waitFor, all, step, tick, draw, startBrowser, scenes, tasks, bonus: false };
   G.frame = 0;
 })(window.G);

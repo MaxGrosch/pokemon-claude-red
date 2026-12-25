@@ -11,7 +11,7 @@
 (function (G) {
   'use strict';
   const SI = G.socialInternals;
-  const ZONE = SI.ZONE, VERSION = 1, DIRS = ['down', 'up', 'left', 'right'];
+  const ZONE = SI.ZONE, VERSION = 2, DIRS = ['down', 'up', 'left', 'right'];
   const { hex, mix } = G.gfx, F = G.font;
   const browser = typeof document !== 'undefined' && !!document.getElementById && typeof WebSocket !== 'undefined' && typeof location !== 'undefined';
   const say = t => G.say(t);
