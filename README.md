@@ -117,6 +117,10 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
   - a level-50 Battle Tower;
   - battles and trades with friends through shareable links, and a two-player versus mode on one screen.
 - **Who's That Pokémon?** A daily and endless silhouette quiz.
+- **EXTRAS** in the START menu (once you have your first Pokémon):
+  - **GET POKéMON**: any of the 151 at any level, with up to four of the moves it could know by then. A full party sends it to the PC.
+  - **GET ITEM**: any usable item. What doesn't fit in the bag goes to the PC. Story items ask first, as they can skip events.
+  - **SPEED ×2**: walking, dialogue and battles at double speed, available from the start. Menus and online play keep normal speed.
 - **Share cards**: every badge, capture, evolution and Hall of Fame entry can become a pixel-art card or a link.
 - **Classic glitches, recreated from how the original code works:**
   - [MissingNo.](#missingno) with its +128 item quantity and Hall of Fame corruption;
@@ -190,6 +194,7 @@ drivers are built on top of it:
 | `node tools/fuzzbattle.js` | Random battles with random species, levels and movesets; reports exceptions and stuck battles. |
 | `node tools/pvpfuzz.js` | Two copies of the game fight random link battles through their picks alone; every turn must match in both. |
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
+| `node tools/extrastest.js` | The EXTRAS menu: every item, all 151 POKéMON and their moves, full bags and boxes, the screens by button, double speed. |
 | `node tools/warpcheck.js` | Walks the warp graph and checks every exit leads back where it came from. |
 | `node tools/rendermap.js <Map> out.png` | Renders a whole map. `monsheet.js`, `vfxsheet.js` and `charsheet.js` do the same for Pokémon, move animations and characters. |
 

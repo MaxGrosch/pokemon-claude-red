@@ -3,6 +3,11 @@
 **Zielgruppe:** Coding Agent · **Branch:** `feature/extras-menu` · **Basis:** `5aedbfe`
 **Nutzung:** privat, im Familienkreis, lokal gestartet
 
+**Status:** umgesetzt. Abweichungen vom Plan:
+- Die Engine hat eine eigene Funktion `tick()` (Schritt plus Zusatzschritt), damit die Tests dieselbe Schleife prüfen wie der Browser.
+- `ListPicker` kennt zusätzlich `checked(row)` für Kästchen und `onPick`, um beim Umschalten offen zu bleiben.
+- Commits sind nach Themen (Tempo, Menü, Tests und Doku) statt nach Phasen geschnitten.
+
 ## 1. Ziel und Umfang
 
 Das START-Menü erhält den Eintrag `EXTRAS` mit drei Funktionen:
@@ -283,8 +288,8 @@ G.turboActive = function () {
 - Upstream-Änderungen an `engine.js` und `menus.js` können Merge-Konflikte auslösen; der Eingriff ist dort bewusst klein.
 
 ## 10. Fertig, wenn
-- [ ] Alle Abnahmen der Phasen 1–5 sind durch `tools/extrastest.js` abgedeckt und grün
-- [ ] Bestehende Tests zeigen keine neuen Fehler
-- [ ] Browserprüfung mit Tastatur und Touch erledigt
-- [ ] Ein alter Spielstand lädt und speichert fehlerfrei
-- [ ] README aktualisiert, ein Commit pro Phase
+- [x] Alle Abnahmen der Phasen 1–5 sind durch `tools/extrastest.js` abgedeckt und grün
+- [x] Bestehende Tests zeigen keine neuen Fehler
+- [x] Browserprüfung mit Tastatur und Touch erledigt
+- [x] Ein alter Spielstand lädt und speichert fehlerfrei
+- [x] README aktualisiert
