@@ -741,7 +741,7 @@
       CELADONGYM_ERIKA: function* () {
         if (S.flag('EVENT_BEAT_ERIKA')) {
           if (!S.flag('EVENT_GOT_TM21')) { yield* erikaReward(); return; }
-          yield* S.say('CeladonGymErikaPostBattleAdviceText'); return;
+          yield* S.say('CeladonGymErikaPostBattleAdviceText'); yield* G.rematch.offer('ERIKA', 1); return;
         }
         yield* S.say('CeladonGymErikaPreBattleText');
         const r = yield* S.battle('ERIKA', 1, { winText: T('CeladonGymErikaReceivedRainbowBadgeText') });
@@ -1048,6 +1048,7 @@
       const r = yield* chooseWith('WhichPrizeText', list.map(([id, c]) => nameOf(id).padEnd(10, ' ') + String(c).padStart(5, ' ')).concat(['NO THANKS']), { x: 6, y: 30, w: 200 });
       if (r < 0 || r === 3) return;
       const [id, cost, lv] = list[r];
+      if (isTM && G.bag.owns(id)) { yield* G.say('You already have ' + G.bag.label(id) + '!'); return; }
       G.textVars.wNameBuffer = nameOf(id);
       if (!(yield* S.ask('SoYouWantPrizeText'))) { yield* S.say('OhFineThenText'); return; }
       if ((G.state.coins || 0) < cost) { yield* S.say('SorryNeedMoreCoinsText'); return; }
@@ -1148,7 +1149,7 @@
         };
         if (S.flag('EVENT_BEAT_SABRINA')) {
           if (!S.flag('EVENT_GOT_TM46')) { yield* reward(); return; }
-          yield* S.say('SaffronGymSabrinaPostBattleAdviceText'); return;
+          yield* S.say('SaffronGymSabrinaPostBattleAdviceText'); yield* G.rematch.offer('SABRINA', 1); return;
         }
         yield* S.say('SaffronGymSabrinaText');
         const r = yield* S.battle('SABRINA', 1, { winText: T('SaffronGymSabrinaReceivedMarshBadgeText') });

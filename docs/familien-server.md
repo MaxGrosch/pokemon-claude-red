@@ -58,3 +58,7 @@ uv run tools/familytest.py                    # prüft den Server mit einer Wegw
 - Keine Portfreigabe im Router einrichten. Zusätzlich lehnt der Server Verbindungen von öffentlichen Adressen ab.
 - Newsletter und Statistik des Originals sind abgeschaltet, es wird nichts nach außen gesendet.
 - Manche Browser erlauben Gamepads nur über HTTPS. Am Laptop selbst klappt es über `http://localhost:8784`.
+
+## Nach einem Update des Spiels
+
+Server neu starten und das Spiel **auf jedem Gerät neu laden**. Link-Kämpfe rechnen auf beiden Geräten mit; ein Gerät mit altem Stand lehnt der Server deshalb für die Social Zone ab.

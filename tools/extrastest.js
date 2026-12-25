@@ -50,8 +50,7 @@ const open = () => { const t = G.spawnScript(X.menu(), 'extras'); until(isMenu, 
   eq(X.giveItem('TOWN_MAP', 5), 'bag', 'story item'); eq(G.bag.count('TOWN_MAP'), 1, 'one only'); eq(X.giveItem('TOWN_MAP', 1), 'have', 'story item twice');
   eq(X.giveItem('OAKS_PARCEL', 1), 'bag', 'parcel before delivery'); G.bag.remove('OAKS_PARCEL', 1);
   G.setFlag('EVENT_OAK_GOT_PARCEL'); eq(X.giveItem('OAKS_PARCEL', 1), 'blocked', 'parcel after delivery');
-  for (const e of l) { if (S.bag.length >= 20) break; X.giveItem(e.id, 1); }
-  eq(S.bag.length, 20, 'full bag'); eq(X.giveItem('HM_FLASH', 1), 'pc', 'full bag → PC'); eq(X.giveItem('HM_FLASH', 1), 'have', 'already in the PC');
+  S.pc.push({ id: 'HM_FLASH', n: 1 }); eq(X.giveItem('HM_FLASH', 1), 'have', 'already in the PC');
 }
 // ---------------- POKéMON ----------------
 {

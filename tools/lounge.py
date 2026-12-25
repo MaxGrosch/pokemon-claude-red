@@ -10,7 +10,7 @@
 # email or a save.
 import base64, collections, hashlib, json, re, secrets, struct, threading, time
 
-VERSION = 1              # bump with any change to battle rules, so two different builds never battle each other
+VERSION = 2              # bump with any change to battle rules, so two different builds never battle each other
 ROOM_CAP = 40            # a room full of avatars; the next player opens SOCIAL ZONE 2
 AWAY_GRACE = 30          # seconds a dropped player keeps their place (and their battle)
 OFFER_TTL = 45           # seconds an unanswered battle/trade offer stays open

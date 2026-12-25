@@ -22,24 +22,31 @@
     NUGGET: 'A nugget of pure gold. Sells for a high price.', POKE_DOLL: 'An attractive doll. Lets you escape any wild battle.',
     FRESH_WATER: 'Mineral water. Restores 50 HP.', SODA_POP: 'A fizzy soda. Restores 60 HP.', LEMONADE: 'Very sweet. Restores 80 HP.',
     BICYCLE: 'A folding bike. Ride it for faster travel.', TOWN_MAP: 'A map of the KANTO region.', ITEMFINDER: 'Detects hidden items nearby.',
-    OLD_ROD: 'An old fishing rod.', GOOD_ROD: 'A decent fishing rod.', SUPER_ROD: 'An excellent fishing rod.', EXP_ALL: 'Shares EXP. among all POKéMON in the party.',
+    OLD_ROD: 'An old fishing rod.', GOOD_ROD: 'A decent fishing rod.', SUPER_ROD: 'An excellent fishing rod.', EXP_ALL: 'Shares EXP. among the party while EXP SHARE is off.',
     POKE_FLUTE: 'Its tune awakens sleeping POKéMON.', COIN_CASE: 'A case for holding GAME CORNER coins.', SILPH_SCOPE: 'Lets you see through ghostly disguises.',
   };
+  // The bag is one flat list (scripts only ask has/add/remove); pockets are a view on it.
+  const POCKETS = ['ITEMS', 'BALLS', 'TM / HM', 'KEY'], ITEMS = 0, BALLS = 1, MACHINES = 2, KEYS = 3;
+  const isMachine = id => /^(TM|HM)_/.test(id);
+  // items that can be set to SELECT
+  const QUICK = new Set(['BICYCLE', 'OLD_ROD', 'GOOD_ROD', 'SUPER_ROD', 'ITEMFINDER', 'TOWN_MAP', 'POKE_FLUTE', 'COIN_CASE']);
   const bag = {
+    POCKETS,
+    pocketOf: id => /_BALL$/.test(id) ? BALLS : isMachine(id) ? MACHINES : KEY.has(id) ? KEYS : ITEMS,
+    label: id => G.itemName(id) + (isMachine(id) ? ' ' + G.moveName(G.DATA.items[id].move) : ''),
+    // in the bag or stored in the PC: a second key item or machine would be of no use
+    owns: id => bag.has(id) || G.state.pc.some(e => e.id === id),
     items() { return G.state.bag; },
     count(id) { const e = G.state.bag.find(x => x.id === id); return e ? e.n : 0; },
     has(id) { return bag.count(id) > 0; },
-    // 20 slots, 99 per stack; anything that won't fit is refused whole rather than lost
-    canAdd(id, n) {
-      const e = G.state.bag.find(x => x.id === id);
-      return e ? KEY.has(id) || e.n + (n || 1) <= 99 : G.state.bag.length < 20;
-    },
+    // any number of different items, 99 per stack; anything that won't fit is refused whole rather than lost
+    canAdd(id, n) { return bag.isKey(id) || bag.count(id) + (n || 1) <= 99; },
     add(id, n) {
       n = n || 1;
       if (!bag.canAdd(id, n)) return false;
       const e = G.state.bag.find(x => x.id === id);
-      if (e) { if (!KEY.has(id)) e.n += n; return true; }
-      G.state.bag.push({ id, n: KEY.has(id) ? 1 : n });
+      if (e) { if (!bag.isKey(id)) e.n += n; return true; }
+      G.state.bag.push({ id, n: bag.isKey(id) ? 1 : n });
       return true;
     },
     remove(id, n) {
@@ -49,11 +56,12 @@
       if (G.state.bag[i].n <= 0) G.state.bag.splice(i, 1);
       return true;
     },
-    isKey: id => KEY.has(id) || /^HM_/.test(id),
+    // one of a kind: can't be tossed or sold. Machines count, as they last forever
+    isKey: id => KEY.has(id) || isMachine(id),
     desc: id => {
       if (DESC[id]) return DESC[id];
       const it = G.DATA.items[id];
-      if (it && it.move) return 'Teaches the move ' + G.moveName(it.move) + ' to a POKéMON.';
+      if (it && it.move) return 'Teaches ' + G.moveName(it.move) + ' to a POKéMON. Can be used again and again.';
       if (/STONE$/.test(id)) return 'A peculiar stone that makes certain POKéMON evolve.';
       if (VITAMIN[id]) return 'A nutritious drink that raises a base stat.';
       if (X_ITEM[id]) return 'Raises a stat during battle.';
@@ -123,8 +131,7 @@
       yield* say('Booted up a ' + (it.hm ? 'HM' : 'TM') + '!\fIt contained ' + G.moveName(mv) + '!');
       if (!m.canLearnTM(mv)) { yield* say(name + ' is not compatible with ' + G.moveName(mv) + '.\fIt can\'t learn ' + G.moveName(mv) + '.'); return false; }
       if (m.moves.find(x => x.id === mv)) { yield* say(name + ' already knows ' + G.moveName(mv) + '!'); return false; }
-      const learned = yield* G.learnMoveFlow(m, mv, null);
-      return learned && !it.hm;
+      return yield* G.learnMoveFlow(m, mv, null, { keepPP: true });
     }
     yield* say("It won't have any effect.");
     return false;
@@ -157,11 +164,21 @@
 
   // ---------- bag screen ----------
   class BagScreen {
-    constructor(o) { this.o = o || {}; this.opaque = true; this.sel = 0; this.scroll = 0; this.done = false; this.result = null; this.t = 0; this.busy = false; this.msg = null; }
-    list() { const l = bag.items().filter(e => !this.o.filter || this.o.filter(e.id)); return l.concat([{ id: 'CANCEL', n: 0 }]); }
+    constructor(o) { this.o = o || {}; this.pockets = this.o.pockets || [ITEMS, BALLS, MACHINES, KEYS]; this.pocket = this.pockets.includes(G.state.bagPocket) ? G.state.bagPocket : ITEMS; this.places = {}; this.opaque = true; this.sel = 0; this.scroll = 0; this.done = false; this.result = null; this.t = 0; this.busy = false; this.msg = null; }
+    list() { const l = bag.items().filter(e => bag.pocketOf(e.id) === this.pocket && (!this.o.filter || this.o.filter(e.id))); return l.concat([{ id: 'CANCEL', n: 0 }]); }
+    turn(d) { // to the next pocket; each remembers its row while the bag is open
+      this.places[this.pocket] = [this.sel, this.scroll];
+      const l = this.pockets; this.pocket = G.state.bagPocket = l[(l.indexOf(this.pocket) + d + l.length) % l.length];
+      [this.sel, this.scroll] = this.places[this.pocket] || [0, 0];
+      G.sfx && G.sfx('cursor');
+    }
     update(f) {
       this.t++; if (!f || this.busy) return;
-      const I = G.input, l = this.list(), Pt = G.pointer;
+      const I = G.input, Pt = G.pointer;
+      if (Pt && Pt.pressed && Pt.in(4, 4, 104, 118)) { Pt.consume(); this.turn(Pt.x < 40 ? -1 : 1); return; } // tap the picture
+      if (I.repeat('left')) this.turn(-1); else if (I.repeat('right')) this.turn(1);
+      const l = this.list();
+      this.sel = Math.min(this.sel, l.length - 1); // the last of an item was just used up
       if (Pt && (Pt.moved || Pt.pressed) && Pt.inside) { // hover/tap a row; the click arrives as A, the wheel scrolls
         let i = -1;
         for (let k = 0; k < 7 && this.scroll + k < l.length; k++) if (Pt.in(114, 9 + k * 15, 200, 15)) i = this.scroll + k;
@@ -172,7 +189,7 @@
       if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel > this.scroll + 6) this.scroll = this.sel - 6;
       if (I.pressed.b) { this.done = true; return; }
       if (I.pressed.select && this.o.swap !== false) { // reorder with SELECT
-        const i = this.sel; if (i > 0 && i < l.length - 1) { const a = G.state.bag; [a[i - 1], a[i]] = [a[i], a[i - 1]]; this.sel--; }
+        const i = this.sel; if (i > 0 && i < l.length - 1) { const a = G.state.bag, x = a.indexOf(l[i - 1]), y = a.indexOf(l[i]); [a[x], a[y]] = [a[y], a[x]]; this.sel--; }
       }
       if (I.pressed.a) {
         const e = l[this.sel];
@@ -188,12 +205,15 @@
       // bag illustration
       G.ui.frame(s, 4, 4, 104, 118, 'red', hex('#f8e8c8'));
       drawBagArt(s, 56, 64, this.t);
-      G.ui.text(s, 'ITEMS', 38, 104);
+      G.ui.text(s, POCKETS[this.pocket], 56 - (F.measure(POCKETS[this.pocket]) >> 1), 98);
+      F.draw(s, '▶', 96, 98, hex('#d04a4a')); // more pockets
+      this.pockets.forEach((k, i) => { const x = 57 - this.pockets.length * 5 + i * 10; s.rect(x, 112, 6, 4, P.outline); s.rect(x + 1, 113, 4, 2, k === this.pocket ? hex('#d04a4a') : P.white); });
       G.ui.frame(s, 112, 4, 204, 118);
       const l = this.list();
       for (let i = 0; i < 7 && this.scroll + i < l.length; i++) {
         const e = l[this.scroll + i], y = 12 + i * 15;
-        G.ui.text(s, e.id === 'CANCEL' ? 'CANCEL' : G.itemName(e.id), 132, y);
+        G.ui.text(s, e.id === 'CANCEL' ? 'CANCEL' : bag.label(e.id), 132, y);
+        if (e.id === G.state.registered) F.drawSmall(s, 'SELECT', 304 - F.measureSmall('SELECT'), y + 2, hex('#d04a4a'));
         if (e.id !== 'CANCEL' && !bag.isKey(e.id)) { if (e.n > 99 && G.drawGlitchQty) G.drawGlitchQty(s, e.n, 304, y); else { const n = '×' + e.n; G.ui.text(s, n, 304 - F.measure(n), y); } }
         if (this.scroll + i === this.sel) G.ui.cursor(s, 120, y, this.t);
       }
@@ -224,10 +244,13 @@
   G.bagScreen = function* () {
     yield* G.engine.run(new BagScreen({
       onPick: function* (id, scr) {
-        const opts = ['USE', 'TOSS', 'CANCEL'];
-        const r = yield* G.choose(opts, { x: 250, y: 60 });
-        if (r === 0) yield* G.useItemField(id, scr);
-        if (r === 1) {
+        const S = G.state, quick = QUICK.has(id) ? [S.registered === id ? 'DESELECT' : 'SELECT'] : [];
+        const opts = ['USE'].concat(quick, ['TOSS', 'CANCEL']);
+        const pick = opts[yield* G.choose(opts, { x: 320 - 6 - (quick.length ? 86 : 64), y: 60 })];
+        if (pick === 'USE') yield* G.useItemField(id, scr);
+        if (pick === 'DESELECT') S.registered = null;
+        if (pick === 'SELECT') { S.registered = id; yield* scr.say('Press SELECT any time to use the ' + G.itemName(id) + '.'); }
+        if (pick === 'TOSS') {
           if (bag.isKey(id)) { yield* scr.say("That's too important to toss!"); return; }
           if (yield* G.ask('Throw away ' + G.itemName(id) + '?')) { bag.remove(id, bag.count(id)); }
         }
@@ -238,6 +261,7 @@
   G.bagMenuBattle = function* (bsc) {
     let res = null;
     yield* G.engine.run(new BagScreen({
+      pockets: [ITEMS, BALLS, KEYS], filter: id => bag.pocketOf(id) !== KEYS || id === 'POKE_FLUTE',
       onPick: function* (id, scr) {
         if (bag.isKey(id) && id !== 'POKE_FLUTE') { yield* scr.say("That can't be used here."); return; }
         if (/STONE$|RARE_CANDY|^TM_|^HM_|REPEL|ESCAPE_ROPE|VITAMIN/.test(id) || VITAMIN[id]) { yield* scr.say("That can't be used here."); return; }
@@ -251,12 +275,23 @@
     }));
     return res;
   };
+  // SELECT while walking. Set before lounge.js, which wraps it: in the Social Zone the button lists who's there
+  G.onSelect = function () {
+    const id = G.state.registered;
+    if (G.glitch && G.glitch.blocked()) return; // as START: off while an escaped trainer's script waits
+    if (id && bag.has(id)) G.spawnScript(useRegistered(id), 'select-item');
+    else if (bag.items().some(e => QUICK.has(e.id))) G.spawnScript(G.say('Open a KEY item in the BAG and choose SELECT to use it with this button.'), 'select-item');
+  };
+  function* useRegistered(id) {
+    yield* G.useItemField(id, { say: t => G.say(t), done: false }); // stands in for the bag screen field items talk to
+    G.closeMenus = false; // they ask the START menu to close, and none is open
+  }
   G.useItemField = function* (id, scr) {
     const say = t => scr ? scr.say(t) : G.say(t);
     if (needsTarget(id)) {
       yield* G.partyScreen({ msg: 'Use on which POKéMON?', pick: function* (m, i, ps) {
         const ok = yield* applyToMon(id, m, t => ps.say(t), null);
-        if (ok) { const it = G.DATA.items[id]; if (!(it && it.hm)) bag.remove(id); }
+        if (ok && !isMachine(id)) bag.remove(id);
         return true;
       } });
       return;

@@ -14,6 +14,10 @@
 
   function hpColor(frac) { return frac > 0.5 ? [hex('#58d080'), hex('#2a9a50'), hex('#98f0b0')] : frac > 0.2 ? [hex('#f8c838'), hex('#c89010'), hex('#fff0a0')] : [hex('#f05848'), hex('#b02828'), hex('#ffa090')]; }
 
+  // the type factor beside a move: shape and color both tell it apart
+  const HINT = { 4: ['▲▲', '#2f9a48'], 2: ['▲', '#2f9a48'], 0.5: ['▼', '#d8701c'], 0.25: ['▼▼', '#d8701c'], 0: ['×', '#8a8a9a'] };
+  function drawHint(s, x, px, py) { const h = x === null ? null : HINT[x]; if (h) F.draw(s, h[0], px, py, hex(h[1])); }
+
   class BattleScene {
     constructor(opts) {
       this.opaque = true; this.t = 0; this.opts = opts;
@@ -357,6 +361,8 @@
     *moveMenu(b) {
       const moves = b.moveList(b.p);
       const self = this;
+      const hintsNow = () => moves.map(mv => b.moveHint(b.p, G.DATA.moves[mv.id]));
+      let hints = hintsNow();
       const menu = this.menu = {
         kind: 'moves', sel: Math.min(this.lastMove || 0, moves.length - 1),
         draw(s) {
@@ -364,6 +370,7 @@
           moves.forEach((mv, i) => {
             const cx = 20 + (i % 2) * 100, cy = 144 + Math.floor(i / 2) * 15;
             G.ui.text(s, G.moveName(mv.id), cx, cy);
+            drawHint(s, hints[i], cx + 74, cy);
             if (i === menu.swap && i !== menu.sel) F.draw(s, '▶', cx - 10, cy, hex('#9890b8')); // the move picked to swap
             if (i === menu.sel) G.ui.cursor(s, cx - 10, cy, self.t);
           });
@@ -396,7 +403,7 @@
           else {
             const a = menu.swap, c = menu.sel; menu.swap = null;
             if (a !== c) {
-              [moves[a], moves[c]] = [moves[c], moves[a]];
+              [moves[a], moves[c]] = [moves[c], moves[a]]; hints = hintsNow();
               const mim = b.p.v.mimic; if (mim) mim.slot = mim.slot === a ? c : mim.slot === c ? a : mim.slot;
             }
           }

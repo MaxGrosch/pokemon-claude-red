@@ -125,7 +125,15 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
 - **EXTRAS** in the START menu (once you have your first Pokémon):
   - **GET POKéMON**: any of the 151 at any level, with up to four of the moves it could know by then. A full party sends it to the PC.
   - **GET ITEM**: any usable item. What doesn't fit in the bag goes to the PC. Story items ask first, as they can skip events.
+  - **REMIND MOVE**: teaches a POKéMON again what it, or its earlier forms, could have learned by now.
+  - **EXP SHARE**: on by default. Everyone who fought gets full EXP., the rest of the party a quarter. Off brings back the original rules.
   - **SPEED ×2**: walking, dialogue and battles at double speed, available from the start. Menus and online play keep normal speed.
+- **Comfort from later generations:**
+  - ▲ / ▼ / × beside each move shows whether it's super effective, not very effective or useless against the foe;
+  - a bag with four pockets and no slot limit (left/right to switch), and machines that never wear out;
+  - a key item such as the BICYCLE on SELECT (choose it in the bag);
+  - rematches: beaten trainers and gym leaders fight again when you talk to them, grown to about your level.
+- **Battle rules changed from the original** (`src/game/rules.js`): Ghost is super effective against Psychic, three more type matchups follow Gold/Silver, DREAM EATER is a Ghost move, and critical hits land 10% of the time (25% for SLASH and its kind) whatever the Speed.
 - **Share cards**: every badge, capture, evolution and Hall of Fame entry can become a pixel-art card or a link.
 - **Classic glitches, recreated from how the original code works:**
   - [MissingNo.](#missingno) with its +128 item quantity and Hall of Fame corruption;
@@ -199,7 +207,8 @@ drivers are built on top of it:
 | `node tools/fuzzbattle.js` | Random battles with random species, levels and movesets; reports exceptions and stuck battles. |
 | `node tools/pvpfuzz.js` | Two copies of the game fight random link battles through their picks alone; every turn must match in both. |
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
-| `node tools/extrastest.js` | The EXTRAS menu: every item, all 151 POKéMON and their moves, full bags and boxes, the screens by button, double speed. |
+| `node tools/komforttest.js` | House rules and comfort features: type changes, critical hits, EXP SHARE, move hints, bag pockets, machines, the SELECT item, the move reminder, rematches. |
+| `node tools/extrastest.js` | The EXTRAS menu: every item, all 151 POKéMON and their moves, full boxes, the screens by button, double speed. |
 | `uv run tools/familytest.py` | The home network server: names, passwords, saves after a restart, backups, nothing sent outside. |
 | `node tools/warpcheck.js` | Walks the warp graph and checks every exit leads back where it came from. |
 | `node tools/rendermap.js <Map> out.png` | Renders a whole map. `monsheet.js`, `vfxsheet.js` and `charsheet.js` do the same for Pokémon, move animations and characters. |

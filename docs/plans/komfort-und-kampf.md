@@ -2,7 +2,20 @@
 
 **Zielgruppe:** Coding Agent · **Basis:** `1b02a54` (`feature/extras-menu`) · **Branch:** `feature/komfort-und-kampf`, von der Basis abzweigen
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`)
-**Status:** geplant, nicht umgesetzt
+**Status:** umgesetzt, bis auf Phase 7
+
+Änderungen gegenüber dem ursprünglichen Plan (Vorgaben des Auftraggebers):
+- **F10 Automatisch speichern ist gestrichen** (Risiko für Spielstände). Phase 7 bleibt als Entwurf für später stehen. `writeSave`, `autosave.js` und `options.autosave` gibt es nicht.
+- **Volltreffer:** 26/256 ≈ 10 % statt 6,6 %. Stufen: 10 / 17 / 25 / 33 / 50 %.
+- **EP-Teiler:** Bank 25 % statt 50 %.
+- **Arenaleiter** kämpfen sofort nach Orden und TM erneut, nicht erst nach dem Champ.
+- **Vier Geist-Attacken:** LICK, CONFUSE RAY und NIGHT SHADE waren es schon, DREAM EATER ist neu. Er nutzt weiter SPECIAL: Als Geist-Attacke wäre er sonst physisch und bei GENGAR schwächer (Angriff 65, Spezial 130). Gegen Normal-Pokémon wirkt er jetzt nicht mehr.
+
+Abweichungen bei der Umsetzung:
+- Fächer im Kampf: TM/HM fehlt dort ganz, KEY zeigt nur die POKé FLUTE.
+- `G.onSelect` steht in `bag.js` statt `fieldmoves.js`, bei den übrigen Taschenfunktionen.
+- Der SELECT-Hinweis erscheint nur, wenn ein passendes Item in der Tasche liegt.
+- `tools/talkfuzz.js` wählt jetzt Attacken mit AP und kampffähige Pokémon. Durch die Revanchen verliert der Bot erstmals Pokémon und blieb sonst hängen.
 
 ## 1. Ziel und Umfang
 
@@ -10,14 +23,14 @@
 |---|---|---|
 | F1 | Typen-Korrekturen | Geist ist sehr effektiv gegen Psycho; dazu drei weitere Korrekturen aus Gold/Silber |
 | F2 | Volltrefferquote | Feste Stufen statt Berechnung aus der Initiative |
-| F3 | EP-Teiler modern | Kämpfer erhalten volle EP, der Rest des Teams die Hälfte; abschaltbar |
+| F3 | EP-Teiler modern | Kämpfer erhalten volle EP, der Rest des Teams ein Viertel; abschaltbar |
 | F4 | Effektivität bei der Attackenwahl | ▲ / ▼ / × neben jeder Attacke |
 | F5 | Tasche mit Fächern | ITEMS, BALLS, TM/HM, KEY; keine Platzgrenze mehr |
 | F6 | TMs unbegrenzt nutzbar | Eine TM bleibt nach Gebrauch erhalten |
 | F7 | Item auf SELECT | Fahrrad, Angel usw. per Tastendruck |
 | F8 | Attacken-Erinnerer | Neuer EXTRAS-Eintrag `REMIND MOVE` |
 | F9 | Trainer-Revanche | Besiegte Trainer und Arenaleiter erneut herausfordern |
-| F10 | Automatisch speichern | Speichert im Hintergrund, auch auf dem Server; abschaltbar |
+| ~~F10~~ | ~~Automatisch speichern~~ | gestrichen, siehe Status |
 
 **Nicht enthalten:** Spezial-Trennung, neue Typen, getragene Items, Migration alter Spielstände, zweiter Speicherplatz, Revanche gegen Rivale und Giovanni. Die Top Vier sind schon heute wiederholbar.
 
@@ -46,16 +59,15 @@
 |---|---|---|
 | E1 | F1 und F2 gelten immer, ohne Schalter | Im Link-Kampf rechnen beide Browser getrennt. Unterschiedliche Regeln ließen die Kämpfe auseinanderlaufen |
 | E2 | Alle vier Typen-Änderungen aus Gen. 2 zwischen den vorhandenen Typen | „Typen-Korrekturen“ ist Plural; nur eine zu übernehmen ergäbe eine Mischtabelle |
-| E3 | Volltreffer: 17/256 normal, 64/256 bei SLASH & Co. Schaden bleibt unverändert | Stufen aus Gold/Silber. Gewünscht war nur die Quote |
-| E4 | EP: Kämpfer 100 %, Bank 50 %, Schalter in EXTRAS, Standard **an** | Regel aus Gen. 6. **Macht das Spiel deutlich leichter, siehe H1** |
+| E3 | Volltreffer: 26/256 normal, 64/256 bei SLASH & Co. Schaden bleibt unverändert | Vorgabe „ca. 10 %“, Stufenprinzip aus Gold/Silber |
+| E4 | EP: Kämpfer 100 %, Bank 25 %, Schalter in EXTRAS, Standard **an** | Prinzip aus Gen. 6, Anteil vom Auftraggeber festgelegt, siehe H1 |
 | E5 | `EXP_ALL` wirkt nur noch bei ausgeschaltetem EP-Teiler, dann wie bisher | Sonst würden sich beide überlagern. Aus = Originalregel |
 | E6 | Effektivität wird immer angezeigt, auch bei unbekannten Gegnern | Kinderfreundlich und einfach. Das Original ab Gen. 7 zeigt sie erst nach der ersten Begegnung |
 | E7 | Keine Platzgrenze in der Tasche, Stapel weiter bis 99 | Unbegrenzte TMs würden 20 Plätze verstopfen (55 TMs/HMs) |
 | E8 | TMs verhalten sich wie Basis-Items: genau eine, nicht verkäuflich, nicht wegwerfbar | Mehrere Exemplare haben keinen Nutzen mehr |
 | E9 | Beim Ersetzen per TM oder Erinnerer übernimmt die neue Attacke die restlichen AP | Sonst wären TMs eine kostenlose AP-Heilung. Regel aus Gen. 5 |
-| E10 | Revanche: Trainer sofort nach dem Sieg, Arenaleiter erst nach dem Champ. Danach 300 Schritte Pause pro Trainer | Schritte statt Uhrzeit: unabhängig von Tempo ×2 und Systemuhr |
+| E10 | Revanche: Trainer und Arenaleiter sofort nach dem Sieg. Danach 300 Schritte Pause pro Trainer | Schritte statt Uhrzeit: unabhängig von Tempo ×2 und Systemuhr |
 | E11 | Revanche-Level: Team wird so angehoben, dass der Stärkste 2 Level unter dem stärksten eigenen Pokémon liegt, nie unter Originallevel | Bleibt fordernd, ohne unfair zu sein |
-| E12 | Autosave nutzt den vorhandenen Spielstand, Standard **an** | Ein zweiter Speicherplatz bräuchte Server- und Menüänderungen |
 
 ## 4. Architektur
 
@@ -65,7 +77,6 @@ Neue Dateien, je mit einer Aufgabe:
 |---|---|---|
 | `src/game/rules.js` | Typen-Korrekturen, Volltrefferstufen, EP-Verteilung | nach `pokemon.js`, vor `battle.js` |
 | `src/game/rematch.js` | Revanche-Regeln und Dialog | nach `scripts/extra.js`, vor `share.js` |
-| `src/game/autosave.js` | Auslöser, sicherer Zeitpunkt, Hinweis | nach `cloudsave.js`, vor `analytics.js` |
 
 Geänderte Dateien: `battle.js`, `battlescene.js`, `bag.js`, `pc.js`, `extras.js`, `fieldmoves.js`, `battleflow.js`, `pokemon.js`, `menus.js`, `overworld.js`, `title.js`, `main.js`, `cloudsave.js`, `glitches.js`, `lounge.js`, `scripts/early.js`, `scripts/mid.js`, `scripts/late.js`, `tools/lounge.py`, `tools/build_site.js`, `README.md`.
 
@@ -77,7 +88,7 @@ Geänderte Dateien: `battle.js`, `battlescene.js`, `bag.js`, `pc.js`, `extras.js
 registered: null,   // Item-ID auf SELECT
 rematch: {},        // Trainer-Schlüssel → steps, ab denen er wieder kämpft
 bagPocket: 0,       // zuletzt offenes Fach
-options: { …, expShare: true, autosave: true }
+options: { …, expShare: true }
 ```
 
 `newState()` steht vor `bag.js` und `rules.js`; hier nur einfache Werte, keine Aufrufe.
@@ -101,7 +112,7 @@ ICE→FIRE fehlt heute in der Tabelle und muss angehängt werden. Faktor 1 ist z
 **1b. Volltreffer** in `rules.js`, verwendet in `Battle.calcDamage` (`battle.js:396`):
 
 ```js
-const CRIT = [17, 32, 64, 85, 128];           // von 256, je Stufe
+const CRIT = [26, 43, 64, 85, 128];           // von 256, je Stufe
 G.rules.critChance = (high, focus) => CRIT[Math.min(4, (high ? 2 : 0) + (focus ? 1 : 0))];
 ```
 
@@ -115,7 +126,7 @@ G.rules.critChance = (high, focus) => CRIT[Math.min(4, (high ? 2 : 0) + (focus ?
 **Abnahme**
 - Alle 15×15 Typenpaare gegen die Ausgangstabelle: genau 4 Abweichungen.
 - LICK trifft ALAKAZAM mit Faktor 2.
-- 100.000 Würfe je Stufe: 6,6 % / 12,5 % / 25 % / 33,2 %, Toleranz 0,5 Punkte; gleiche Quote bei ELECTRODE und SLOWPOKE.
+- 100.000 Würfe je Stufe: 10,2 % / 16,8 % / 25 % / 33,2 %, Toleranz 0,5 Punkte; gleiche Quote bei ELECTRODE und SLOWPOKE.
 - `pvpfuzz` und `fuzzbattle` ohne neue Fehler; `node tools/build_site.js` läuft.
 
 ---
@@ -231,7 +242,7 @@ Kostenlos wie die übrigen EXTRAS. Leere Liste: „There's nothing to remember.�
 **Reine Funktion** in `rules.js`:
 
 ```js
-G.rules.BENCH = 0.5;
+G.rules.BENCH = 0.25;
 // → [{ mon, amt, bench }], Kämpfer zuerst
 G.rules.expShares(party, participants, base, mode)   // mode: 'modern' | 'expall' | 'classic'
 ```
@@ -269,7 +280,7 @@ team(cls, n, party)              // neues Team mit angehobenen Leveln
 - Sieg-Flag nicht anfassen. Es steuert Blickkontakt und Handlung.
 - Sieg setzt `state.rematch[flag] = steps + COOLDOWN`. Niederlage: normaler Blackout, keine Pause.
 
-**Arenaleiter** (7, ohne Giovanni, der nach dem Sieg verschwindet): `G.rematch.offer(cls, n)` nach dem `after`-Text, wenn `EVENT_BEAT_CHAMPION` gesetzt und die TM schon übergeben ist. Vier Aufrufstellen:
+**Arenaleiter** (7, ohne Giovanni, der nach dem Sieg verschwindet): `G.rematch.offer(cls, n)` nach dem `after`-Text, sobald die TM übergeben ist. Vier Aufrufstellen:
 - `early.js:178` `leaderTalk` (Brock, Misty, Lt. Surge)
 - `late.js:101` `gymLeader` (Koga, Blaine). Giovanni läuft durch dieselbe Funktion: ausschließen
 - `mid.js:742` Erika, `mid.js:1149` Sabrina
@@ -284,7 +295,9 @@ Orden, TM und Ereignisse werden nicht erneut vergeben. Erfolge sind über ihre I
 
 ---
 
-## Phase 7: Automatisch speichern (F10)
+## Phase 7: Automatisch speichern (F10), gestrichen
+
+> Nicht umgesetzt. Entwurf für einen späteren Anlauf.
 
 Zum Schluss, weil es alle neuen Felder mitspeichert.
 
@@ -336,10 +349,9 @@ Zusätzlich vor jedem Schreiben `savedAt` im Speicher mit dem zuletzt selbst ges
 
 | # | Risiko | Umgang |
 |---|---|---|
-| H1 | **EP-Teiler macht das Spiel leicht.** Rechnung mit allen 334 Trainern je einmal, ohne wilde Pokémon, Wachstum wie PIKACHU: Ein gleichmäßig genutztes Sechserteam landet bei etwa Level 67 statt 44. Der stärkste Trainer im Spiel hat Level 70 | Schalter in EXTRAS. Mit `BENCH = 0.25` wären es etwa 57 |
-| H2 | Volltreffer werden seltener: heute im Schnitt 13 % (3–27 % je Art), künftig 6,6 %. SLASH trifft heute bei 84 Arten praktisch immer kritisch, künftig zu 25 % | Gewollt. Im README nennen |
-| H3 | Geist-Korrektur wirkt wenig: Nur LICK (Stärke 20) profitiert, NIGHT SHADE hat festen Schaden | Erwartung klären; neue Geist-Attacken wären ein eigenes Thema |
-| H4 | Autosave nimmt die Möglichkeit, vor einem verpatzten Fang neu zu laden | Schalter in OPTION; `GET POKéMON` als Rettung |
+| H1 | **EP-Teiler macht das Spiel leicht.** Rechnung mit allen 334 Trainern je einmal, ohne wilde Pokémon, Wachstum wie PIKACHU: Ein gleichmäßig genutztes Sechserteam landet bei etwa Level 57 statt 44. Der stärkste Trainer im Spiel hat Level 70 | `BENCH = 0.25` gewählt; mit 0,5 wären es etwa 67. Schalter in EXTRAS |
+| H2 | Volltreffer werden seltener: heute im Schnitt 13 % (3–27 % je Art), künftig 10 %. SLASH trifft heute bei 84 Arten praktisch immer kritisch, künftig zu 25 % | Gewollt. Im README nennen |
+| H3 | Geist-Korrektur wirkt wenig: LICK hat Stärke 20, NIGHT SHADE festen Schaden | DREAM EATER (Stärke 100) wird Geist-Attacke |
 | H5 | Alte und neue Browserstände im selben Link-Kampf | `VERSION` 2, Phase 1c |
 | H6 | Revanche als EP- und Geldquelle | 300 Schritte Pause. Für private Nutzung ausreichend |
 | H7 | Upstream ändert dieselben Stellen | Neue Logik in eigenen Dateien, kleine Eingriffe im Bestand |
@@ -370,7 +382,7 @@ Zusätzlich vor jedem Schreiben `savedAt` im Speicher mit dem zuletzt selbst ges
 | 4 Erinnerer | S | niedrig |
 | 5 EP-Teiler | S–M | niedrig |
 | 6 Revanche | M | mittel |
-| 7 Autosave | M–L | **hoch** (Datenverlust) |
+| 7 Autosave (gestrichen) | M–L | **hoch** (Datenverlust) |
 | 8 Abschluss | S | niedrig |
 
 Jede Phase ist einzeln lauffähig. Bei Zeitdruck kann Phase 7 entfallen, ohne die übrigen zu berühren.

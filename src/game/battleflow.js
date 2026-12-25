@@ -33,7 +33,7 @@
   };
 
   // ---------------- move learning ----------------
-  G.learnMoveFlow = function* (m, mv, ui) {
+  G.learnMoveFlow = function* (m, mv, ui, opts) {
     const say = t => ui && ui.msg ? ui.msg(t) : G.say(t);
     const ask = q => ui && ui.askYesNo ? ui.askYesNo(q) : G.ask(q);
     if (m.moves.find(x => x.id === mv)) return false;
@@ -48,7 +48,7 @@
           const hm = G.DATA.hmMoves.includes(m.moves[r].id);
           if (hm) { yield* say('HM techniques can\'t be deleted!'); continue; }
           const old = G.moveName(m.moves[r].id);
-          m.replaceMove(r, mv);
+          m.replaceMove(r, mv, opts && opts.keepPP);
           yield* say('1, 2 and... Poof!\f' + m.name + ' forgot ' + old + '!\fAnd...');
           G.sfx && G.sfx('learn');
           yield* say(m.name + ' learned ' + mn + '!');
@@ -253,9 +253,11 @@
   const LONE_IDX = { BROCK: 1, MISTY: 2, LT_SURGE: 3, ERIKA: 4, KOGA: 5, BLAINE: 7, SABRINA: 6, GIOVANNI: 8 };
   const TRAINER_ITEMS = { MISTY: ['X_DEFEND'], LT_SURGE: ['X_SPEED'], ERIKA: ['SUPER_POTION'], KOGA: ['X_ATTACK'], SABRINA: ['HYPER_POTION'], BLAINE: ['SUPER_POTION'], GIOVANNI: ['GUARD_SPEC'],
     LORELEI: ['SUPER_POTION'], BRUNO: ['X_DEFEND'], AGATHA: ['SUPER_POTION'], LANCE: ['HYPER_POTION'], RIVAL2: ['POTION'], RIVAL3: ['FULL_RESTORE'] };
-  G.makeTrainerParty = function (cls, n) {
+  // shift: levels added to the whole party for a rematch (src/game/rematch.js); it evolves to match
+  function grown(sp, lv) { for (let to; (to = (G.DATA.species[sp].evos.find(e => e.type === 'level' && lv >= e.level) || {}).to);) sp = to; return sp; }
+  G.makeTrainerParty = function (cls, n, shift) {
     const parties = G.DATA.parties[cls] || [];
-    const party = (parties[n - 1] || parties[0] || [[5, 'RATTATA']]).map(([lv, sp]) => new G.Mon(sp, lv, { ot: cls, otId: 1, dvs: { atk: 9, def: 8, spd: 8, spc: 8 } })); // Gen 1 trainer DVs
+    const party = (parties[n - 1] || parties[0] || [[5, 'RATTATA']]).map(([lv, sp]) => shift ? [Math.min(100, lv + shift), grown(sp, Math.min(100, lv + shift))] : [lv, sp]).map(([lv, sp]) => new G.Mon(sp, lv, { ot: cls, otId: 1, dvs: { atk: 9, def: 8, spd: 8, spc: 8 } })); // Gen 1 trainer DVs
     // special moves
     if (LONE_IDX[cls]) { for (const [idx, mv] of G.DATA.loneMoves) if (idx === LONE_IDX[cls] || (idx === Math.ceil(LONE_IDX[cls] / 2) && false)) {} }
     const lone = { BROCK: 'BIDE', MISTY: 'BUBBLEBEAM', LT_SURGE: 'THUNDERBOLT', ERIKA: 'MEGA_DRAIN', KOGA: 'TOXIC', SABRINA: 'PSYWAVE', BLAINE: 'FIRE_BLAST', GIOVANNI: 'FISSURE' }[cls];

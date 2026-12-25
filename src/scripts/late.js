@@ -102,7 +102,8 @@
     if (S.flag(o.beat)) {
       if (!S.flag(o.gotTM)) { yield* leaderReward(o); return; }
       yield* say(o.after);
-      if (o.afterTalk) yield* o.afterTalk(a);
+      if (o.afterTalk) yield* o.afterTalk(a); // GIOVANNI: he leaves for good
+      else yield* G.rematch.offer(o.cls, o.n || 1);
       return;
     }
     yield* say(o.before);

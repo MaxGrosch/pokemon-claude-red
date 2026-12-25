@@ -31,9 +31,9 @@ function runTask(task, maxFrames) {
     const sc = G.engine.scenes, top = sc[sc.length - 1], nm = top && top.constructor.name;
     const inj = G.input.injected; inj.a = inj.b = inj.down = inj.up = false;
     if (nm === 'Menu') { if (String(top.items[0]) === 'YES' && f % 40 < 20) { if (!answers[f % 2]) top.sel = 1; } inj.a = f % 4 === 0; }
-    else if (nm === 'PartyScreen') { inj.a = f % 6 === 0; if (f % 60 === 30) inj.b = true; }
+    else if (nm === 'PartyScreen') { if (G.state.party[top.sel] && G.state.party[top.sel].hp <= 0) top.sel = Math.max(0, G.state.party.findIndex(m => m.hp > 0)); inj.a = f % 6 === 0; if (f % 60 === 30) inj.b = true; }
     else if (nm === 'BagScreen' || nm === 'Summary' || nm === 'ShareScene' || nm === 'Quiz') inj.b = f % 5 === 0;
-    else if (top && top.menu && top.menu.kind === 'moves') { top.menu.sel = 0; inj.a = f % 3 === 0; }
+    else if (top && top.menu && top.menu.kind === 'moves') { top.menu.sel = Math.max(0, top.b.moveList(top.b.p).findIndex(x => x.pp > 0)); inj.a = f % 3 === 0; } // the first move with PP left
     else if (top && /Title|Object|OakIntro/.test(nm) && f % 30 === 0) { inj.b = true; inj.a = true; }
     else inj.a = f % 3 === 0;
     G.engine.step();

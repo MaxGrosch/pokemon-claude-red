@@ -16,13 +16,12 @@
   const isMachine = id => /^(TM|HM)_/.test(id);
   const catOf = id => /_BALL$/.test(id) ? 'BALLS' : isMachine(id) ? 'TM / HM' : G.bag.isKey(id) ? 'STORY' : /_STONE$/.test(id) ? 'STONES' : 'ITEMS';
   const itemList = () => Object.keys(G.DATA.items).filter(id => !NOT_ITEMS.test(id)).map(id => ({ id, cat: catOf(id), story: catOf(id) === 'STORY' }));
-  const itemLabel = id => G.itemName(id) + (isMachine(id) ? ' ' + G.moveName(G.DATA.items[id].move) : '');
   // null when the item can be handed over; asked before the dialogue starts and again by giveItem
   function itemRefusal(id) {
     // Oak only looks for the parcel in the bag: a second one would replay the scene that hands out the POKéDEX
     if (id === 'OAKS_PARCEL' && G.flag('EVENT_OAK_GOT_PARCEL')) return 'blocked';
     // bag.add reports success for a key item you already carry, and never looks in the PC
-    if (G.bag.isKey(id) && (G.bag.has(id) || G.state.pc.some(e => e.id === id))) return 'have';
+    if (G.bag.isKey(id) && G.bag.owns(id)) return 'have';
     return null;
   }
   // → 'bag' | 'pc' | 'have' | 'blocked'. An amount that doesn't fit in the bag goes to the PC whole, as bag.add is all or nothing
@@ -147,6 +146,12 @@
       G.ui.frame(s, 188, 4, 128, 172, 'gray'); monDetail(s, sp, this.t);
     } });
   }
+  function moveDetail(s, o, sp) {
+    const m = G.DATA.moves[o.id];
+    G.ui.text(s, m.name, 198, 34); typeTag(s, m.type, 198, 50);
+    [['POWER', m.power || '-'], ['ACCURACY', m.acc || '-'], ['PP', m.pp]].forEach(([a, b], i) => { G.ui.text(s, a, 198, 68 + i * 14, DIM); G.ui.text(s, String(b), 306 - F.measure(String(b)), 68 + i * 14); });
+    G.ui.text(s, o.from === sp ? 'Learnt at Lv ' + o.lv : G.speciesName(o.from) + ' Lv ' + o.lv, 198, 112, DIM);
+  }
   // starts from the last four moves learnt; → list of move ids in the order they were chosen, or null
   function* pickMoves(sp, lv) {
     const opts = moveOptions(sp, lv), chosen = new G.Mon(sp, lv).moves.map(m => m.id), DONE = { done: true };
@@ -163,12 +168,7 @@
       detail(s, o) {
         G.ui.text(s, G.speciesName(sp) + ' Lv' + lv, 198, 12, RED);
         if (o.done) chosen.forEach((id, i) => G.ui.text(s, G.moveName(id), 198, 34 + i * 15));
-        else {
-          const m = G.DATA.moves[o.id];
-          G.ui.text(s, m.name, 198, 34); typeTag(s, m.type, 198, 50);
-          [['POWER', m.power || '-'], ['ACCURACY', m.acc || '-'], ['PP', m.pp]].forEach(([a, b], i) => { G.ui.text(s, a, 198, 68 + i * 14, DIM); G.ui.text(s, String(b), 306 - F.measure(String(b)), 68 + i * 14); });
-          G.ui.text(s, o.from === sp ? 'Learnt at Lv ' + o.lv : G.speciesName(o.from) + ' Lv ' + o.lv, 198, 112, DIM);
-        }
+        else moveDetail(s, o, sp);
         if (note) lines(s, note, 132, RED); else G.ui.text(s, chosen.length + ' / 4 CHOSEN', 198, 132);
       } }));
     return r < 0 ? null : chosen;
@@ -206,7 +206,7 @@
       const ids = all.filter(e => e.cat === CATS[cat]).map(e => e.id);
       let sel = 0;
       for (;;) {
-        sel = yield* G.engine.run(new ListPicker({ title: CATS[cat], items: ids, sel, label: itemLabel, detail(s, id) {
+        sel = yield* G.engine.run(new ListPicker({ title: CATS[cat], items: ids, sel, label: G.bag.label, detail(s, id) {
           G.ui.text(s, G.itemName(id), 198, 12, RED); lines(s, G.bag.desc(id), 32);
           G.ui.text(s, 'IN BAG', 198, 140, DIM); const n = String(G.bag.count(id)); G.ui.text(s, n, 306 - F.measure(n), 140);
         } }));
@@ -228,17 +228,33 @@
     else yield* G.say("There's no room in the BAG.\f" + what + ' went to the PC.' + (G.bag.isKey(id) ? '\fIt only works once you take it out!' : ''));
   }
 
+  // ---------------- move reminder ----------------
+  const remindOptions = m => moveOptions(m.species, m.level).filter(o => !m.moves.some(x => x.id === o.id));
+  function* remind() {
+    const i = yield* G.partyScreen({ msg: 'Remind which POKéMON?', pick: function* () { return true; } });
+    if (i < 0) return;
+    const m = G.state.party[i], opts = m.sp.glitch ? [] : remindOptions(m); // MISSINGNO. & co. have no list to go by
+    if (!opts.length) { yield* G.say(m.name + ' has nothing to remember.'); return; }
+    const r = yield* G.engine.run(new ListPicker({ title: 'REMIND MOVE', items: opts, label: o => G.moveName(o.id), detail(s, o) {
+      G.ui.text(s, m.name + ' Lv' + m.level, 198, 12, RED); moveDetail(s, o, m.species);
+    } }));
+    if (r >= 0) yield* G.learnMoveFlow(m, opts[r].id, null, { keepPP: true });
+  }
+
   function* menu() {
     let sel = 0;
     for (;;) {
       const O = G.state.options;
-      const r = yield* G.choose(['GET POKéMON', 'GET ITEM', 'SPEED ×2: ' + (O.turbo ? 'ON' : 'OFF'), 'CANCEL'], { x: 190, y: 20, w: 124, sel });
-      if (r < 0 || r === 3) return;
+      const rows = [['GET POKéMON', getMon], ['GET ITEM', getItem], ['REMIND MOVE', remind],
+        ['EXP SHARE: ' + (O.expShare !== false ? 'ON' : 'OFF'), () => { O.expShare = O.expShare === false; }, 'switch'],
+        ['SPEED ×2: ' + (O.turbo ? 'ON' : 'OFF'), () => { O.turbo = !O.turbo; }, 'switch'], ['CANCEL']];
+      const r = yield* G.choose(rows.map(x => x[0]), { x: 190, y: 20, w: 124, sel });
+      if (r < 0 || !rows[r][1]) return;
       sel = r;
-      if (r === 2) { O.turbo = !O.turbo; continue; }
+      if (rows[r][2]) { rows[r][1](); continue; }
       // the lab only puts the starters back on the table for an empty party: a POKéMON from here first could strand the player
       if (!G.flag('EVENT_GOT_STARTER')) { yield* G.say('Choose your first POKéMON at PROF.OAK\'s lab before using this!'); continue; }
-      yield* r === 0 ? getMon() : getItem();
+      yield* rows[r][1]();
     }
   }
 
@@ -259,5 +275,5 @@
     if (prevPost) prevPost(s);
   };
 
-  G.extras = { itemList, giveItem, moveOptions, findMonRoom, ListPicker, menu, getItem, getMon };
+  G.extras = { itemList, giveItem, moveOptions, remindOptions, findMonRoom, ListPicker, menu, getItem, getMon };
 })(window.G);
