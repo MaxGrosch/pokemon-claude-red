@@ -191,7 +191,7 @@
       this.t++;
       if (!focused) return; // behind a text box/menu: only the animation clock advances
       const S = G.state;
-      if (S) S.playTime++;
+      if (S && !G.engine.bonus) S.playTime++;
       for (const a of this.actors) {
         if (a.ghost || a.follower) continue; // other players in the live lounge walk on the network's clock (src/game/lounge.js), the walking partner on the player's (src/game/follower.js)
         const arrived = a.update();
