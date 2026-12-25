@@ -14,7 +14,7 @@
   G.BLACKOUT_SPOTS = Object.assign({ Route4: [11, 6], Route10: [11, 20] }, FLY_SPOTS);
   const DARK_MAPS = new Set(['RockTunnel1F', 'RockTunnelB1F']);
   const hasBadge = b => G.state.badges.includes(b);
-  const needBadge = function* (mv) { yield* G.say('No! A new BADGE is required.'); };
+  const needBadge = function* (mv) { yield* G.say(G.T('No! A new BADGE is required.')); };
 
   // ---------- helpers ----------
   function front() { const p = G.ow.player, [dx, dy] = G.DIRS[p.dir]; return [p.x + dx, p.y + dy]; }
@@ -42,38 +42,38 @@
   };
   const FIELD = {
     CUT: function* (m, ps) {
-      if (!hasBadge('CASCADEBADGE')) { yield* ps.say('No! A new BADGE is required.'); return; }
+      if (!hasBadge('CASCADEBADGE')) { yield* ps.say(G.T('No! A new BADGE is required.')); return; }
       const [fx, fy] = front();
-      if (G.ow.map.label(fx, fy) !== 'cut_tree') { yield* ps.say("There isn't anything to CUT!"); return; }
+      if (G.ow.map.label(fx, fy) !== 'cut_tree') { yield* ps.say(G.T("There isn't anything to CUT!")); return; }
       ps.done = true; ps.result = -2;
       yield* doCut(m, fx, fy);
       return 'close';
     },
     SURF: function* (m, ps) {
-      if (!hasBadge('SOULBADGE')) { yield* ps.say('No! A new BADGE is required.'); return; }
+      if (!hasBadge('SOULBADGE')) { yield* ps.say(G.T('No! A new BADGE is required.')); return; }
       const [fx, fy] = front();
-      if (!G.ow.map.isWater(fx, fy) || G.ow.surfing) { yield* ps.say('No SURFing on ' + m.name + ' here!'); return; }
+      if (!G.ow.map.isWater(fx, fy) || G.ow.surfing) { yield* ps.say(G.T('No SURFing on {0} here!', m.name)); return; }
       ps.done = true; ps.result = -2;
       yield* doSurf(m);
       return 'close';
     },
     STRENGTH: function* (m, ps) {
-      if (!hasBadge('RAINBOWBADGE')) { yield* ps.say('No! A new BADGE is required.'); return; }
+      if (!hasBadge('RAINBOWBADGE')) { yield* ps.say(G.T('No! A new BADGE is required.')); return; }
       G.ow.strength = true;
       ps.done = true; ps.result = -2;
-      yield* G.say(m.name + ' used STRENGTH.'); yield* G.say(m.name + ' can move boulders.');
+      yield* G.say(G.T('{0} used STRENGTH.', m.name)); yield* G.say(G.T('{0} can move boulders.', m.name));
       return 'close';
     },
     FLASH: function* (m, ps) {
-      if (!hasBadge('BOULDERBADGE')) { yield* ps.say('No! A new BADGE is required.'); return; }
+      if (!hasBadge('BOULDERBADGE')) { yield* ps.say(G.T('No! A new BADGE is required.')); return; }
       ps.done = true; ps.result = -2;
       G.ow.flashed = true;
-      yield* G.say('A blinding FLASH lights the area!');
+      yield* G.say(G.T('A blinding FLASH lights the area!'));
       return 'close';
     },
     FLY: function* (m, ps) {
-      if (!hasBadge('THUNDERBADGE')) { yield* ps.say('No! A new BADGE is required.'); return; }
-      if (!G.ow.map.outdoor) { yield* ps.say("Can't use that here."); return; }
+      if (!hasBadge('THUNDERBADGE')) { yield* ps.say(G.T('No! A new BADGE is required.')); return; }
+      if (!G.ow.map.outdoor) { yield* ps.say(G.T("Can't use that here.")); return; }
       const dest = yield* G.flyMenu();
       if (!dest) return;
       ps.done = true; ps.result = -2;
@@ -81,26 +81,26 @@
       return 'close';
     },
     DIG: function* (m, ps) {
-      if (G.ow.map.outdoor) { yield* ps.say("Can't use that here."); return; }
+      if (G.ow.map.outdoor) { yield* ps.say(G.T("Can't use that here.")); return; }
       ps.done = true; ps.result = -2; yield* escapeTo(); return 'close';
     },
     TELEPORT: function* (m, ps) {
-      if (!G.ow.map.outdoor) { yield* ps.say("Can't use that here."); return; }
+      if (!G.ow.map.outdoor) { yield* ps.say(G.T("Can't use that here.")); return; }
       ps.done = true; ps.result = -2; yield* escapeTo(); return 'close';
     },
     SOFTBOILED: function* (m, ps) {
-      if (m.hp <= Math.floor(m.maxhp / 5)) { yield* ps.say('Not enough HP!'); return; }
-      const t = yield* G.partyScreen({ msg: 'Use on which POKéMON?', pick: function* () { return true; } });
+      if (m.hp <= Math.floor(m.maxhp / 5)) { yield* ps.say(G.T('Not enough HP!')); return; }
+      const t = yield* G.partyScreen({ msg: G.T('Use on which POKéMON?'), pick: function* () { return true; } });
       if (t < 0) return;
       const tgt = G.state.party[t];
-      if (tgt === m || tgt.hp >= tgt.maxhp || tgt.hp <= 0) { yield* ps.say("It won't have any effect."); return; }
+      if (tgt === m || tgt.hp >= tgt.maxhp || tgt.hp <= 0) { yield* ps.say(G.T("It won't have any effect.")); return; }
       const amt = Math.floor(m.maxhp / 5); m.hp -= amt; tgt.hp = Math.min(tgt.maxhp, tgt.hp + amt);
-      yield* ps.say(tgt.name + ' recovered by ' + amt + '!');
+      yield* ps.say(G.T('{0} recovered by {1}!', tgt.name, amt));
     },
   };
 
   function* doCut(m, fx, fy) {
-    yield* G.say(m.name + ' hacked away with CUT!');
+    yield* G.say(G.T('{0} hacked away with CUT!', m.name));
     G.sfx && G.sfx('cut');
     // leaf burst
     const px = fx * 16 + 8, py = fy * 16 + 8;
@@ -114,7 +114,7 @@
   }
   function* doSurf(m) {
     const ow = G.ow, p = ow.player;
-    yield* G.say(G.state.name + ' got on ' + m.name + '!');
+    yield* G.say(G.T('{0} got on {1}!', G.state.name, m.name));
     ow.surfing = true; ow.biking = false;
     G.music && G.music('surf');
     const [fx, fy] = front();
@@ -157,13 +157,13 @@
     const m = G.ow.map, l = m.label(fx, fy);
     if (l === 'cut_tree') return (function* () {
       const mon = partyWith('CUT');
-      if (!mon || !hasBadge('CASCADEBADGE')) { yield* G.say(G.TEXT.CutTreeText || 'This tree can be CUT!'); return; }
-      if (yield* G.ask(G.TEXT.CutTreeText ? G.TEXT.CutTreeText + '\fWould you like to use CUT?' : 'This tree can be CUT! Would you like to use CUT?')) yield* doCut(mon, fx, fy);
+      if (!mon || !hasBadge('CASCADEBADGE')) { yield* G.say(G.TEXT.CutTreeText || G.T('This tree can be CUT!')); return; }
+      if (yield* G.ask(G.TEXT.CutTreeText ? G.T('{0}\fWould you like to use CUT?', G.TEXT.CutTreeText) : G.T('This tree can be CUT! Would you like to use CUT?'))) yield* doCut(mon, fx, fy);
     })();
     if (m.isWater(fx, fy) && !G.ow.surfing) return (function* () {
       const mon = partyWith('SURF');
       if (!mon || !hasBadge('SOULBADGE')) return;
-      if (yield* G.ask('The water is calm.\fWould you like to SURF?')) yield* doSurf(mon);
+      if (yield* G.ask(G.T('The water is calm.\fWould you like to SURF?'))) yield* doSurf(mon);
     })();
     return null;
   };
@@ -176,56 +176,56 @@
   G.fieldItems = {
     BICYCLE: function* (scr) {
       const ow = G.ow;
-      if (ow.surfing) { yield* scr.say('No cycling on water!'); return; }
-      if (!ow.biking && !G.bikeAllowed(ow.map)) { yield* scr.say('No cycling allowed here.'); return; }
+      if (ow.surfing) { yield* scr.say(G.T('No cycling on water!')); return; }
+      if (!ow.biking && !G.bikeAllowed(ow.map)) { yield* scr.say(G.T('No cycling allowed here.')); return; }
       ow.biking = !ow.biking;
       scr.done = true; G.closeMenus = true;
-      yield* G.say(G.state.name + (ow.biking ? ' got on the BICYCLE.' : ' got off the BICYCLE.'));
+      yield* G.say(G.T(ow.biking ? '{0} got on the BICYCLE.' : '{0} got off the BICYCLE.', G.state.name));
       G.music && G.music(ow.biking ? 'bike' : G.mapMusic(ow.map));
     },
     OLD_ROD: function* (scr) { scr.done = true; G.closeMenus = true; yield* fish('old'); },
     GOOD_ROD: function* (scr) { scr.done = true; G.closeMenus = true; yield* fish('good'); },
     SUPER_ROD: function* (scr) { scr.done = true; G.closeMenus = true; yield* fish('super'); },
     ESCAPE_ROPE: function* (scr) {
-      if (G.ow.map.outdoor || !/Cave|Moon|Tunnel|Forest|Seafoam|Victory|Mansion|Tower|Hideout|SilphCo|PowerPlant|Diglett|SafariZone/.test(G.ow.map.name)) { yield* scr.say("Can't use that here."); return; }
+      if (G.ow.map.outdoor || !/Cave|Moon|Tunnel|Forest|Seafoam|Victory|Mansion|Tower|Hideout|SilphCo|PowerPlant|Diglett|SafariZone/.test(G.ow.map.name)) { yield* scr.say(G.T("Can't use that here.")); return; }
       G.bag.remove('ESCAPE_ROPE', 1); scr.done = true; G.closeMenus = true; yield* escapeTo();
     },
-    REPEL: function* (scr) { G.bag.remove('REPEL', 1); G.state.repel = 100; yield* scr.say('REPEL\'s effect lingers around you.'); },
-    SUPER_REPEL: function* (scr) { G.bag.remove('SUPER_REPEL', 1); G.state.repel = 200; yield* scr.say('REPEL\'s effect lingers around you.'); },
-    MAX_REPEL: function* (scr) { G.bag.remove('MAX_REPEL', 1); G.state.repel = 250; yield* scr.say('REPEL\'s effect lingers around you.'); },
+    REPEL: function* (scr) { G.bag.remove('REPEL', 1); G.state.repel = 100; yield* scr.say(G.T('REPEL\'s effect lingers around you.')); },
+    SUPER_REPEL: function* (scr) { G.bag.remove('SUPER_REPEL', 1); G.state.repel = 200; yield* scr.say(G.T('REPEL\'s effect lingers around you.')); },
+    MAX_REPEL: function* (scr) { G.bag.remove('MAX_REPEL', 1); G.state.repel = 250; yield* scr.say(G.T('REPEL\'s effect lingers around you.')); },
     TOWN_MAP: function* () { if (G.townMapScreen) yield* G.townMapScreen({}); },
     POKE_FLUTE: function* (scr) {
       scr.done = true; G.closeMenus = true;
       if (G.pokeFluteField) { const r = yield* G.pokeFluteField(); if (r) return; }
-      yield* G.say('Played the POKé FLUTE.\fNow, that\'s a catchy tune!');
+      yield* G.say(G.T('Played the POKé FLUTE.\fNow, that\'s a catchy tune!'));
     },
     ITEMFINDER: function* (scr) {
       const m = G.ow.map, p = G.ow.player;
       const near = m.hidden.filter(h => h.fn === 'HiddenItems' && !G.flag('HIDDEN_' + m.name + '_' + h.x + '_' + h.y) && Math.abs(h.x - p.x) <= 5 && Math.abs(h.y - p.y) <= 4);
-      yield* scr.say(near.length ? 'Yes! ITEMFINDER indicates there\'s an item nearby.' : 'Nope! ITEMFINDER isn\'t responding.');
+      yield* scr.say(near.length ? G.T('Yes! ITEMFINDER indicates there\'s an item nearby.') : G.T('Nope! ITEMFINDER isn\'t responding.'));
     },
-    COIN_CASE: function* (scr) { yield* scr.say('Coins: ' + (G.state.coins || 0)); },
+    COIN_CASE: function* (scr) { yield* scr.say(G.T('Coins: {0}', G.state.coins || 0)); },
   };
 
   // ---------- fishing ----------
   function* fish(rod) {
     const ow = G.ow, p = ow.player, [fx, fy] = front();
-    if (!ow.map.isWater(fx, fy) || ow.surfing && false) { yield* G.say("Can't use that here."); return; }
+    if (!ow.map.isWater(fx, fy) || ow.surfing && false) { yield* G.say(G.T("Can't use that here.")); return; }
     ow.locks++;
     // rod line fx
     const line = { t: 0, draw(s, cx, cy) { this.t++; const [dx, dy] = G.DIRS[p.dir]; const x0 = p.px + 8 - cx + dx * 6, y0 = p.py - cy + 2 + dy * 4; const x1 = p.px + 8 - cx + dx * 20, y1 = p.py - cy + 10 + dy * 18 + (dx ? 6 : 0); s.line(x0, y0, x1, y1, hex('#f0f0f0')); s.disc(x1, y1 + (this.bite ? Math.round(Math.sin(this.t) * 2) : 0), 1.5, hex('#e04848')); return !this.done; } };
     ow.fx.push(line);
-    yield* G.say(G.state.name + ' used the ' + { old: 'OLD ROD', good: 'GOOD ROD', super: 'SUPER ROD' }[rod] + '!', { noWait: true });
+    yield* G.say(G.T('{0} used the {1}!', G.state.name, { old: 'OLD ROD', good: 'GOOD ROD', super: 'SUPER ROD' }[rod]), { noWait: true });
     yield* G.engine.wait(40 + Math.floor(Math.random() * 60));
     let mon = null;
     if (rod === 'old') mon = Math.random() < 0.8 ? ['MAGIKARP', 5] : null;
     else if (rod === 'good') { if (Math.random() < 0.6) { const g = G.DATA.goodRod[Math.floor(Math.random() * G.DATA.goodRod.length)]; mon = [g[1], g[0]]; } }
     else { const grp = G.DATA.superRod[ow.map.d.cnst]; if (grp && Math.random() < 0.7) { const g = grp[Math.floor(Math.random() * grp.length)]; mon = [g[1], g[0]]; } }
-    if (!mon) { line.done = true; ow.locks--; yield* G.say('Not even a nibble!'); return; }
+    if (!mon) { line.done = true; ow.locks--; yield* G.say(G.T('Not even a nibble!')); return; }
     line.bite = true;
     const a = { emote: '!', emoteT: 0 }; p.emote = '!'; p.emoteT = 0;
     yield* G.engine.wait(30); p.emote = null; line.done = true;
-    yield* G.say('Oh! It\'s a bite!');
+    yield* G.say(G.T('Oh! It\'s a bite!'));
     ow.locks--;
     yield* G.startWildBattle(mon[0], mon[1]);
   }

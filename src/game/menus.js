@@ -54,9 +54,9 @@
         else if (it === G.state.name) yield* G.trainerCard();
         else if (it === 'SHARE') yield* G.shareMenu();
         else if (it === 'SAVE') {
-          if (yield* G.ask('Would you like to SAVE the game?')) {
+          if (yield* G.ask(G.T('Would you like to SAVE the game?'))) {
             G.saveGame(); G.sfx && G.sfx('save');
-            yield* G.say(G.state.name + ' saved the game!');
+            yield* G.say(G.T('{0} saved the game!', G.state.name));
             if (G.cloudAfterSave) yield* G.cloudAfterSave(); // cloud copy: offers a free account, or syncs to it (src/game/cloudsave.js)
           }
         }
@@ -86,9 +86,9 @@
       G.menuBg(s, '#d8b060', '#cca050', this.t);
       G.ui.frame(s, 12, 8, 296, 164, 'red', hex('#fff8e8'));
       const S = G.state;
-      G.ui.text(s, 'TRAINER CARD', 26, 18, hex('#c04040'));
+      G.ui.text(s, G.T('TRAINER CARD'), 26, 18, hex('#c04040'));
       const rows = [['NAME', S.name], ['ID No.', String(S.trainerId || 0).padStart(5, '0')], ['MONEY', '$' + S.money], ['POKéDEX', Object.keys(S.dex.caught).length + ''], ['TIME', Math.floor(S.playTime / 216000) + ':' + String(Math.floor(S.playTime / 3600) % 60).padStart(2, '0')]];
-      rows.forEach(([a, b], i) => { G.ui.text(s, a, 26, 38 + i * 15, hex('#8a7a60')); G.ui.text(s, b, 180 - F.measure(b), 38 + i * 15); });
+      rows.forEach(([a, b], i) => { G.ui.text(s, G.T(a), 26, 38 + i * 15, hex('#8a7a60')); G.ui.text(s, b, 180 - F.measure(b), 38 + i * 15); });
       const pic = G.castPortrait ? G.castPortrait('red') : G.trainerPicPx ? G.trainerPicPx(G.CAST.red) : G.scale3x(G.chars.makeCharacter(G.CAST.red).down[0]);
       s.blit(pic, 238 - (pic.w >> 1), 104 - pic.h);
       G.ui.frame(s, 20, 118, 280, 48, 'gray');
@@ -116,7 +116,8 @@
 
   // ---------------- naming screen ----------------
   G.namingScreen = function* (prompt, def, max) {
-    const rows = ['ABCDEFGHI', 'JKLMNOPQR', 'STUVWXYZ ', 'abcdefghi', 'jklmnopqr', 'stuvwxyz ', '0123456789'.slice(0, 9)];
+    const rows = ['ABCDEFGHIJ', 'KLMNOPQRST', 'UVWXYZÄÖÜ ', 'abcdefghij', 'klmnopqrst', 'uvwxyzäöüß', '0123456789'];
+    const COLS = rows[0].length, cellX = i => 42 + i * 26;
     const extra = ['DEL', 'END'];
     let name = '', cx = 0, cy = 0;
     const nb = G.nameBuffer ? G.nameBuffer() : null; // the same bytes the Game Boy's buffer would hold (src/game/glitches.js)
@@ -126,12 +127,12 @@
       const I = G.input, Pt = G.pointer;
       if (Pt && (Pt.moved || Pt.pressed) && Pt.inside) { // hover/tap a letter, DEL or END; the click arrives as A
         let hit = false;
-        rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (Pt.in(44 + i * 28 - 12, 54 + j * 15 - 2, 28, 15)) { cx = i; cy = j; hit = true; } });
+        rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (Pt.in(cellX(i) - 12, 54 + j * 15 - 2, 26, 15)) { cx = i; cy = j; hit = true; } });
         const y = 54 + rows.length * 15;
         if (Pt.in(46, y - 2, 60, 15)) { cy = rows.length; cx = 0; hit = true; } else if (Pt.in(186, y - 2, 60, 15)) { cy = rows.length; cx = 5; hit = true; }
         if (!hit && Pt.pressed) Pt.consume();
       }
-      if (I.repeat('left')) cx = (cx + 8) % 9; if (I.repeat('right')) cx = (cx + 1) % 9;
+      if (I.repeat('left')) cx = (cx + COLS - 1) % COLS; if (I.repeat('right')) cx = (cx + 1) % COLS;
       if (I.repeat('up')) cy = (cy + rows.length) % (rows.length + 1); if (I.repeat('down')) cy = (cy + 1) % (rows.length + 1);
       // letters typed on a keyboard go straight in (the grid still works with arrows, taps and a pad)
       for (const ch of (I.takeTyped ? I.takeTyped() : [])) {
@@ -150,9 +151,9 @@
       G.ui.text(s, prompt, 32, 12);
       G.ui.text(s, name + (Math.floor(this.t / 20) % 2 ? '_' : ''), 32, 26, hex('#c04040'));
       G.ui.frame(s, 20, 44, 280, 132);
-      rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const x = 44 + i * 28, y = 54 + j * 15; F.draw(s, r[i], x, y, INK, hex('#d6d4cc')); if (i === cx && j === cy) G.ui.cursor(s, x - 10, y, this.t); } });
+      rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const x = cellX(i), y = 54 + j * 15; F.draw(s, r[i], x, y, INK, hex('#d6d4cc')); if (i === cx && j === cy) G.ui.cursor(s, x - 10, y, this.t); } });
       const y = 54 + rows.length * 15;
-      G.ui.text(s, 'DEL', 60, y); G.ui.text(s, 'END', 200, y);
+      G.ui.text(s, G.T('DEL'), 60, y); G.ui.text(s, G.T('END'), 200, y);
       if (cy === rows.length) G.ui.cursor(s, cx < 4 ? 50 : 190, y, this.t);
     } };
     if (G.input.setTextMode) G.input.setTextMode(true);
@@ -193,8 +194,8 @@
       G.ui.frame(s, 188, 4, 128, 110);
       if (S.dex.seen[sp]) s.blit(G.pokeSprite(sp, 'front'), 220, 20 + Math.round(Math.sin(this.t / 20))); else G.ui.text(s, '?', 250, 50);
       G.ui.frame(s, 188, 116, 128, 60);
-      G.ui.text(s, 'SEEN  ' + Object.keys(S.dex.seen).length, 200, 126);
-      G.ui.text(s, 'OWN   ' + Object.keys(S.dex.caught).length, 200, 144);
+      G.ui.text(s, G.T('SEEN  {0}', Object.keys(S.dex.seen).length), 200, 126);
+      G.ui.text(s, G.T('OWN   {0}', Object.keys(S.dex.caught).length), 200, 144);
     } };
     G.engine.push(scene);
     while (!scene.done) {
@@ -209,15 +210,16 @@
       G.menuBg(s, '#e8e0c8', '#dcd2b8', this.t);
       G.ui.frame(s, 4, 4, 312, 100, 'red');
       s.blit(G.pokeSprite(sp, 'front'), 16, 22);
-      G.ui.text(s, 'No.' + String(d.dex).padStart(3, '0') + '  ' + d.name, 100, 16);
-      G.ui.text(s, (d.cat || '???') + ' POKéMON', 100, 34);
+      G.ui.text(s, G.T('No.{0}  {1}', String(d.dex).padStart(3, '0'), d.name), 100, 16);
+      G.ui.text(s, G.T('{0} POKéMON', d.cat || '???'), 100, 34);
       if (caught) {
-        G.ui.text(s, 'HT  ' + d.ht[0] + "'" + String(d.ht[1]).padStart(2, '0') + '"', 100, 54);
-        G.ui.text(s, 'WT  ' + (d.wt / 10).toFixed(1) + ' lb', 100, 70);
+        const [h, w] = d.metric || [0, 0], dec = n => (n / 10).toFixed(1).replace('.', ','); // metric: src/core/i18n.js
+        G.ui.text(s, d.metric ? G.T('HT  {0} m', dec(h)) : `HT  ${d.ht[0]}'${String(d.ht[1]).padStart(2, '0')}"`, 100, 54);
+        G.ui.text(s, d.metric ? G.T('WT  {0} kg', dec(w)) : `WT  ${(d.wt / 10).toFixed(1)} lb`, 100, 70);
       }
       d.types.forEach((t, i) => { const c = hex(G.TYPE_COL[t]); s.rect(220 + i * 46, 54, 42, 12, P.outline); s.rect(221 + i * 46, 55, 40, 10, c); F.draw(s, G.typeName(t), 223 + i * 46, 56, P.white, shade(c, -0.4)); });
       G.ui.frame(s, 4, 106, 312, 70);
-      const txt = caught ? ((G.DEX_TEXT && G.DEX_TEXT[sp]) || '') : 'No further data. Catch this POKéMON to learn more.';
+      const txt = caught ? ((G.DEX_TEXT && G.DEX_TEXT[sp]) || '') : G.T('No further data. Catch this POKéMON to learn more.');
       F.wrap(txt, 290).slice(0, 4).forEach((l, i) => G.ui.text(s, l, 14, 114 + i * 14));
     } };
     yield* G.engine.run(scene);

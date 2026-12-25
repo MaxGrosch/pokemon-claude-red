@@ -21,6 +21,7 @@ function loadGame(opts) {
   vm.createContext(ctx);
   const html = fs.readFileSync(path.join(ROOT, process.env.PKHTML || 'index.html'), 'utf8');
   const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+  if (opts.lang === 'en') srcs.splice(0, srcs.length, ...srcs.filter(s => !s.startsWith('src/data/lang/')));
   for (const s of srcs) vm.runInContext(fs.readFileSync(path.join(ROOT, s), 'utf8'), ctx, { filename: s });
   return ctx;
 }

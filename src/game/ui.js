@@ -99,7 +99,7 @@
     constructor(items, opts) {
       opts = opts || {};
       this.items = items; this.sel = opts.sel || 0; this.opts = opts;
-      const w = opts.w || Math.max(...items.map(i => F.measure(String(i)))) + 30;
+      const w = opts.w || Math.max(...items.map(i => F.measure(G.label(i)))) + 30;
       // long lists scroll: show as many rows as fit on screen (below a given y, or above the text box)
       const room = opts.y !== undefined ? 178 - opts.y : BOX.y - 4;
       this.rows = Math.max(1, Math.min(items.length, opts.rows || Math.floor((room - 12) / 15)));
@@ -134,7 +134,7 @@
       frame(s, this.x, this.y, this.w, this.h, this.opts.theme);
       for (let k = 0; k < this.rows; k++) {
         const i = this.top + k;
-        text(s, String(this.items[i]), this.x + 18, this.y + 8 + k * 15);
+        text(s, G.label(this.items[i]), this.x + 18, this.y + 8 + k * 15);
         if (i === this.sel) cursor(s, this.x + 8, this.y + 8 + k * 15);
       }
       const ax = this.x + this.w - 14, blink = Math.floor(G.frame / 20) % 2;

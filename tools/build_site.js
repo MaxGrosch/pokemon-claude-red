@@ -12,7 +12,7 @@ const LASTMOD = '%%LASTMOD%%';
 
 module.exports = function buildSite(OUT, site, H) {
   const SITE = (site || 'https://claudered.dev/').replace(/\/?$/, '/');
-  const G = H.loadGame({ search: '?map=PalletTown&x=5&y=6' }).G; G.boot();
+  const G = H.loadGame({ search: '?map=PalletTown&x=5&y=6', lang: 'en' }).G; G.boot();
   const D = G.DATA, M = G.MAPDATA.maps, { Surface, hex } = G.gfx;
   const TODAY = new Date().toISOString().slice(0, 10);
   const pages = []; // [path, priority]

@@ -102,11 +102,11 @@
       // info panel
       const px = mx + mw + 14, pw = 320 - px - 6;
       G.ui.frame(s, px, 8, pw, 40);
-      G.ui.text(s, o.fly ? 'FLY to where?' : 'TOWN MAP', px + 10, 14);
+      G.ui.text(s, o.fly ? G.T('FLY to where?') : G.T('TOWN MAP'), px + 10, 14);
       const nm = target ? G.mapDisplayName(G.maps.getMap(target)) : '';
       G.ui.text(s, nm, px + 10, 30, hex('#c04040'));
       G.ui.frame(s, px, 52, pw, 120);
-      const lines = F.wrap(o.fly ? 'Choose a town you have visited. A: fly  B: cancel' : 'KANTO region. Your location blinks in red.', pw - 20);
+      const lines = F.wrap(o.fly ? G.T('Choose a town you have visited. A: fly  B: cancel') : G.T('KANTO region. Your location blinks in red.'), pw - 20);
       lines.forEach((l, i) => G.ui.text(s, l, px + 10, 60 + i * 14));
     } };
     return yield* G.engine.run(scene);

@@ -115,7 +115,7 @@
     const c = hex(G.TYPE_COL[t]);
     s.rect(x, y, 46, 12, P.outline); s.rect(x + 1, y + 1, 44, 10, c); F.draw(s, G.typeName(t), x + 3, y + 2, P.white, shade(c, -0.4));
   }
-  const dexNo = sp => 'No.' + String(G.DATA.species[sp].dex).padStart(3, '0');
+  const dexNo = sp => G.T('No.{0}', String(G.DATA.species[sp].dex).padStart(3, '0'));
   function monDetail(s, sp, t) {
     s.blit(G.pokeSprite(sp, 'front'), 220, 16 + Math.round(Math.sin(t / 20)));
     G.ui.text(s, dexNo(sp), 198, 90, DIM); G.ui.text(s, G.speciesName(sp), 198, 106);
@@ -123,7 +123,7 @@
   }
 
   function* pickSpecies(sel) {
-    return yield* G.engine.run(new ListPicker({ title: 'GET POKéMON', items: G.DATA.dexOrder.slice(1), sel,
+    return yield* G.engine.run(new ListPicker({ title: G.label('GET POKéMON'), items: G.DATA.dexOrder.slice(1), sel,
       label: sp => String(G.DATA.species[sp].dex).padStart(3, '0') + '  ' + G.speciesName(sp), detail: (s, sp, i, t) => monDetail(s, sp, t) }));
   }
   // → 1..100, or 0 when cancelled
@@ -138,44 +138,44 @@
     }, draw(s) {
       G.menuBg(s, '#6a9ae0', '#5a88d0', this.t);
       G.ui.frame(s, 4, 4, 180, 172);
-      G.ui.text(s, 'CHOOSE A LEVEL', 14, 9, RED);
+      G.ui.text(s, G.T('CHOOSE A LEVEL'), 14, 9, RED);
       const str = 'Lv ' + lv;
       G.ui.text(s, str, 94 - (F.measure(str) >> 1), 70);
       F.draw(s, '▲', 91, 54, RED); F.draw(s, '▼', 91, 86, RED);
-      G.ui.text(s, 'UP / DOWN: 1', 24, 124, DIM); G.ui.text(s, 'LEFT / RIGHT: 10', 24, 140, DIM);
+      G.ui.text(s, G.T('UP / DOWN: 1'), 24, 124, DIM); G.ui.text(s, G.T('LEFT / RIGHT: 10'), 24, 140, DIM);
       G.ui.frame(s, 188, 4, 128, 172, 'gray'); monDetail(s, sp, this.t);
     } });
   }
   function moveDetail(s, o, sp) {
     const m = G.DATA.moves[o.id];
     G.ui.text(s, m.name, 198, 34); typeTag(s, m.type, 198, 50);
-    [['POWER', m.power || '-'], ['ACCURACY', m.acc || '-'], ['PP', m.pp]].forEach(([a, b], i) => { G.ui.text(s, a, 198, 68 + i * 14, DIM); G.ui.text(s, String(b), 306 - F.measure(String(b)), 68 + i * 14); });
-    G.ui.text(s, o.from === sp ? 'Learnt at Lv ' + o.lv : G.speciesName(o.from) + ' Lv ' + o.lv, 198, 112, DIM);
+    [['POWER', m.power || '-'], ['ACCURACY', m.acc || '-'], ['PP', m.pp]].forEach(([a, b], i) => { G.ui.text(s, G.T(a), 198, 68 + i * 14, DIM); G.ui.text(s, String(b), 306 - F.measure(String(b)), 68 + i * 14); });
+    G.ui.text(s, o.from === sp ? G.T('Learnt at Lv {0}', o.lv) : G.T('{0} Lv {1}', G.speciesName(o.from), o.lv), 198, 112, DIM);
   }
   // starts from the last four moves learnt; → list of move ids in the order they were chosen, or null
   function* pickMoves(sp, lv) {
     const opts = moveOptions(sp, lv), chosen = new G.Mon(sp, lv).moves.map(m => m.id), DONE = { done: true };
     let note = '';
-    const r = yield* G.engine.run(new ListPicker({ title: 'CHOOSE 1-4 MOVES', items: opts.concat(DONE), sel: opts.length,
-      label: o => o.done ? 'DONE' : G.moveName(o.id), checked: o => o.done ? undefined : chosen.includes(o.id),
+    const r = yield* G.engine.run(new ListPicker({ title: G.T('CHOOSE 1-4 MOVES'), items: opts.concat(DONE), sel: opts.length,
+      label: o => o.done ? G.T('DONE') : G.moveName(o.id), checked: o => o.done ? undefined : chosen.includes(o.id),
       onPick(o) {
         note = '';
-        if (o.done) { if (chosen.length) return false; note = 'Choose at least one move!'; return true; }
+        if (o.done) { if (chosen.length) return false; note = G.T('Choose at least one move!'); return true; }
         const at = chosen.indexOf(o.id);
-        if (at >= 0) chosen.splice(at, 1); else if (chosen.length < 4) chosen.push(o.id); else note = 'Only 4 moves! Remove one first.';
+        if (at >= 0) chosen.splice(at, 1); else if (chosen.length < 4) chosen.push(o.id); else note = G.T('Only 4 moves! Remove one first.');
         return true;
       },
       detail(s, o) {
-        G.ui.text(s, G.speciesName(sp) + ' Lv' + lv, 198, 12, RED);
+        G.ui.text(s, G.T('{0} Lv{1}', G.speciesName(sp), lv), 198, 12, RED);
         if (o.done) chosen.forEach((id, i) => G.ui.text(s, G.moveName(id), 198, 34 + i * 15));
         else moveDetail(s, o, sp);
-        if (note) lines(s, note, 132, RED); else G.ui.text(s, chosen.length + ' / 4 CHOSEN', 198, 132);
+        if (note) lines(s, note, 132, RED); else G.ui.text(s, G.T('{0} / 4 CHOSEN', chosen.length), 198, 132);
       } }));
     return r < 0 ? null : chosen;
   }
   // species → level → moves; B goes one step back
   function* getMon() {
-    if (findMonRoom() === -1) { yield* G.say("There's no more room for POKéMON!\fEvery BOX on the PC is full."); return; }
+    if (findMonRoom() === -1) { yield* G.say(G.T("There's no more room for POKéMON!\fEvery BOX on the PC is full.")); return; }
     let sel = 0, lv = 5;
     for (;;) {
       sel = yield* pickSpecies(sel); if (sel < 0) return;
@@ -184,12 +184,12 @@
         const l = yield* pickLevel(sp, lv); if (!l) break;
         lv = l;
         const moves = yield* pickMoves(sp, lv); if (!moves) continue;
-        if (!(yield* G.ask('Get ' + G.speciesName(sp) + ' at Lv ' + lv + '? It won\'t count for the POKéDEX or the scoreboard.'))) continue;
+        if (!(yield* G.ask(G.T("Get {0} at Lv {1}? It won't count for the POKéDEX or the scoreboard.", G.speciesName(sp), lv)))) continue;
         const S = G.fixBoxes(G.state), room = findMonRoom();
-        if (typeof room === 'number' && room !== S.box) { S.box = room; G.fixBoxes(S); yield* G.say('The BOX was full. Switched to BOX ' + (room + 1) + '.'); }
+        if (typeof room === 'number' && room !== S.box) { S.box = room; G.fixBoxes(S); yield* G.say(G.T('The BOX was full. Switched to BOX {0}.', room + 1)); }
         const m = new G.Mon(sp, lv, { moves, extra: true });
         if (G.sfx) G.sfx('get_mon');
-        yield* G.say(S.name + ' got ' + G.speciesName(sp) + '!');
+        yield* G.say(G.T('{0} got {1}!', S.name, G.speciesName(sp)));
         yield* G.receiveMon(m, null); // nickname, then the party or the PC, as after a catch, but not the POKéDEX
         return;
       }
@@ -205,9 +205,9 @@
       const ids = all.filter(e => e.cat === CATS[cat]).map(e => e.id);
       let sel = 0;
       for (;;) {
-        sel = yield* G.engine.run(new ListPicker({ title: CATS[cat], items: ids, sel, label: G.bag.label, detail(s, id) {
+        sel = yield* G.engine.run(new ListPicker({ title: G.label(CATS[cat]), items: ids, sel, label: G.bag.label, detail(s, id) {
           G.ui.text(s, G.itemName(id), 198, 12, RED); lines(s, G.bag.desc(id), 32);
-          G.ui.text(s, 'IN BAG', 198, 140, DIM); const n = String(G.bag.count(id)); G.ui.text(s, n, 306 - F.measure(n), 140);
+          G.ui.text(s, G.T('IN BAG'), 198, 140, DIM); const n = String(G.bag.count(id)); G.ui.text(s, n, 306 - F.measure(n), 140);
         } }));
         if (sel < 0) break;
         yield* takeItem(ids[sel]);
@@ -216,26 +216,26 @@
   }
   function* takeItem(id) {
     const name = G.itemName(id), no = itemRefusal(id);
-    if (no === 'blocked') { yield* G.say('PROF.OAK already has his parcel.'); return; }
-    if (no === 'have') { yield* G.say('You already have the ' + name + '.'); return; }
-    if (catOf(id) === 'STORY' && !(yield* G.ask('This is a story item. It may skip or confuse events. Take it anyway?'))) return;
+    if (no === 'blocked') { yield* G.say(G.T('PROF.OAK already has his parcel.')); return; }
+    if (no === 'have') { yield* G.say(G.T('You already have the {0}.', name)); return; }
+    if (catOf(id) === 'STORY' && !(yield* G.ask(G.T('This is a story item. It may skip or confuse events. Take it anyway?')))) return;
     const n = G.bag.isKey(id) ? 1 : yield* G.quantity(99);
     if (!n) return;
     const to = giveItem(id, n), what = (n > 1 ? n + ' ' : '') + name;
     if (G.sfx) G.sfx(isMachine(id) ? 'get_tm' : G.bag.isKey(id) ? 'get_key' : 'get_item');
-    if (to === 'bag') yield* G.say(G.state.name + ' put ' + what + ' in the BAG.');
-    else yield* G.say("There's no room in the BAG.\f" + what + ' went to the PC.' + (G.bag.isKey(id) ? '\fIt only works once you take it out!' : ''));
+    if (to === 'bag') yield* G.say(G.T('{0} put {1} in the BAG.', G.state.name, what));
+    else yield* G.say(G.T("There's no room in the BAG.\f{0} went to the PC.{1}", what, G.bag.isKey(id) ? G.T('\fIt only works once you take it out!') : ''));
   }
 
   // ---------------- move reminder ----------------
   const remindOptions = m => moveOptions(m.species, m.level).filter(o => !m.moves.some(x => x.id === o.id));
   function* remind() {
-    const i = yield* G.partyScreen({ msg: 'Remind which POKéMON?', pick: function* () { return true; } });
+    const i = yield* G.partyScreen({ msg: G.T('Remind which POKéMON?'), pick: function* () { return true; } });
     if (i < 0) return;
     const m = G.state.party[i], opts = m.sp.glitch ? [] : remindOptions(m); // MISSINGNO. & co. have no list to go by
-    if (!opts.length) { yield* G.say(m.name + ' has nothing to remember.'); return; }
-    const r = yield* G.engine.run(new ListPicker({ title: 'REMIND MOVE', items: opts, label: o => G.moveName(o.id), detail(s, o) {
-      G.ui.text(s, m.name + ' Lv' + m.level, 198, 12, RED); moveDetail(s, o, m.species);
+    if (!opts.length) { yield* G.say(G.T('{0} has nothing to remember.', m.name)); return; }
+    const r = yield* G.engine.run(new ListPicker({ title: G.label('REMIND MOVE'), items: opts, label: o => G.moveName(o.id), detail(s, o) {
+      G.ui.text(s, G.T('{0} Lv{1}', m.name, m.level), 198, 12, RED); moveDetail(s, o, m.species);
     } }));
     if (r >= 0) yield* G.learnMoveFlow(m, opts[r].id, null, { keepPP: true });
   }
@@ -252,7 +252,7 @@
       sel = r;
       if (rows[r][2]) { rows[r][1](); continue; }
       // the lab only puts the starters back on the table for an empty party: a POKéMON from here first could strand the player
-      if (!G.flag('EVENT_GOT_STARTER')) { yield* G.say('Choose your first POKéMON at PROF.OAK\'s lab before using this!'); continue; }
+      if (!G.flag('EVENT_GOT_STARTER')) { yield* G.say(G.T('Choose your first POKéMON at PROF.OAK\'s lab before using this!')); continue; }
       yield* rows[r][1]();
     }
   }

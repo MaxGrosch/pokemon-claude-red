@@ -108,13 +108,13 @@ class Family(unittest.TestCase):
         code, r = self.api('scoreboard'); self.assertEqual(code, 200, 'no login needed')
         rows = {p['name']: p for p in r['players']}; z = rows['Zoé']
         self.assertEqual([p['name'] for p in r['players']][:2], ['Zoé', 'Tom']); self.assertEqual((z['rank'], rows['Tom']['rank']), (1, 2))
-        self.assertEqual((z['badges'], z['caught'], z['seen'], z['top'], z['minutes'], z['champion']), ([True, True] + [False] * 6, 1, 2, {'species': 'MR.MIME', 'level': 31}, 90, True))
+        self.assertEqual((z['badges'], z['caught'], z['seen'], z['top'], z['minutes'], z['champion']), ([True, True] + [False] * 6, 1, 2, {'species': 'PANTIMOS', 'level': 31}, 90, True))
         self.assertIsNone(rows['Neu']['top']); self.assertEqual(rows['Neu']['rank'], rows['Kaputt0']['rank'], 'a tie shares the place')
         self.assertEqual(rows['Kaputt1']['top'], {'species': 'ABRA', 'level': 100}, 'levels are capped')
         self.assertEqual(set(z), {'name', 'trainer', 'badges', 'champion', 'caught', 'seen', 'top', 'minutes', 'savedAt', 'rank'}, 'nothing else leaves the server')
         self.assertEqual(self.api('save', {'save': {'name': 'TOM', 'badges': ['BOULDERBADGE'] * 9, 'dex': {'caught': {'ABRA': 1}}}, 'force': True}, t, 'PUT')[0], 200)
         self.assertEqual(next(p for p in self.api('scoreboard')[1]['players'] if p['name'] == 'Tom')['caught'], 1, 'a new save shows at once')
-        with open_url(f'http://127.0.0.1:{self.port}/scoreboard') as page: self.assertIn('SCOREBOARD', page.read().decode()); self.assertIn('text/html', page.headers['Content-Type'])
+        with open_url(f'http://127.0.0.1:{self.port}/scoreboard') as page: self.assertIn('BESTENLISTE', page.read().decode()); self.assertIn('text/html', page.headers['Content-Type'])
 
     def test_the_public_server_has_no_scoreboard(self):
         with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]

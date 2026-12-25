@@ -44,7 +44,7 @@
     }
     if (swallow && e.code === swallow) { if (!v) swallow = null; e.preventDefault(); return; }
     if (textMode && v && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (e.key && e.key.length === 1 && /[A-Za-z0-9 ]/.test(e.key)) { typedQ.push(e.key); e.preventDefault(); return; }
+      if (e.key && e.key.length === 1 && /[A-Za-zÄÖÜäöüß0-9 ]/.test(e.key)) { typedQ.push(e.key); e.preventDefault(); return; }
       if (e.key === 'Backspace') { typedQ.push('\b'); e.preventDefault(); return; }
     }
     if (!v) {

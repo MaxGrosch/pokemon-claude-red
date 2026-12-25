@@ -341,8 +341,8 @@
         for (const m of S.party) if (m.status === 'PSN' && m.hp > 0) { m.hp--; if (m.hp <= 0) { m.status = null; fainted.push(m); } }
         if (fainted.length) {
           G.spawnScript((function* () {
-            for (const m of fainted) yield* G.say(m.name + ' fainted!');
-            if (!S.party.some(m => m.hp > 0)) { yield* G.say(S.name + ' is out of usable POKéMON!\f' + S.name + ' blacked out!'); yield* G.blackout(); }
+            for (const m of fainted) yield* G.say(G.T('{0} fainted!', m.name));
+            if (!S.party.some(m => m.hp > 0)) { yield* G.say(G.T('{0} is out of usable POKéMON!\f{1} blacked out!', S.name, S.name)); yield* G.blackout(); }
           })(), 'poison');
           return;
         }

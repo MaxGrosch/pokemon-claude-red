@@ -59,14 +59,14 @@
     // one of a kind: can't be tossed or sold. Machines count, as they last forever
     isKey: id => KEY.has(id) || isMachine(id),
     desc: id => {
-      if (DESC[id]) return DESC[id];
+      if (DESC[id]) return G.T(DESC[id]);
       const it = G.DATA.items[id];
-      if (it && it.move) return 'Teaches ' + G.moveName(it.move) + ' to a POKéMON. Can be used again and again.';
-      if (/STONE$/.test(id)) return 'A peculiar stone that makes certain POKéMON evolve.';
-      if (VITAMIN[id]) return 'A nutritious drink that raises a base stat.';
-      if (X_ITEM[id]) return 'Raises a stat during battle.';
-      if (/BADGE/.test(id)) return 'A badge.';
-      return 'An item.';
+      if (it && it.move) return G.T('Teaches {0} to a POKéMON. Can be used again and again.', G.moveName(it.move));
+      if (/STONE$/.test(id)) return G.T('A peculiar stone that makes certain POKéMON evolve.');
+      if (VITAMIN[id]) return G.T('A nutritious drink that raises a base stat.');
+      if (X_ITEM[id]) return G.T('Raises a stat during battle.');
+      if (/BADGE/.test(id)) return G.T('A badge.');
+      return G.T('An item.');
     },
   };
   G.bag = bag;
@@ -75,65 +75,65 @@
   function* applyToMon(id, m, say, battle) {
     const name = m.name;
     if (HEAL[id] !== undefined || CURE[id]) {
-      if (m.hp <= 0) { yield* say("It won't have any effect."); return false; }
+      if (m.hp <= 0) { yield* say(G.T("It won't have any effect.")); return false; }
       const heals = HEAL[id] !== undefined && m.hp < m.maxhp, cures = CURE[id] && m.status && CURE[id].includes(m.status);
-      if (!heals && !cures) { yield* say("It won't have any effect."); return false; }
+      if (!heals && !cures) { yield* say(G.T("It won't have any effect.")); return false; }
       const before = m.hp;
       if (heals) m.hp = Math.min(m.maxhp, m.hp + HEAL[id]);
       if (cures) { m.status = null; m.sleep = 0; if (battle && battle.mon(battle.p) === m) { battle.p.v.toxic = 0; if (id === 'FULL_RESTORE' || id === 'FULL_HEAL') battle.p.v.confused = 0; } }
       G.sfx && G.sfx('heal');
-      if (heals) yield* say(name + ' recovered by ' + (m.hp - before) + '!');
-      else yield* say(name + ' was cured!');
+      if (heals) yield* say(G.T('{0} recovered by {1}!', name, m.hp - before));
+      else yield* say(G.T('{0} was cured!', name));
       return true;
     }
     if (id === 'REVIVE' || id === 'MAX_REVIVE') {
-      if (m.hp > 0) { yield* say("It won't have any effect."); return false; }
+      if (m.hp > 0) { yield* say(G.T("It won't have any effect.")); return false; }
       m.hp = id === 'REVIVE' ? Math.floor(m.maxhp / 2) : m.maxhp; m.status = null;
-      G.sfx && G.sfx('heal'); yield* say(name + ' is revitalized!'); return true;
+      G.sfx && G.sfx('heal'); yield* say(G.T('{0} is revitalized!', name)); return true;
     }
     if (VITAMIN[id]) {
       const k = VITAMIN[id];
-      if (m.sexp[k] >= 25600) { yield* say("It won't have any effect."); return false; }
+      if (m.sexp[k] >= 25600) { yield* say(G.T("It won't have any effect.")); return false; }
       m.sexp[k] = Math.min(25600, m.sexp[k] + 2560); m.recalc();
-      yield* say(name + "'s " + { hp: 'HEALTH', atk: 'ATTACK', def: 'DEFENSE', spd: 'SPEED', spc: 'SPECIAL' }[k] + ' rose.'); return true;
+      yield* say(G.T("{0}'s {1} rose.", name, { hp: 'HEALTH', atk: 'ATTACK', def: 'DEFENSE', spd: 'SPEED', spc: 'SPECIAL' }[k])); return true;
     }
     if (id === 'RARE_CANDY') {
-      if (m.level >= 100) { yield* say("It won't have any effect."); return false; }
+      if (m.level >= 100) { yield* say(G.T("It won't have any effect.")); return false; }
       const old = { maxhp: m.maxhp, atk: m.atk, def: m.def, spd: m.spd, spc: m.spc };
       m.level++; m.exp = Math.max(m.exp, m.expThis()); m.recalc();
       G.sfx && G.sfx('levelup');
-      yield* say(name + ' grew to level ' + m.level + '!');
+      yield* say(G.T('{0} grew to level {1}!', name, m.level));
       for (const mv of m.movesAtLevel(m.level)) yield* G.learnMoveFlow(m, mv, null);
       const evo = m.evoByLevel(); if (evo) yield* G.evolve(m, evo);
       return true;
     }
     if (/STONE$/.test(id)) {
       const evo = m.evoByItem(id);
-      if (!evo) { yield* say("It won't have any effect."); return false; }
+      if (!evo) { yield* say(G.T("It won't have any effect.")); return false; }
       yield* G.evolve(m, evo, true); return true;
     }
     if (['ETHER', 'MAX_ETHER', 'PP_UP'].includes(id)) {
       const r = yield* G.choose(m.moves.map(x => G.moveName(x.id) + ' ' + x.pp + '/' + x.max), { x: 150, y: 40 });
       if (r < 0) return false;
       const mv = m.moves[r];
-      if (id === 'PP_UP') { if (mv.ups >= 3) { yield* say("It won't have any effect."); return false; } const base = G.DATA.moves[mv.id].pp; mv.ups++; mv.max = base + Math.floor(base / 5) * mv.ups; yield* say(G.moveName(mv.id) + "'s PP increased."); return true; }
-      if (mv.pp >= mv.max) { yield* say("It won't have any effect."); return false; }
-      mv.pp = id === 'ETHER' ? Math.min(mv.max, mv.pp + 10) : mv.max; yield* say('PP was restored.'); return true;
+      if (id === 'PP_UP') { if (mv.ups >= 3) { yield* say(G.T("It won't have any effect.")); return false; } const base = G.DATA.moves[mv.id].pp; mv.ups++; mv.max = base + Math.floor(base / 5) * mv.ups; yield* say(G.T("{0}'s PP increased.", G.moveName(mv.id))); return true; }
+      if (mv.pp >= mv.max) { yield* say(G.T("It won't have any effect.")); return false; }
+      mv.pp = id === 'ETHER' ? Math.min(mv.max, mv.pp + 10) : mv.max; yield* say(G.T('PP was restored.')); return true;
     }
     if (id === 'ELIXER' || id === 'MAX_ELIXER') {
-      if (m.moves.every(x => x.pp >= x.max)) { yield* say("It won't have any effect."); return false; }
+      if (m.moves.every(x => x.pp >= x.max)) { yield* say(G.T("It won't have any effect.")); return false; }
       for (const x of m.moves) x.pp = id === 'ELIXER' ? Math.min(x.max, x.pp + 10) : x.max;
-      yield* say('PP was restored.'); return true;
+      yield* say(G.T('PP was restored.')); return true;
     }
     const it = G.DATA.items[id];
     if (it && it.move) {
       const mv = it.move;
-      yield* say('Booted up a ' + (it.hm ? 'HM' : 'TM') + '!\fIt contained ' + G.moveName(mv) + '!');
-      if (!m.canLearnTM(mv)) { yield* say(name + ' is not compatible with ' + G.moveName(mv) + '.\fIt can\'t learn ' + G.moveName(mv) + '.'); return false; }
-      if (m.moves.find(x => x.id === mv)) { yield* say(name + ' already knows ' + G.moveName(mv) + '!'); return false; }
+      yield* say(G.T('Booted up a {0}!\fIt contained {1}!', it.hm ? G.T('HM') : G.T('TM'), G.moveName(mv)));
+      if (!m.canLearnTM(mv)) { yield* say(G.T("{0} is not compatible with {1}.\fIt can't learn {2}.", name, G.moveName(mv), G.moveName(mv))); return false; }
+      if (m.moves.find(x => x.id === mv)) { yield* say(G.T('{0} already knows {1}!', name, G.moveName(mv))); return false; }
       return yield* G.learnMoveFlow(m, mv, null, { keepPP: true });
     }
-    yield* say("It won't have any effect.");
+    yield* say(G.T("It won't have any effect."));
     return false;
   }
   G.applyItemToMon = applyToMon;
@@ -142,18 +142,18 @@
   // Battle item use (called by Battle.useItem). Returns 'cancel' | 'used'
   G.useItemInBattle = function* (id, target, b, ui) {
     const say = t => ui.msg(t);
-    if (id === 'POKE_DOLL') { if (!b.wild) { yield* say("It won't have any effect."); return 'cancel'; } bag.remove(id); yield* say('Got away safely!'); b.result = 'run'; return 'fled'; }
+    if (id === 'POKE_DOLL') { if (!b.wild) { yield* say(G.T("It won't have any effect.")); return 'cancel'; } bag.remove(id); yield* say(G.T('Got away safely!')); b.result = 'run'; return 'fled'; }
     if (X_ITEM[id]) {
       bag.remove(id);
-      yield* say(G.state.name + ' used ' + G.itemName(id) + '!');
-      if (id === 'X_ACCURACY') { b.p.v.xacc = true; yield* say(b.mon(b.p).name + ' became more accurate!'); }
+      yield* say(G.T('{0} used {1}!', G.state.name, G.itemName(id)));
+      if (id === 'X_ACCURACY') { b.p.v.xacc = true; yield* say(G.T('{0} became more accurate!', b.mon(b.p).name)); }
       else yield* b.statChange(b.p, X_ITEM[id], 1, false);
       return 'used';
     }
-    if (id === 'GUARD_SPEC') { bag.remove(id); b.p.v.mist = true; yield* say(G.state.name + ' used GUARD SPEC.!'); yield* say(b.mon(b.p).name + ' is shrouded in mist!'); return 'used'; }
-    if (id === 'DIRE_HIT') { bag.remove(id); b.p.v.focus = true; yield* say(G.state.name + ' used DIRE HIT!'); yield* say(b.mon(b.p).name + "'s getting pumped!"); return 'used'; }
-    if (id === 'POKE_FLUTE') { let any = false; for (const s of [b.p, b.e]) { const m = b.mon(s); if (m.status === 'SLP') { m.status = null; any = true; } } yield* say('Played the POKé FLUTE.'); yield* say(any ? 'All sleeping POKéMON woke up!' : 'Now, that\'s a catchy tune!'); return 'used'; }
-    if (target === undefined || target === null) { yield* say("That can't be used now."); return 'cancel'; }
+    if (id === 'GUARD_SPEC') { bag.remove(id); b.p.v.mist = true; yield* say(G.T('{0} used GUARD SPEC.!', G.state.name)); yield* say(G.T('{0} is shrouded in mist!', b.mon(b.p).name)); return 'used'; }
+    if (id === 'DIRE_HIT') { bag.remove(id); b.p.v.focus = true; yield* say(G.T('{0} used DIRE HIT!', G.state.name)); yield* say(G.T("{0}'s getting pumped!", b.mon(b.p).name)); return 'used'; }
+    if (id === 'POKE_FLUTE') { let any = false; for (const s of [b.p, b.e]) { const m = b.mon(s); if (m.status === 'SLP') { m.status = null; any = true; } } yield* say(G.T('Played the POKé FLUTE.')); yield* say(any ? G.T('All sleeping POKéMON woke up!') : G.T('Now, that\'s a catchy tune!')); return 'used'; }
+    if (target === undefined || target === null) { yield* say(G.T("That can't be used now.")); return 'cancel'; }
     const m = G.state.party[target];
     const ok = yield* applyToMon(id, m, say, b);
     if (!ok) return 'cancel';
@@ -205,15 +205,15 @@
       // bag illustration
       G.ui.frame(s, 4, 4, 104, 118, 'red', hex('#f8e8c8'));
       drawBagArt(s, 56, 64, this.t);
-      G.ui.text(s, POCKETS[this.pocket], 56 - (F.measure(POCKETS[this.pocket]) >> 1), 98);
+      { const name = G.T(POCKETS[this.pocket]); G.ui.text(s, name, 56 - (F.measure(name) >> 1), 98); }
       F.draw(s, '▶', 96, 98, hex('#d04a4a')); // more pockets
       this.pockets.forEach((k, i) => { const x = 57 - this.pockets.length * 5 + i * 10; s.rect(x, 112, 6, 4, P.outline); s.rect(x + 1, 113, 4, 2, k === this.pocket ? hex('#d04a4a') : P.white); });
       G.ui.frame(s, 112, 4, 204, 118);
       const l = this.list();
       for (let i = 0; i < 7 && this.scroll + i < l.length; i++) {
         const e = l[this.scroll + i], y = 12 + i * 15;
-        G.ui.text(s, e.id === 'CANCEL' ? 'CANCEL' : bag.label(e.id), 132, y);
-        if (e.id === G.state.registered) F.drawSmall(s, 'SELECT', 304 - F.measureSmall('SELECT'), y + 2, hex('#d04a4a'));
+        G.ui.text(s, e.id === 'CANCEL' ? G.T('CANCEL') : bag.label(e.id), 132, y);
+        if (e.id === G.state.registered) F.drawSmall(s, G.T('SELECT'), 304 - F.measureSmall(G.T('SELECT')), y + 2, hex('#d04a4a'));
         if (e.id !== 'CANCEL' && !bag.isKey(e.id)) { if (e.n > 99 && G.drawGlitchQty) G.drawGlitchQty(s, e.n, 304, y); else { const n = '×' + e.n; G.ui.text(s, n, 304 - F.measure(n), y); } }
         if (this.scroll + i === this.sel) G.ui.cursor(s, 120, y, this.t);
       }
@@ -249,10 +249,10 @@
         const pick = opts[yield* G.choose(opts, { x: 320 - 6 - (quick.length ? 86 : 64), y: 60 })];
         if (pick === 'USE') yield* G.useItemField(id, scr);
         if (pick === 'DESELECT') S.registered = null;
-        if (pick === 'SELECT') { S.registered = id; yield* scr.say('Press SELECT any time to use the ' + G.itemName(id) + '.'); }
+        if (pick === 'SELECT') { S.registered = id; yield* scr.say(G.T('Press SELECT any time to use the {0}.', G.itemName(id))); }
         if (pick === 'TOSS') {
-          if (bag.isKey(id)) { yield* scr.say("That's too important to toss!"); return; }
-          if (yield* G.ask('Throw away ' + G.itemName(id) + '?')) { bag.remove(id, bag.count(id)); }
+          if (bag.isKey(id)) { yield* scr.say(G.T("That's too important to toss!")); return; }
+          if (yield* G.ask(G.T('Throw away {0}?', G.itemName(id)))) { bag.remove(id, bag.count(id)); }
         }
       },
     }));
@@ -263,10 +263,10 @@
     yield* G.engine.run(new BagScreen({
       pockets: [ITEMS, BALLS, KEYS], filter: id => bag.pocketOf(id) !== KEYS || id === 'POKE_FLUTE',
       onPick: function* (id, scr) {
-        if (bag.isKey(id) && id !== 'POKE_FLUTE') { yield* scr.say("That can't be used here."); return; }
-        if (/STONE$|RARE_CANDY|^TM_|^HM_|REPEL|ESCAPE_ROPE|VITAMIN/.test(id) || VITAMIN[id]) { yield* scr.say("That can't be used here."); return; }
+        if (bag.isKey(id) && id !== 'POKE_FLUTE') { yield* scr.say(G.T("That can't be used here.")); return; }
+        if (/STONE$|RARE_CANDY|^TM_|^HM_|REPEL|ESCAPE_ROPE|VITAMIN/.test(id) || VITAMIN[id]) { yield* scr.say(G.T("That can't be used here.")); return; }
         if (needsTarget(id)) {
-          const t = yield* G.partyScreen({ msg: 'Use on which POKéMON?', pick: function* (m) { return true; } });
+          const t = yield* G.partyScreen({ msg: G.T('Use on which POKéMON?'), pick: function* (m) { return true; } });
           if (t < 0) return;
           res = { item: id, target: t }; scr.done = true; return;
         }
@@ -280,7 +280,7 @@
     const id = G.state.registered;
     if (G.glitch && G.glitch.blocked()) return; // as START: off while an escaped trainer's script waits
     if (id && bag.has(id)) G.spawnScript(useRegistered(id), 'select-item');
-    else if (bag.items().some(e => QUICK.has(e.id))) G.spawnScript(G.say('Open a KEY item in the BAG and choose SELECT to use it with this button.'), 'select-item');
+    else if (bag.items().some(e => QUICK.has(e.id))) G.spawnScript(G.say(G.T('Open a KEY item in the BAG and choose SELECT to use it with this button.')), 'select-item');
   };
   function* useRegistered(id) {
     yield* G.useItemField(id, { say: t => G.say(t), done: false }); // stands in for the bag screen field items talk to
@@ -289,7 +289,7 @@
   G.useItemField = function* (id, scr) {
     const say = t => scr ? scr.say(t) : G.say(t);
     if (needsTarget(id)) {
-      yield* G.partyScreen({ msg: 'Use on which POKéMON?', pick: function* (m, i, ps) {
+      yield* G.partyScreen({ msg: G.T('Use on which POKéMON?'), pick: function* (m, i, ps) {
         const ok = yield* applyToMon(id, m, t => ps.say(t), null);
         if (ok && !isMachine(id)) bag.remove(id);
         return true;
@@ -297,7 +297,7 @@
       return;
     }
     if (G.fieldItems && G.fieldItems[id]) { const r = yield* G.fieldItems[id](scr); return r; }
-    if (/BALL$/.test(id) || X_ITEM[id] || id === 'POKE_DOLL' || id === 'GUARD_SPEC' || id === 'DIRE_HIT') { yield* say("That can't be used now."); return; }
-    yield* say('OAK: {PLAYER}! This isn\'t the time to use that!');
+    if (/BALL$/.test(id) || X_ITEM[id] || id === 'POKE_DOLL' || id === 'GUARD_SPEC' || id === 'DIRE_HIT') { yield* say(G.T("That can't be used now.")); return; }
+    yield* say(G.T('OAK: {PLAYER}! This isn\'t the time to use that!'));
   };
 })(window.G);

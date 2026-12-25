@@ -110,7 +110,7 @@
         let c = mix(hex('#f6f0e4'), hex('#c6d6ea'), Math.min(1, Math.hypot(x - 78, (y - 80) * 1.3) / 190));
         s.data[y * 320 + x] = c;
       }
-      F.drawOutlined(s, 'LET ME GET A LOOK AT YOU!', 160 - F.measure('LET ME GET A LOOK AT YOU!') / 2, 4, hex('#fff8e0'), hex('#3a2a4a'));
+      F.drawOutlined(s, G.T('LET ME GET A LOOK AT YOU!'), 160 - F.measure(G.T('LET ME GET A LOOK AT YOU!')) / 2, 4, hex('#fff8e0'), hex('#3a2a4a'));
       G.ui.frame(s, 6, 20, 144, 154);
       // mirror: portrait x2 with a floor ellipse, walking sprite alongside
       for (let y = 26; y < 168; y++) for (let x = 12; x < 144; x++) s.pset(x, y, mix(hex('#e8f0fa'), hex('#bccde4'), (y - 26) / 142));
@@ -127,18 +127,18 @@
       R.forEach((r, i) => {
         const y = 28 + i * 13, sel = i === this.row, ink = r.off ? hex('#a8a8b0') : G.ui.INK;
         if (sel) { s.rect(160, y - 2, 148, 12, hex('#f8e8c0')); G.ui.cursor ? G.ui.cursor(s, 162, y + 1) : F.draw(s, '>', 162, y, ink); }
-        F.draw(s, r.label, 172, y, ink);
+        F.draw(s, G.T(r.label), 172, y, ink);
         if (!r.vals) return;
         const cur = this.look[r.key];
         const tri = (x, dirn) => { for (let k = 0; k < 4; k++) for (let j = -k; j <= k; j++) s.pset(x + (dirn > 0 ? 3 - k : k), y + 4 + j, sel && !r.off ? hex('#d83a3a') : hex('#b0a8a0')); };
         tri(244, -1); tri(300, 1);
-        if (r.names) { const nm = r.names[Math.max(0, r.vals.indexOf(cur))]; F.draw(s, nm, 274 - F.measure(nm) / 2, y, ink); }
+        if (r.names) { const nm = G.T(r.names[Math.max(0, r.vals.indexOf(cur))]); F.draw(s, nm, 274 - F.measure(nm) / 2, y, ink); }
         else {
           s.rect(258, y + 1, 34, 8, G.ui.INK); s.rect(259, y + 2, 32, 6, r.off ? hex('#d0d0d8') : hex(cur));
           if (!r.off) s.hline(260, 289, y + 2, shade(hex(cur), 0.25));
         }
       });
-      F.drawSmall(s, 'CLICK OR USE THE ARROWS  -  START: DONE', 160 - F.measureSmall('CLICK OR USE THE ARROWS  -  START: DONE') / 2, 175, hex('#6a6a80'));
+      F.drawSmall(s, G.T('CLICK OR USE THE ARROWS  -  START: DONE'), 160 - F.measureSmall(G.T('CLICK OR USE THE ARROWS  -  START: DONE')) / 2, 175, hex('#6a6a80'));
     }
   }
   G.customizeLook = function* (look) {

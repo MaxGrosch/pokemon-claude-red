@@ -170,7 +170,7 @@
     const w = G.DATA.wild[map.d.cnst];
     if (!w) return false;
     const S = G.state;
-    if (S.repel > 0) { S.repel--; if (S.repel === 0) { G.spawnScript(G.say('REPEL\'s effect wore off.')); return true; } }
+    if (S.repel > 0) { S.repel--; if (S.repel === 0) { G.spawnScript(G.say(G.T('REPEL\'s effect wore off.'))); return true; } }
     const q = map.quad(x, y) || [], bl = q[2], br = q[3], ov = map.overrides && map.overrides[y * map.w + x];
     // the chance comes from the half-block's bottom-right tile...
     let rate;

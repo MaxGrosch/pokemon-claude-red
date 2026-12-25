@@ -64,10 +64,10 @@
 
   // Red-style item gift: "received" text uses {wStringBuffer}; prints the no-room text when the bag is full.
   function* giveItem(item, recv, noRoom, n) {
-    if (!G.bag.add(item, n || 1)) { if (noRoom) yield* say(noRoom); else yield* G.say('No more room for items!'); return false; }
+    if (!G.bag.add(item, n || 1)) { if (noRoom) yield* say(noRoom); else yield* G.say(G.T('No more room for items!')); return false; }
     setVar('wStringBuffer', G.itemName(item)); setVar('wNameBuffer', G.itemName(item));
     sfx(/^(TM|HM)_/.test(item) || G.bag.isKey(item) ? 'get_key' : 'get_item');
-    if (recv) yield* say(recv); else yield* G.say(G.state.name + ' received ' + G.itemName(item) + '!');
+    if (recv) yield* say(recv); else yield* G.say(G.T('{0} received {1}!', G.state.name, G.itemName(item)));
     return true;
   }
 
@@ -349,11 +349,11 @@
       if (!(top && top.items && top.items.includes('OPTION') && top.items.includes('SAVE'))) return true;
       G.ui.frame(s, 4, 4, 112, 40);
       G.ui.text(s, String(G.state.safariSteps).padStart(3, ' ') + '/500', 14, 11);
-      G.ui.text(s, 'BALL×' + String(G.state.safariBalls).padStart(2, ' '), 14, 25);
+      G.ui.text(s, G.T('BALL×{0}', String(G.state.safariBalls).padStart(2, ' ')), 14, 25);
       return true;
     } });
   }
-  function moneyBoxScene() { return { draw(s) { const t = '$' + G.state.money; G.ui.frame(s, 214, 4, 100, 38); G.ui.text(s, 'MONEY', 224, 11, G.gfx.hex('#8a7a60')); G.ui.text(s, t, 304 - G.font.measure(t), 24); } }; }
+  function moneyBoxScene() { return { draw(s) { const t = '$' + G.state.money; G.ui.frame(s, 214, 4, 100, 38); G.ui.text(s, G.T('MONEY'), 224, 11, G.gfx.hex('#8a7a60')); G.ui.text(s, t, 304 - G.font.measure(t), 24); } }; }
 
   function* safariEntry(x) {
     yield* say('SafariZoneGateSafariZoneWorker1Text');
@@ -1047,7 +1047,7 @@
     sc.mode = 'player'; sc.monX = 0;
     sc.pic = G.castPortrait ? G.castPortrait('red') : G.scale3x ? G.scale3x(G.chars.makeCharacter(G.CAST.red).down[0]) : null;
     const pt = G.state.playTime || 0;
-    sc.info = [G.state.name + '   PLAY TIME ' + Math.floor(pt / 216000) + ':' + String(Math.floor(pt / 3600) % 60).padStart(2, '0'), 'MONEY $' + G.state.money + '   OWN ' + Object.keys(G.state.dex.caught).length];
+    sc.info = [G.state.name + '   ' + G.T('PLAY TIME') + ' ' + Math.floor(pt / 216000) + ':' + String(Math.floor(pt / 3600) % 60).padStart(2, '0'), G.T('MONEY') + ' $' + G.state.money + '   ' + G.T('OWN') + ' ' + Object.keys(G.state.dex.caught).length];
     yield* waitOrA(200);
     G.state.hallOfFame = (G.state.hallOfFame || []).concat([{ team, time: pt }]).slice(-50);
     // credits
@@ -1092,7 +1092,7 @@
   // <PKMN LEAGUE> on the PC: browse the recorded HALL OF FAME teams (A = next, B = quit)
   G.viewHallOfFame = function* () {
     const recs = G.hofView ? G.hofView(G.state.hallOfFame || []) : (G.state.hallOfFame || []); // src/game/glitches.js
-    yield* G.say("Accessed POKéMON LEAGUE's site.\fAccessed the HALL OF FAME List.");
+    yield* G.say(G.T("Accessed POKéMON LEAGUE's site.\fAccessed the HALL OF FAME List."));
     if (!recs.length) return;
     const sc = new HoFScene();
     yield* G.fadeOut(12);
@@ -1102,7 +1102,7 @@
     for (let r = 0; r < recs.length && !quit; r++) for (const m of recs[r].team) {
       sc.pic = G.pokeSprite(m.species, 'front'); sc.info = [];
       for (let i = 16; i >= 0; i--) { sc.monX = i * 8; yield; }
-      sc.info = ['HALL OF FAME No ' + (r + 1), m.name + '   Lv' + m.level + '   ' + G.speciesName(m.species)];
+      sc.info = [G.T('HALL OF FAME No {0}', r + 1), m.name + '   Lv' + m.level + '   ' + G.speciesName(m.species)];
       let i = 0;
       for (; i < 400; i++) { if (G.input.pressed.b) { quit = true; break; } if (i > 8 && G.input.pressed.a) break; yield; }
       if (quit) break;

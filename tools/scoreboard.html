@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Scoreboard</title>
+<title>Bestenliste</title>
 <link rel="icon" href="data:,">
 <style>
   :root { --paper: #f8f4e8; --line: #3a3a4c; --dim: #6f6552; --red: #b83434; --gold: #e8b030; --row: #efe6d0; }
@@ -44,7 +44,7 @@
 </head>
 <body>
 <main>
-  <header><h1>SCOREBOARD</h1><a href="/">Zum Spiel</a></header>
+  <header><h1>BESTENLISTE</h1><a href="/">Zum Spiel</a></header>
   <table id="board" hidden>
     <caption>Reihenfolge: Orden, dann Champ, dann gefangene Pokémon, dann höchstes Level</caption>
     <thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col">Orden</th><th scope="col">Pokédex</th><th scope="col">Stärkstes Pokémon</th><th scope="col">Spielzeit</th><th scope="col">Gespeichert</th></tr></thead>
@@ -52,7 +52,7 @@
   </table>
   <p id="empty" hidden>Noch hat niemand gespeichert. Einloggen, spielen und im START-Menü SAVE wählen!</p>
   <p id="note" role="status">Lädt …</p>
-  <noscript>Das Scoreboard braucht JavaScript.</noscript>
+  <noscript>Die Bestenliste braucht JavaScript.</noscript>
 </main>
 <script>
 'use strict';
@@ -88,7 +88,7 @@ async function load() {
     const r = await fetch('/api/scoreboard', { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); if (!r.ok) throw new Error(r.status);
     const { players } = await r.json();
     body.replaceChildren(...players.map(line)); $('board').hidden = !players.length; $('empty').hidden = !!players.length;
-    $('note').className = ''; $('note').textContent = 'Zeigt den letzten gespeicherten Stand. Pokémon aus GET POKéMON zählen nicht.';
+    $('note').className = ''; $('note').textContent = 'Zeigt den letzten gespeicherten Stand. Pokémon aus POKéMON ERHALTEN zählen nicht.';
   } catch (e) { $('note').className = 'bad'; $('note').textContent = 'Der Server antwortet gerade nicht. Neuer Versuch in 10 Sekunden.'; }
   if (!document.hidden) timer = setTimeout(load, EVERY);
 }

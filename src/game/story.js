@@ -157,18 +157,18 @@
   };
   S.give = function* (item, n, msg) {
     n = n || 1;
-    if (!G.bag.add(item, n)) { yield* G.say('No more room for items!'); return false; }
+    if (!G.bag.add(item, n)) { yield* G.say(G.T('No more room for items!')); return false; }
     G.sfx && G.sfx(/^(TM|HM)_/.test(item) ? 'get_tm' : G.bag.isKey(item) ? 'get_key' : 'get_item');
     // "received a {wStringBuffer}!" texts name the item through this buffer: fill it before formatting the message,
     // or it still holds whatever was last put there (the starter's name from Oak's lab, for the Town Map)
     G.textVars.wStringBuffer = G.textVars.wNameBuffer = G.itemName(item);
-    yield* G.say(msg ? G.fmt(msg) : (G.state.name + ' received ' + (n > 1 ? n + ' ' : '') + G.itemName(item) + '!'));
+    yield* G.say(msg ? G.fmt(msg) : G.T('{0} received {1}{2}!', G.state.name, n > 1 ? n + ' ' : '', G.itemName(item)));
     return true;
   };
   S.giveMon = function* (sp, lv, opts) {
     const m = new G.Mon(sp, lv, opts);
     G.sfx && G.sfx('get_mon');
-    yield* G.say(G.state.name + ' got ' + m.sp.name + '!');
+    yield* G.say(G.T('{0} got {1}!', G.state.name, m.sp.name));
     G.dexCaught(sp);
     return yield* G.receiveMon(m, null);
   };
@@ -201,9 +201,9 @@
       // generic data-driven behaviours
       if (a.obj && a.obj.sprite === 'nurse') return G.nurseHeal(a);
       if (a.obj && a.obj.sprite === 'link_receptionist' && /Pokecenter|Lobby/.test(map.name)) return (function* () {
-        yield* G.say(G.TEXT.CableClubNPCWelcomeText || 'Welcome to the Cable Club!');
-        yield* G.say(G.TEXT.CableClubNPCAreaReservedFor2FriendsLinkedByCableText || 'This area is reserved for 2 friends linked by cable.');
-        yield* G.say(G.TEXT.CableClubNPCPleaseComeAgainText || 'Please come again!');
+        yield* G.say(G.TEXT.CableClubNPCWelcomeText || G.T('Welcome to the Cable Club!'));
+        yield* G.say(G.TEXT.CableClubNPCAreaReservedFor2FriendsLinkedByCableText || G.T('This area is reserved for 2 friends linked by cable.'));
+        yield* G.say(G.TEXT.CableClubNPCPleaseComeAgainText || G.T('Please come again!'));
       })();
       if (a.obj && a.obj.mon) return G.staticEncounter(a);
       if (a.obj && a.obj.sprite === 'clerk' && G.martFor(map, a)) return G.mart(G.martFor(map, a));
@@ -255,13 +255,13 @@
         if (G.flag(key) || !G.bag.has('COIN_CASE')) return;
         G.setFlag(key); const n = +String(h.arg).replace(/\D/g, '') || 10;
         G.state.coins = Math.min(9999, (G.state.coins || 0) + n);
-        yield* G.say(G.state.name + ' found ' + n + ' coins!');
+        yield* G.say(G.T('{0} found {1} coins!', G.state.name, n));
       })();
       case 'PrintBenchGuyText': return null;
-      case 'PrintBookcaseText': return G.say(G.textFor('BookcaseText') !== '...' ? G.textFor('BookcaseText') : 'Crammed full of POKéMON books!');
-      case 'PrintMagazinesText': return G.say(G.textFor('MagazinesText') !== '...' ? G.textFor('MagazinesText') : 'POKéMON magazines! POKéMON notebooks! POKéMON graphs!');
-      case 'PrintTrashText': return G.say(G.textFor('TrashText') !== '...' ? G.textFor('TrashText') : 'Nothing here but trash.');
-      case 'PrintRedSNESText': return G.say(G.textFor('RedBedroomSNESText') !== '...' ? G.textFor('RedBedroomSNESText') : G.state.name + ' is playing the SNES!\f...Okay! It\'s time to go!');
+      case 'PrintBookcaseText': return G.say(G.textFor('BookcaseText') !== '...' ? G.textFor('BookcaseText') : G.T('Crammed full of POKéMON books!'));
+      case 'PrintMagazinesText': return G.say(G.textFor('MagazinesText') !== '...' ? G.textFor('MagazinesText') : G.T('POKéMON magazines! POKéMON notebooks! POKéMON graphs!'));
+      case 'PrintTrashText': return G.say(G.textFor('TrashText') !== '...' ? G.textFor('TrashText') : G.T('Nothing here but trash.'));
+      case 'PrintRedSNESText': return G.say(G.textFor('RedBedroomSNESText') !== '...' ? G.textFor('RedBedroomSNESText') : G.T("{0} is playing the SNES!\f...Okay! It's time to go!", G.state.name));
       case 'GymStatues': return dir === 'up' ? G.gymStatue() : null;
       case 'StartSlotMachine': return dir === 'up' && G.slotMachine ? G.slotMachine() : null;
       case 'GymTrashScript': return G.vermilionTrash ? G.vermilionTrash(h) : null;
@@ -277,8 +277,7 @@
     const gym = G.ow.map.name.replace('Gym', '').toUpperCase();
     const leaderFlag = { PEWTER: 'EVENT_BEAT_BROCK', CERULEAN: 'EVENT_BEAT_MISTY', VERMILION: 'EVENT_BEAT_LT_SURGE', CELADON: 'EVENT_BEAT_ERIKA', FUCHSIA: 'EVENT_BEAT_KOGA', SAFFRON: 'EVENT_BEAT_SABRINA', CINNABAR: 'EVENT_BEAT_BLAINE', VIRIDIAN: 'EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI' }[gym];
     const town = G.ow.map.name.replace('Gym', '').toUpperCase();
-    yield* G.say(town + ' POKéMON GYM\fLEADER: ' + ({ PEWTER: 'BROCK', CERULEAN: 'MISTY', VERMILION: 'LT.SURGE', CELADON: 'ERIKA', FUCHSIA: 'KOGA', SAFFRON: 'SABRINA', CINNABAR: 'BLAINE', VIRIDIAN: '?' }[gym] || '?') +
-      '\fWINNING TRAINERS: ' + (G.flag(leaderFlag) ? G.state.rival + '\f' + G.state.name : G.state.rival));
+    yield* G.say(G.T('{0} POKéMON GYM\fLEADER: {1}\fWINNING TRAINERS: {2}', town, { PEWTER: 'BROCK', CERULEAN: 'MISTY', VERMILION: 'LT.SURGE', CELADON: 'ERIKA', FUCHSIA: 'KOGA', SAFFRON: 'SABRINA', CINNABAR: 'BLAINE', VIRIDIAN: '?' }[gym] || '?', G.flag(leaderFlag) ? G.state.rival + '\f' + G.state.name : G.state.rival));
   };
   // bookshelves / posters etc. from tile ids
   G.fieldInteract = function (fx, fy) {
@@ -289,7 +288,7 @@
       if ((ts === tsName || (ts === 'REDS_HOUSE_1' && m.tsFile === 'reds_house')) && q.includes(tile)) {
         const fallback = { BookOrSculptureText: 'Crammed full of POKéMON books!', TownMapText: 'A TOWN MAP.', PokemonStuffText: 'Wow! Tons of POKéMON stuff!', ElevatorText: 'This is an elevator.', IndigoPlateauStatues: 'INDIGO PLATEAU\fThe ultimate goal of trainers! POKéMON LEAGUE HQ' }[txt];
         if (txt === 'TownMapText' && G.showTownMap) return G.showTownMap();
-        return G.say(G.TEXT[txt] || fallback || '...');
+        return G.say(G.TEXT[txt] || (fallback ? G.T(fallback) : '...'));
       }
     }
     if (G.fieldMoveInteract) return G.fieldMoveInteract(fx, fy);
@@ -306,7 +305,7 @@
     if (!G.state.badges.includes(badge)) G.state.badges.push(badge);
     G.sfx && G.sfx('get_badge');
     G.music && G.music('badge', true);
-    yield* G.say(text || (G.state.name + ' received the ' + badge + '!'));
+    yield* G.say(text || G.T('{0} received the {1}!', G.state.name, badge));
     G.music && G.music(G.mapMusic(G.ow.map));
   };
   // Standard gym-leader encounter.
@@ -334,26 +333,26 @@
     const tr = G.DATA.trades[idx], key = 'TRADED_' + idx;
     const give = G.speciesName(tr.give), get = G.speciesName(tr.get);
     G.textVars.wInGameTradeGiveMonName = give; G.textVars.wInGameTradeReceiveMonName = get;
-    if (G.flag(key)) { yield* S.say(texts.after || 'How is my old ' + get + '?'); return; }
-    if (!(yield* S.ask(texts.ask || ("I'm looking for " + give + "! Wanna trade one for " + get + '?')))) { yield* S.say(texts.no || 'Well, if you don\'t want to...'); return; }
-    const i = yield* G.partyScreen({ msg: 'Trade which POKéMON?', pick: function* () { return true; } });
-    if (i < 0) { yield* S.say(texts.no || 'Well, if you don\'t want to...'); return; }
+    if (G.flag(key)) { yield* S.say(texts.after || G.T('How is my old {0}?', get)); return; }
+    if (!(yield* S.ask(texts.ask || G.T("I'm looking for {0}! Wanna trade one for {1}?", give, get)))) { yield* S.say(texts.no || G.T('Well, if you don\'t want to...')); return; }
+    const i = yield* G.partyScreen({ msg: G.T('Trade which POKéMON?'), pick: function* () { return true; } });
+    if (i < 0) { yield* S.say(texts.no || G.T('Well, if you don\'t want to...')); return; }
     const m = G.state.party[i];
-    if (m.species !== tr.give) { yield* S.say(texts.wrong || ('Hmmm? This isn\'t ' + give + '.')); return; }
+    if (m.species !== tr.give) { yield* S.say(texts.wrong || G.T("Hmmm? This isn't {0}.", give)); return; }
     const nm = new G.Mon(tr.get, m.level, { nick: tr.nick, ot: 'TRAINER', otId: 12345 });
     G.state.party[i] = nm;
     if (m.extra) nm.extra = true;
     G.dexOwn(nm);
     G.setFlag(key);
     if (G.tradeAnimation) yield* G.tradeAnimation(m, nm);
-    yield* G.say(G.state.name + ' traded ' + m.name + ' for ' + tr.nick + '!');
-    yield* S.say(texts.done || 'Thanks!');
+    yield* G.say(G.T('{0} traded {1} for {2}!', G.state.name, m.name, tr.nick));
+    yield* S.say(texts.done || G.T('Thanks!'));
     const evo = nm.evoByTrade && nm.evoByTrade(); if (evo) yield* G.evolve(nm, evo, true);
   };
   // Gift Pokémon (Eevee, Lapras, Hitmonlee/chan, fossil revivals, Magikarp purchase...)
   S.giftMon = function* (sp, lv, flag) {
     if (flag && G.flag(flag)) return false;
-    if (G.state.party.length >= 6 && (G.state.boxes[G.state.box] || []).length >= 20) { yield* G.say("There's no more room for POKéMON!"); return false; }
+    if (G.state.party.length >= 6 && (G.state.boxes[G.state.box] || []).length >= 20) { yield* G.say(G.T("There's no more room for POKéMON!")); return false; }
     yield* S.giveMon(sp, lv);
     if (flag) G.setFlag(flag);
     return true;
@@ -362,8 +361,8 @@
   const SPECIAL = { MtMoon: 'MT.MOON', SSAnne: 'S.S.ANNE', CeruleanCave: 'CERULEAN CAVE', SeafoamIslands: 'SEAFOAM ISLANDS', PokemonTower: 'POKéMON TOWER', PokemonMansion: 'POKéMON MANSION', SilphCo: 'SILPH CO.', SafariZone: 'SAFARI ZONE', RockTunnel: 'ROCK TUNNEL', VictoryRoad: 'VICTORY ROAD', DiglettsCave: "DIGLETT's CAVE", PowerPlant: 'POWER PLANT', ViridianForest: 'VIRIDIAN FOREST', IndigoPlateau: 'INDIGO PLATEAU', UndergroundPath: 'UNDERGROUND PATH', RocketHideout: 'ROCKET HIDEOUT' };
   G.mapDisplayName = function (m) {
     const n = m.name;
-    for (const k in SPECIAL) if (n.startsWith(k)) return SPECIAL[k];
+    for (const k in SPECIAL) if (n.startsWith(k)) return G.T(SPECIAL[k]);
     const r = n.match(/^Route(\d+)/); if (r) return 'ROUTE ' + r[1];
-    return n.replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase();
+    return G.T(n.replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase());
   };
 })(window.G);

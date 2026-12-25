@@ -57,7 +57,7 @@ const std = () => JSON.parse(JSON.stringify(C.PRESETS.STANDARD));
 
   // ---- names
   C.learn('KeyZ', 'y'); eq([C.keyName('KeyZ'), C.hint('a')], ['Y', 'Y'], 'QWERTZ: the key reads what is printed on it');
-  C.learn('Semicolon', 'ö'); eq(C.keyName('Semicolon'), 'OE', 'umlauts'); C.learn('KeyQ', '€'); eq(C.keyName('KeyQ'), 'Q', 'no signs the font lacks');
+  C.learn('Semicolon', 'ö'); eq(C.keyName('Semicolon'), 'Ö', 'umlauts'); C.learn('KeyQ', '€'); eq(C.keyName('KeyQ'), 'Q', 'no signs the font lacks');
 
   // ---- the keyboard screen
   G.spawnScript(G.optionsMenu(), 'o'); run(5); const items = top().items; ok(items[6] === 'CONTROLS' && items[7] === 'CANCEL', 'OPTION has CONTROLS'); shot('option');
@@ -67,7 +67,7 @@ const std = () => JSON.parse(JSON.stringify(C.PRESETS.STANDARD));
   type('KeyX'); eq([C.get().keys.a[0], C.get().keys.b[0]], ['KeyX', 'KeyZ'], 'swapped on screen'); ok(!K.done && !K.wait, 'the new key did nothing else'); shot('keys-swapped');
   type('KeyX'); run(3); type('KeyX'); run(3); ok(K.wait, 'A is X now'); type('Escape'); ok(!K.wait && !K.done, 'ESC only cancels'); eq(C.get().keys.a[0], 'KeyX', 'and changes nothing');
   type('KeyX'); run(3); type('KeyX'); run(3); I.injected.b = true; run(3); I.injected.b = false; run(3); ok(!K.wait && !K.done, 'the touch pad cancels, too'); dn('KeyG'); up('KeyG'); eq(C.get().keys.a[0], 'KeyX', 'and nobody listens anymore');
-  type('ArrowDown'); type('ArrowDown'); type('KeyX'); run(3); ok(K.wait, 'an empty slot listens at once'); type('Enter'); ok(/always/.test(K.note), 'ENTER stays START'); shot('keys-fixed');
+  type('ArrowDown'); type('ArrowDown'); type('KeyX'); run(3); ok(K.wait, 'an empty slot listens at once'); type('Enter'); ok(/fest belegt/.test(K.note), 'ENTER stays START'); shot('keys-fixed');
   { const P = G.pointer, click = (x, y) => { Object.assign(P, { x, y, inside: true, moved: true, pressed: true }); K.update(true); P.pressed = P.moved = false; };
     click(210, 29); eq([K.row, K.col], [0, 1], 'the mouse picks a slot'); }
   type('Escape'); run(5); ok(!E.scenes.includes(K), 'ESC leaves'); eq(top().items[0], 'KEYBOARD', 'back in CONTROLS');

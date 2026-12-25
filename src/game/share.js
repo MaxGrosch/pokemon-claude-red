@@ -17,7 +17,7 @@
   const ELITE = { LORELEI: '#5a90d8', BRUNO: '#9a7050', AGATHA: '#7a4a9a', LANCE: '#b84848' };
   const LEGENDARY = new Set(['ARTICUNO', 'ZAPDOS', 'MOLTRES', 'MEWTWO', 'MEW']);
   const DEX_MILESTONES = [10, 25, 50, 75, 100, 125, 150, 151];
-  const trainerName = cls => ({ LT_SURGE: 'LT.SURGE', RIVAL1: G.state.rival, RIVAL2: G.state.rival, RIVAL3: G.state.rival })[cls] || cls.replace(/_/g, ' ');
+  const trainerName = cls => ({ RIVAL1: G.state.rival, RIVAL2: G.state.rival, RIVAL3: G.state.rival })[cls] || G.T(cls === 'LT_SURGE' ? 'LT.SURGE' : cls.replace(/_/g, ' '));
   const monName = sp => G.speciesName ? G.speciesName(sp) : sp;
   const playTime = t => { const m = Math.floor((t || 0) / 3600); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
   const place = () => { try { return G.mapDisplayName ? G.mapDisplayName(G.ow.map) : ''; } catch (e) { return ''; } };
@@ -39,21 +39,21 @@
   G.achievementTitle = function (a) {
     const d = a.data, n = G.state.name;
     switch (a.kind) {
-      case 'leader': return [n + ' DEFEATED', trainerName(d.cls) + '!', 'EARNED THE ' + d.badge];
-      case 'elite': return [n + ' DEFEATED', trainerName(d.cls) + '!', 'ELITE FOUR · ' + (d.place || 'POKéMON LEAGUE')];
-      case 'champion': return [n + ' IS THE', 'CHAMPION!', 'DEFEATED ' + trainerName('RIVAL3') + ' AT THE POKéMON LEAGUE'];
-      case 'rival': return [n + ' DEFEATED', trainerName(d.cls) + '!', d.place || ''];
-      case 'giovanni': return [n + ' DEFEATED', 'GIOVANNI!', 'TEAM ROCKET BOSS · ' + (d.place || '')];
-      case 'starter': return [n + ' CHOSE', monName(d.sp) + '!', 'THE ADVENTURE BEGINS IN PALLET TOWN'];
-      case 'caught': return [n + ' CAUGHT' + (LEGENDARY.has(d.sp) ? ' THE LEGENDARY' : ''), monName(d.sp) + '!', 'LV' + d.lv + ' · No.' + String(d.dex).padStart(3, '0') + (d.place ? ' · ' + d.place : '')];
-      case 'got': return [n + ' RECEIVED', monName(d.sp) + '!', 'LV' + d.lv + ' · No.' + String(d.dex).padStart(3, '0')];
-      case 'evolved': return [monName(d.from) + ' EVOLVED INTO', monName(d.sp) + '!', n + "'S TEAM GETS STRONGER"];
-      case 'dex': return [n + ' HAS CAUGHT', d.n + ' POKéMON!', d.n >= 151 ? 'THE POKéDEX IS COMPLETE!' : 'POKéDEX ' + d.n + '/151'];
-      case 'hof': return [n + ' ENTERED THE', 'HALL OF FAME!', 'WITH ' + d.team.map(t => monName(t.species)).slice(0, 3).join(', ') + (d.team.length > 3 ? '...' : '')];
-      case 'card': return [n + "'S", 'ADVENTURE', a.badges + ' BADGES · ' + a.dex + ' CAUGHT'];
-      case 'tower': return [n + ' WON', d.n + ' IN A ROW!', 'BATTLE TOWER STREAK · SOCIAL ZONE'];
-      case 'pvp': return [n + ' DEFEATED', d.name + '!', 'LINK BATTLE · SOCIAL ZONE'];
-      case 'trade': return [n + ' TRADED FOR', monName(d.sp) + '!', 'WITH ' + d.name + ' · SOCIAL ZONE'];
+      case 'leader': return [G.T('{0} DEFEATED', n), trainerName(d.cls) + '!', G.T('EARNED THE {0}', G.T(d.badge))];
+      case 'elite': return [G.T('{0} DEFEATED', n), trainerName(d.cls) + '!', G.T('ELITE FOUR') + ' · ' + (d.place || G.T('POKéMON LEAGUE'))];
+      case 'champion': return [G.T('{0} IS THE', n), G.T('CHAMPION!'), G.T('DEFEATED {0} AT THE POKéMON LEAGUE', trainerName('RIVAL3'))];
+      case 'rival': return [G.T('{0} DEFEATED', n), trainerName(d.cls) + '!', d.place || ''];
+      case 'giovanni': return [G.T('{0} DEFEATED', n), 'GIOVANNI!', G.T('TEAM ROCKET BOSS') + ' · ' + (d.place || '')];
+      case 'starter': return [G.T('{0} CHOSE', n), monName(d.sp) + '!', G.T('THE ADVENTURE BEGINS IN PALLET TOWN')];
+      case 'caught': return [G.T(LEGENDARY.has(d.sp) ? '{0} CAUGHT THE LEGENDARY' : '{0} CAUGHT', n), monName(d.sp) + '!', 'LV' + d.lv + ' · ' + G.T('No.{0}', String(d.dex).padStart(3, '0')) + (d.place ? ' · ' + d.place : '')];
+      case 'got': return [G.T('{0} RECEIVED', n), monName(d.sp) + '!', 'LV' + d.lv + ' · ' + G.T('No.{0}', String(d.dex).padStart(3, '0'))];
+      case 'evolved': return [G.T('{0} EVOLVED INTO', monName(d.from)), monName(d.sp) + '!', G.T("{0}'S TEAM GETS STRONGER", n)];
+      case 'dex': return [G.T('{0} HAS CAUGHT', n), d.n + ' POKéMON!', d.n >= 151 ? G.T('THE POKéDEX IS COMPLETE!') : 'POKéDEX ' + d.n + '/151'];
+      case 'hof': return [G.T('{0} ENTERED THE', n), G.T('HALL OF FAME!'), G.T('WITH {0}', d.team.map(t => monName(t.species)).slice(0, 3).join(', ') + (d.team.length > 3 ? '...' : ''))];
+      case 'card': return [G.T("{0}'S", n), G.T('ADVENTURE'), G.T('{0} BADGES', a.badges) + ' · ' + G.T('{0} POKéMON CAUGHT', a.dex)];
+      case 'tower': return [G.T('{0} WON', n), G.T('{0} IN A ROW!', d.n), G.T('BATTLE TOWER') + ' · ' + G.T('SOCIAL ZONE')];
+      case 'pvp': return [G.T('{0} DEFEATED', n), d.name + '!', G.T('LINK BATTLE · SOCIAL ZONE')];
+      case 'trade': return [G.T('{0} TRADED FOR', n), monName(d.sp) + '!', G.T('WITH {0}', d.name) + ' · ' + G.T('SOCIAL ZONE')];
     }
     return [n, a.id, ''];
   };
@@ -150,7 +150,7 @@
       G.ui.frame(s, x, y, w, 28); toast.rect = [x, y, w, 28];
       trophy(s, x + 9, y + 6);
       F.draw(s, line, x + 22, y + 5, G.ui.INK);
-      const hint = G.pointer && G.pointer.touch ? 'TAP TO SHARE' : 'SELECT / CLICK: SHARE';
+      const hint = G.pointer && G.pointer.touch ? G.T('TAP TO SHARE') : G.T('SELECT / CLICK: SHARE');
       if (Math.floor(toast.t / 20) % 4 !== 3) F.drawSmall(s, hint, x + w - 8 - F.measureSmall(hint), y + 19, hex('#c83a3a'));
     }
     if (prevPost) prevPost(s);
@@ -232,7 +232,7 @@
     s.blitScaled(L.big, 4, 1, Math.round(L.big.w * 0.75), Math.round(L.big.h * 0.75));
     s.blit(L.red, 8 + Math.round(L.big.w * 0.75), 4);
     const when = new Date(a.date || Date.now()), ds = when.getFullYear() + '-' + String(when.getMonth() + 1).padStart(2, '0') + '-' + String(when.getDate()).padStart(2, '0');
-    F.drawSmall(s, 'TIME ' + playTime(a.t), 316 - F.measureSmall('TIME ' + playTime(a.t)), 6, hex('#fff0b0'));
+    F.drawSmall(s, G.T('TIME') + ' ' + playTime(a.t), 316 - F.measureSmall(G.T('TIME') + ' ' + playTime(a.t)), 6, hex('#fff0b0'));
     F.drawSmall(s, ds, 316 - F.measureSmall(ds), 15, hex('#b8b0d0'));
     // the player, big, on the left
     const me = G.castPortrait('red');
@@ -251,7 +251,7 @@
       s.blit(opp, 150, 90, { tint: hex('#1a1428'), tintAmt: 0.15 });
       if (a.kind === 'leader') medal(s, d.gym, 262, 116, base);
       else if (d.ace) sprite(s, d.ace, 64, 268, 156);
-      F.drawSmall(s, 'DEFEATED', 158, 150, hex('#ff8a78'), hex('#1a1428'));
+      F.drawSmall(s, G.T('DEFEATED'), 158, 150, hex('#ff8a78'), hex('#1a1428'));
     } else if (a.kind === 'caught' || a.kind === 'got' || a.kind === 'starter') {
       if (a.kind === 'caught') pokeBall(s, 176, 150);
       sprite(s, d.sp, 96, 238, 172);
@@ -276,7 +276,7 @@
     // footer: progress and the site
     s.rect(138, 166, 182, 14, hex('#120c22'));
     for (let x = 138; x < 320; x++) s.pset(x, 166, base);
-    F.drawSmall(s, 'BADGES ' + a.badges + '/8  POKEDEX ' + a.dex, 144, 171, hex('#d8d0f0'));
+    F.drawSmall(s, G.T('BADGES') + ' ' + a.badges + '/8  POKéDEX ' + a.dex, 144, 171, hex('#d8d0f0'));
     F.draw(s, URL_TEXT, 316 - F.measure(URL_TEXT), 168, hex('#ffe070'));
     return s;
   };
@@ -331,7 +331,7 @@
   // decode + validate a shared moment (untrusted input: only known kinds, species, classes and plain values survive)
   const KINDS = new Set(['leader', 'elite', 'champion', 'rival', 'giovanni', 'starter', 'caught', 'got', 'evolved', 'dex', 'hof', 'card', 'tower', 'pvp', 'trade']);
   const CLASSES = new Set(Object.keys(GYMS).concat(Object.keys(ELITE), ['RIVAL1', 'RIVAL2', 'RIVAL3']));
-  const nameOk = v => String(v || '').toUpperCase().replace(/[^A-Z0-9 .\-']/g, '').slice(0, 10) || 'RED';
+  const nameOk = v => String(v || '').toUpperCase().replace(/[^A-ZÄÖÜ0-9 .\-']/g, '').slice(0, 10) || 'RED';
   const spOk = v => (G.DATA.species[v] && v) || null, numOk = (v, max) => Math.max(0, Math.min(max, Math.floor(+v || 0)));
   const colOk = v => /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
   G.decodeMoment = function (enc) {
@@ -390,7 +390,7 @@
     if (how === 'copy') return (await copy(text)) ? 'COPIED THE TEXT!' : "COULDN'T COPY";
     if (how === 'link') return (await copy(url || text)) ? 'LINK COPIED!' : "COULDN'T COPY THE LINK";
     const blob = await toBlob(surface);
-    if (how === 'save') { download(blob, filename); return 'SAVED ' + filename.toUpperCase(); }
+    if (how === 'save') { download(blob, filename); return 'IMAGE SAVED!'; }
     const file = typeof File !== 'undefined' ? new File([blob], filename, { type: 'image/png' }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share(Object.assign({ files: [file], title: GAME, text }, url ? { url } : {})); return 'SHARED!'; } catch (e) { if (e && e.name === 'AbortError') return 'SHARE CANCELLED'; }
@@ -434,14 +434,14 @@
       s.rect(0, y, 320, 16, hex('#0a0814')); s.hline(0, 319, y, hex('#3a3058'));
       let x = 5; this.btns = [];
       OPTS.forEach((o, i) => {
-        const w = F.measure(o) + 12, on = i === this.sel;
+        const w = F.measure(G.label(o)) + 12, on = i === this.sel;
         s.rect(x, y + 2, w, 12, on ? hex('#ffe070') : hex('#2a2440'));
-        F.draw(s, o, x + 6, y + 3, on ? hex('#1a1428') : hex('#d8d0f0'));
+        F.draw(s, G.label(o), x + 6, y + 3, on ? hex('#1a1428') : hex('#d8d0f0'));
         this.btns.push([x, y, w, 16]); x += w + 3;
       });
       if (this.msgT > 0) { // status bubble above the bar
-        const w = F.measureSmall(this.msg) + 10;
-        s.rect(316 - w, y - 12, w, 10, hex('#0a0814')); F.drawSmall(s, this.msg, 311 - w + 5, y - 10, hex('#b8f0a0'));
+        const w = F.measureSmall(G.T(this.msg)) + 10;
+        s.rect(316 - w, y - 12, w, 10, hex('#0a0814')); F.drawSmall(s, G.T(this.msg), 311 - w + 5, y - 10, hex('#b8f0a0'));
       }
     }
   }
@@ -470,7 +470,7 @@
       const y = 164; s.rect(0, y, 320, 16, hex('#0a0814')); s.hline(0, 319, y, hex('#3a3058'));
       let x = 5; this.rects = [];
       btns.forEach((b, i) => { const w = F.measure(b) + 12, on = i === this.sel; s.rect(x, y + 2, w, 12, on ? hex('#ffe070') : hex('#2a2440')); F.draw(s, b, x + 6, y + 3, on ? hex('#1a1428') : hex('#d8d0f0')); this.rects.push([x, y, w, 16]); x += w + 3; });
-      if (this.msgT > 0) { const w = F.measureSmall(this.msg) + 10; s.rect(316 - w, y - 12, w, 10, hex('#0a0814')); F.drawSmall(s, this.msg, 311 - w + 5, y - 10, hex('#b8f0a0')); }
+      if (this.msgT > 0) { const w = F.measureSmall(G.T(this.msg)) + 10; s.rect(316 - w, y - 12, w, 10, hex('#0a0814')); F.drawSmall(s, G.T(this.msg), 311 - w + 5, y - 10, hex('#b8f0a0')); }
     } };
     G.engine.push(scene);
     return true;
@@ -497,12 +497,12 @@
       top = Math.max(0, Math.min(sel - 3, list.length - 8));
     }, draw(s) {
       G.ui.frame(s, 8, 8, 304, 164);
-      F.draw(s, 'SHARE A MOMENT', 20, 14, G.ui.INK);
+      F.draw(s, G.label('SHARE A MOMENT'), 20, 14, G.ui.INK);
       list.slice(top, top + 8).forEach((a, i) => {
         const k = top + i, y = 32 + i * 17, [l1, l2] = G.achievementTitle(a);
         if (k === sel) { s.rect(14, y - 2, 292, 15, hex('#f8e8c0')); G.ui.cursor(s, 16, y); }
         F.draw(s, (l1 + ' ' + l2).replace(/\s+/g, ' '), 30, y, G.ui.INK);
-        F.drawSmall(s, a.kind === 'card' ? 'NOW' : playTime(a.t), 300 - F.measureSmall(a.kind === 'card' ? 'NOW' : playTime(a.t)), y + 3, hex('#8a8098'));
+        F.drawSmall(s, a.kind === 'card' ? G.T('NOW') : playTime(a.t), 300 - F.measureSmall(a.kind === 'card' ? G.T('NOW') : playTime(a.t)), y + 3, hex('#8a8098'));
       });
     } };
     G.engine.push(scene);

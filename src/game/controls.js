@@ -8,6 +8,7 @@
   const RED = hex('#c04040'), DIM = hex('#8a7a60'), HILITE = hex('#f8e0c0');
   const BTN = G.input.BTN, SLOTS = 3;
   const NAME = { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', a: 'A: TALK, OK', b: 'B: BACK, RUN', start: 'START: MENU', select: 'SELECT' };
+  const nameOf = b => G.T(b.toUpperCase());
   const FIXED = G.input.FIXED; // code → button: always work and can't be given away, so nobody can lock themselves out
   const NEEDED = ['a', 'select']; // buttons without a fixed key must keep one of their own
   // Ctrl, Alt and Meta belong to the browser's shortcuts, T opens the chat in the SOCIAL ZONE
@@ -60,13 +61,12 @@
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   let labels = {}; try { labels = JSON.parse(ls.get(LABELS) || '{}') || {}; } catch (e) {}
   const german = typeof navigator !== 'undefined' && /^de/i.test(navigator.language || '');
-  const GUESS = german ? { KeyY: 'Z', KeyZ: 'Y', Semicolon: 'OE', Quote: 'AE', BracketLeft: 'UE', Minus: 'SS', Slash: '-' } : {};
+  const GUESS = german ? { KeyY: 'Z', KeyZ: 'Y', Semicolon: 'Ö', Quote: 'Ä', BracketLeft: 'Ü', Minus: 'ß', Slash: '-' } : {};
   const WORDS = { Space: 'SPACE', Backspace: 'BACKSP', ShiftLeft: 'L SHIFT', ShiftRight: 'R SHIFT', CapsLock: 'CAPS', PageUp: 'PG UP', PageDown: 'PG DN', Insert: 'INS', Delete: 'DEL', ArrowUp: '▲', ArrowDown: '▼', Enter: 'ENTER', Escape: 'ESC' };
-  const PRINT = { Ä: 'AE', Ö: 'OE', Ü: 'UE', ß: 'SS' };
   function learn(code, key) {
     if (!/^(Key|Digit|Minus|Equal|Bracket|Semicolon|Quote|Back[qs]|Comma|Period|Slash|Intl)/.test(code) || !key || key.length !== 1) return;
-    const up = PRINT[key] || PRINT[key.toUpperCase()] || key.toUpperCase();
-    if (!/^[A-Z0-9.,\-+]{1,2}$/.test(up) || labels[code] === up) return; // the game's font has no other signs
+    const up = key === 'ß' ? key : key.toUpperCase();
+    if (!/^[A-ZÄÖÜß0-9.,\-+]$/.test(up) || labels[code] === up) return; // the game's font has no other signs
     labels[code] = up; ls.set(LABELS, JSON.stringify(labels));
   }
   const keyName = code => WORDS[code] || labels[code] || GUESS[code] || (/^Key|^Digit/.test(code) ? code.slice(-1) : code.replace('Numpad', 'NUM ').replace('Bracket', 'BR ').toUpperCase().slice(0, 9));
@@ -123,7 +123,7 @@
       this.t++; if (!f || this.busy) return;
       const I = G.input, Pt = G.pointer;
       if (this.wait) { // the next key goes to the chosen slot, whatever it does otherwise
-        const c = this.wait.code; if (!c) { if (Pt && (Pt.pressed || Pt.rpressed)) { Pt.consume(); this.stop('Nothing changed.'); } if (I.pressed.a || I.pressed.b) this.stop('Nothing changed.'); return; } // the touch pad or a gamepad: no key is coming
+        const c = this.wait.code; if (!c) { if (Pt && (Pt.pressed || Pt.rpressed)) { Pt.consume(); this.stop(G.T('Nothing changed.')); } if (I.pressed.a || I.pressed.b) this.stop(G.T('Nothing changed.')); return; } // the touch pad or a gamepad: no key is coming
         this.stop(''); if (c !== 'Escape') this.put(c); return;
       }
       if (Pt && (Pt.moved || Pt.pressed) && Pt.inside) {
@@ -146,31 +146,31 @@
       try {
         const r = yield* G.choose(['CHANGE', 'REMOVE', 'CANCEL'], { x: 214, y: 60, w: 100 });
         if (r === 0) this.listen();
-        if (r === 1) { const x = remove(cur.keys, BTN[this.row], this.col); if (x.error) this.note = 'This button needs at least one key.'; else { change({ keys: x.keys }); this.note = 'Removed.'; } }
+        if (r === 1) { const x = remove(cur.keys, BTN[this.row], this.col); if (x.error) this.note = G.T('This button needs at least one key.'); else { change({ keys: x.keys }); this.note = G.T('Removed.'); } }
       } finally { this.busy = false; }
     }
     listen() { const w = this.wait = { code: null }; this.note = ''; G.input.capture(c => { w.code = c; }); }
     stop(note) { this.wait = null; this.note = note; G.input.capture(null); }
     put(code) {
       const btn = BTN[this.row], x = assign(cur.keys, btn, this.col, code), k = keyName(code);
-      if (x.error) { this.note = x.error === 'fixed' ? k + ' always does the same. Pick another key.' : x.error === 'needed' ? k + ' is the last key of ' + x.from.toUpperCase() + '.' : "That key can't be used. Pick another one."; if (G.sfx) G.sfx('cursor'); return; }
+      if (x.error) { this.note = x.error === 'fixed' ? G.T('{0} always does the same. Pick another key.', k) : x.error === 'needed' ? G.T('{0} is the last key of {1}.', k, nameOf(x.from)) : G.T("That key can't be used. Pick another one."); if (G.sfx) G.sfx('cursor'); return; }
       change({ keys: x.keys }); this.col = Math.max(0, cur.keys[btn].indexOf(code));
-      this.note = x.from ? k + ' was ' + x.from.toUpperCase() + ' before. Swapped!' : k + ' is set.'; if (G.sfx) G.sfx('select');
+      this.note = x.from ? G.T('{0} was {1} before. Swapped!', k, nameOf(x.from)) : G.T('{0} is set.', k); if (G.sfx) G.sfx('select');
     }
     draw(s) {
       G.menuBg(s, '#6a9ae0', '#5a88d0', this.t);
-      G.ui.frame(s, 4, 4, 312, 146); G.ui.text(s, 'KEYBOARD', 14, 10, RED);
+      G.ui.frame(s, 4, 4, 312, 146); G.ui.text(s, G.T('KEYBOARD'), 14, 10, RED);
       BTN.forEach((b, r) => {
-        const y = ROW0 + r * RH; G.ui.text(s, NAME[b], 14, y);
+        const y = ROW0 + r * RH; G.ui.text(s, G.T(NAME[b]), 14, y);
         COLS.forEach((x, c) => {
           const on = r === this.row && c === this.col, code = cur.keys[b][c], str = on && this.wait ? (Math.floor(this.t / 16) % 2 ? '...' : '') : code ? keyName(code) : '-';
           if (on) { s.rect(x - 4, y - 2, 60, RH, HILITE); G.ui.cursor(s, x - 3, y, this.t); }
           G.ui.text(s, str, x + 6, y, code ? undefined : DIM);
         });
       });
-      const last = this.row === BTN.length; if (last) { s.rect(130, 133, 60, 13, HILITE); G.ui.cursor(s, 134, 135, this.t); } G.ui.text(s, 'DONE', 146, 135);
+      const last = this.row === BTN.length; if (last) { s.rect(130, 133, 60, 13, HILITE); G.ui.cursor(s, 134, 135, this.t); } G.ui.text(s, G.T('DONE'), 146, 135);
       G.ui.frame(s, 4, 152, 312, 25, 'gray');
-      G.ui.text(s, this.wait ? 'Press the new key for ' + BTN[this.row].toUpperCase() + '. ESC: cancel' : this.note || 'Arrows, ENTER and ESC always work, too.', 12, 160, this.note ? RED : undefined);
+      G.ui.text(s, this.wait ? G.T('Press the new key for {0}. ESC: cancel', nameOf(BTN[this.row])) : this.note || G.T('Arrows, ENTER and ESC always work, too.'), 12, 160, this.note ? RED : undefined);
     }
   }
 
@@ -188,14 +188,14 @@
   }
   function* presets() {
     const names = Object.keys(PRESETS), r = yield* G.choose(names.concat('CANCEL'), { x: 170, y: 40, w: 140 });
-    if (r < 0 || r === names.length || !(yield* G.ask('Replace your keys with ' + names[r] + '?'))) return;
+    if (r < 0 || r === names.length || !(yield* G.ask(G.T('Replace your keys with {0}?', names[r])))) return;
     change({ keys: PRESETS[names[r]] });
   }
   G.controlsMenu = function* () {
     let sel = 0;
     for (;;) {
       const keys = [['KEYBOARD', () => G.engine.run(new KeysScreen())], ['KEY PRESETS', presets]], touch = [['TOUCH PAD', pad]];
-      const rows = (G.touchUI ? touch.concat(keys) : keys.concat(touch)).concat([['RESET ALL', function* () { if (yield* G.ask('Back to the original controls?')) change(defaults()); }], ['BACK']]);
+      const rows = (G.touchUI ? touch.concat(keys) : keys.concat(touch)).concat([['RESET ALL', function* () { if (yield* G.ask(G.T('Back to the original controls?'))) change(defaults()); }], ['BACK']]);
       const r = yield* G.choose(rows.map(x => x[0]), { x: 120, y: 30, w: 190, sel });
       if (r < 0 || !rows[r][1]) return;
       sel = r; yield* rows[r][1]();

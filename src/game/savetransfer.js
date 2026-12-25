@@ -33,7 +33,7 @@
       party.push(line + ','); line = mons[i];
     }
     if (line) party.push(line);
-    return [s.name + (s.badges && s.badges.length ? '  ' + s.badges.length + ' BADGE' + (s.badges.length > 1 ? 'S' : '') : '')]
+    return [s.name + (s.badges && s.badges.length ? '  ' + G.T(s.badges.length === 1 ? '{0} BADGE' : '{0} BADGES', s.badges.length) : '')]
       .concat(party, [G.mapDisplayName ? G.mapDisplayName(G.maps.getMap(s.map)) : s.map]);
   }
   function payload() {
@@ -54,7 +54,7 @@
   function backdrop(draw, title) {
     return { opaque: true, t: 0, done: false, draw(sf) {
       for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) sf.data[y * 320 + x] = mix(hex('#1a2448'), hex('#2e3e78'), y / 180);
-      G.logoText(sf, title || 'IMPORT SAVE', 160, 8, 2, '#fff27a', '#f5b822', '#2a50c8', '#0a1a60');
+      G.logoText(sf, title || G.T('IMPORT SAVE'), 160, 8, 2, '#fff27a', '#f5b822', '#2a50c8', '#0a1a60');
       if (draw) draw(sf);
     }, update() { this.t++; } };
   }
@@ -64,7 +64,7 @@
     const cur = get(SAVE_KEY), s = p.save;
     let look = null;
     if (s.look && G.lookDef) { G.CAST.import_preview = G.lookDef(s.look); look = G.castPortrait('import_preview'); }
-    const tx = look ? 138 : 20, lines = summary(s, 314 - tx), warn = 'This replaces the save already in this browser.';
+    const tx = look ? 138 : 20, lines = summary(s, 314 - tx), warn = G.T('This replaces the save already in this browser.');
     const sc = G.engine.push(backdrop(sf => {
       if (look) sf.blitScaled(look, 6, 40, 128, 128);
       // party lines sit closer together; the map line stays left of the YES/NO box
@@ -75,12 +75,12 @@
       });
       if (cur) F.drawOutlined(sf, warn, 160 - (F.measure(warn) >> 1), 30, hex('#ff9a8a'), hex('#0a0e24'));
     }, opt.title));
-    const ok = yield* G.ask(cur ? (opt.replace || 'Replace your current save with this one?') : (opt.ask || 'Import this save?'));
+    const ok = yield* G.ask(cur ? opt.replace || G.T('Replace your current save with this one?') : opt.ask || G.T('Import this save?'));
     if (ok) {
       set(SAVE_KEY, JSON.stringify(p.save));
       if (p.wtp) set(WTP_KEY, JSON.stringify(p.wtp));
       G.sfx && G.sfx('save');
-      yield* G.say(opt.done || 'Save imported! Choose CONTINUE to pick up where you left off.');
+      yield* G.say(opt.done || G.T('Save imported! Choose CONTINUE to pick up where you left off.'));
     }
     G.engine.pop(sc);
     return ok;
@@ -93,7 +93,7 @@
     const p = parse(h);
     G.spawnScript((function* () {
       if (p) yield* confirmImport(p);
-      else { const sc = G.engine.push(backdrop()); yield* G.say("That save link couldn't be read. Ask for a fresh one!"); G.engine.pop(sc); }
+      else { const sc = G.engine.push(backdrop()); yield* G.say(G.T("That save link couldn't be read. Ask for a fresh one!")); G.engine.pop(sc); }
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
       G.titleScreen();
     })(), 'import');
@@ -120,20 +120,20 @@
     const r = yield* G.choose(['COPY SAVE LINK', 'DOWNLOAD BACKUP', 'LOAD BACKUP FILE', 'CANCEL'], { x: 6, y: 6, w: 170 });
     if (r === 0 || r === 1) {
       const p = payload();
-      if (!p) { yield* G.say('There is no save in this browser yet.'); return; }
+      if (!p) { yield* G.say(G.T('There is no save in this browser yet.')); return; }
       if (r === 0) {
         const ok = yield* wait(async () => { try { await navigator.clipboard.writeText(G.saveTransferLink()); return true; } catch (e) { return false; } });
-        yield* G.say(ok ? 'Save link copied! Open it on the new site to bring your save along.' : "Couldn't reach the clipboard - try DOWNLOAD BACKUP instead.");
+        yield* G.say(ok ? G.T('Save link copied! Open it on the new site to bring your save along.') : G.T("Couldn't reach the clipboard - try DOWNLOAD BACKUP instead."));
       } else {
         const blob = new Blob([JSON.stringify(p)], { type: 'application/json' }), u = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = u; a.download = 'claude-red-save-' + p.save.name.toLowerCase() + '.json'; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(u), 4000);
-        yield* G.say('Backup downloaded. Use LOAD BACKUP FILE on any site to restore it.');
+        yield* G.say(G.T('Backup downloaded. Use LOAD BACKUP FILE on any site to restore it.'));
       }
     } else if (r === 2) {
       const text = yield* wait(pickFile);
       const p = text && parse(text);
-      if (!p) { yield* G.say(text ? "That file isn't a valid save." : 'No file chosen.'); return; }
+      if (!p) { yield* G.say(text ? G.T("That file isn't a valid save.") : G.T('No file chosen.')); return; }
       yield* confirmImport(p);
     }
   };

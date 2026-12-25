@@ -21,7 +21,7 @@
           if (grown > 0) { G.textVars.wDayCareNumLevelsGrown = grown; yield* S.say('DaycareGentlemanMonHasGrownText'); }
           const cost = 100 + 100 * grown;
           G.textVars.wDayCareTotalCost = cost;
-          if (!(yield* S.ask(G.fmt(S.t('DaycareGentlemanOweMoneyText')) + '\fWant it back?'))) { yield* S.say('DaycareGentlemanAllRightThenText'); yield* S.say('DaycareGentlemanComeAgainText'); return; }
+          if (!(yield* S.ask(G.T('{0}\fWant it back?', G.fmt(S.t('DaycareGentlemanOweMoneyText')))))) { yield* S.say('DaycareGentlemanAllRightThenText'); yield* S.say('DaycareGentlemanComeAgainText'); return; }
           if (st.party.length >= 6) { yield* S.say('DaycareGentlemanNoRoomForMonText'); return; }
           if (st.money < cost) { yield* S.say('DaycareGentlemanNotEnoughMoneyText'); return; }
           st.money -= cost;
@@ -36,7 +36,7 @@
         if (!(yield* S.ask('DaycareGentlemanIntroText'))) { yield* S.say('DaycareGentlemanAllRightThenText'); yield* S.say('DaycareGentlemanComeAgainText'); return; }
         if (G.state.party.length <= 1) { yield* S.say('DaycareGentlemanOnlyHaveOneMonText'); return; }
         yield* S.say('DaycareGentlemanWhichMonText');
-        const i = yield* G.partyScreen({ msg: 'Leave which POKéMON?', pick: function* () { return true; } });
+        const i = yield* G.partyScreen({ msg: G.T('Leave which POKéMON?'), pick: function* () { return true; } });
         if (i < 0) { yield* S.say('DaycareGentlemanAllRightThenText'); yield* S.say('DaycareGentlemanComeAgainText'); return; }
         const m = G.state.party[i];
         if (m.moves.some(x => G.DATA.hmMoves.includes(x.id))) { yield* S.say('DaycareGentlemanCantAcceptMonWithHMText'); return; }
