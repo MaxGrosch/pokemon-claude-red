@@ -158,7 +158,8 @@
     const nm = new G.Mon(tr.get, m.level, { nick: tr.nick, ot: 'TRAINER', otId: 10000 + rnd(50000) });
     G.state.party.splice(i, 1);
     G.state.party.push(nm);
-    G.dexCaught(tr.get);
+    if (m.extra) nm.extra = true; // no way around it: what you trade it for doesn't count either
+    G.dexOwn(nm);
     sfx('get_key');
     yield* S.say('TradedForText');
     yield* S.say('Thanks' + set + 'Text');

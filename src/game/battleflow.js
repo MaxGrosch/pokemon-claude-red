@@ -13,6 +13,7 @@
   };
   G.textVars = {};
   G.dexSeen = sp => { if (G.state) G.state.dex.seen[sp] = true; };
+  G.dexOwn = m => { if (!m.extra) G.dexCaught(m.species); }; // register a POKéMON you own, unless it came from the EXTRAS menu
   G.dexCaught = sp => { if (G.state) { G.state.dex.seen[sp] = true; G.state.dex.caught[sp] = true; } };
 
   // ---------------- naming ----------------
@@ -112,7 +113,7 @@
     G.cry && G.cry(to);
     const oldName = m.name;
     m.evolveTo(to);
-    G.dexCaught(to);
+    G.dexOwn(m);
     yield* say('Congratulations! Your ' + oldName + ' evolved into ' + G.speciesName(to) + '!');
     for (const mv of m.movesAtLevel(m.level)) yield* G.learnMoveFlow(m, mv, { msg: say, askYesNo: q => G.ask(q) });
     G.engine.pop(sc);

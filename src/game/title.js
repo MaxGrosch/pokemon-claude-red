@@ -64,7 +64,7 @@
       s.blit(mon, 86 + Math.round(slide * -120), 108);
       if (!G.hideHints && Math.floor(t / 30) % 2 === 0) { const tx = 'PRESS START'; F.drawOutlined(s, tx, 160 - F.measure(tx) / 2, 164, hex('#fff8e0'), hex('#301818')); }
       F.drawSmall(s, 'VIBE CODED WITH CLAUDE OPUS 5.5', 4, 174, hex('#e8a080'), hex('#101a18'));
-      const help = G.touchUI ? 'TAP THE SCREEN OR USE THE BUTTONS' : 'ARROWS OR CLICK  Z:A  X:B  ENTER:START';
+      const help = G.touchUI ? 'TAP THE SCREEN OR USE THE BUTTONS' : 'ARROWS OR CLICK  ' + G.controls.hint('a') + ':A  ' + G.controls.hint('b') + ':B  ENTER:START';
       if (!G.hideHints) F.drawSmall(s, help, 316 - F.measureSmall(help), 174, hex('#8090a8'), hex('#101a18')); // no control hints on camera
     }
   }
@@ -103,9 +103,10 @@
       let opts = [], r;
       G.engine.push(title); title.done = false;
       for (;;) {
-        opts = (G.hasSave() ? ['CONTINUE'] : []).concat(['NEW GAME', "WHO'S THAT POKéMON?"], G.cloudMenu ? [cloudLabel()] : [], ['SAVE TRANSFER', 'OPTION']);
+        opts = (G.hasSave() ? ['CONTINUE'] : []).concat(['NEW GAME', "WHO'S THAT POKéMON?"], G.cloudMenu ? [cloudLabel()] : [], ['SAVE TRANSFER'], G.scoreboard ? ['SCOREBOARD'] : [], ['OPTION']);
         r = yield* G.choose(opts, { x: 6, y: 6, w: 150, noCancel: true });
         if (G.cloudMenu && opts[r] === cloudLabel()) { yield* G.cloudMenu(); continue; }
+        if (opts[r] === 'SCOREBOARD') { G.scoreboard(); continue; }
         if (opts[r] === 'SAVE TRANSFER') { yield* G.saveTransferMenu(); continue; }
         if (opts[r] === 'OPTION') { G.state = G.state || G.newState(); yield* G.optionsMenu(); continue; }
         if (opts[r] === "WHO'S THAT POKéMON?") { yield* G.whosThatPokemon(); G.music && G.music('title'); continue; }

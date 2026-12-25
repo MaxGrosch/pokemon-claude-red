@@ -61,6 +61,7 @@ def connect():
         id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw TEXT NOT NULL, created_at TEXT NOT NULL, source TEXT);
       CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, account INTEGER NOT NULL, created_at REAL NOT NULL);
       CREATE TABLE IF NOT EXISTS saves (account INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS settings (account INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);  -- keys and touch pad (src/game/controls.js)
       CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS events (   -- gameplay analytics: no emails, no IP addresses
         id INTEGER PRIMARY KEY,
@@ -75,7 +76,17 @@ def connect():
       CREATE INDEX IF NOT EXISTS events_kind ON events (kind, at);''')
     if 'synced' not in [r[1] for r in db.execute('PRAGMA table_info(subscribers)')]:
         db.execute('ALTER TABLE subscribers ADD COLUMN synced TEXT')  # newsletter status: NULL = not sent yet, 'ok', or the error
+    if 'name' not in [r[1] for r in db.execute('PRAGMA table_info(accounts)')]:
+        db.execute('ALTER TABLE accounts ADD COLUMN name TEXT')  # family mode: the name as typed, for the scoreboard (email holds its lower-case form)
     db.commit(); return db
+
+BUTTONS, KEY_CODE = ('up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'), re.compile(r'^[A-Za-z0-9]{1,24}$')
+def clean_settings(d):
+    """what the controls screen may store, rebuilt from scratch so nothing else gets in; None when it isn't settings at all"""
+    if not isinstance(d, dict) or not isinstance(d.get('keys'), dict) or not isinstance(d.get('touch'), dict): return None
+    keys = {b: [c for c in v if isinstance(c, str) and KEY_CODE.match(c)][:3] if isinstance(v := d['keys'].get(b), list) else [] for b in BUTTONS}
+    t = d['touch']
+    return {'v': 1, 'keys': keys, 'touch': {'size': t.get('size') if t.get('size') in ('S', 'M', 'L') else 'M', 'left': t.get('left') is True, 'buzz': t.get('buzz') is not False}}
 
 def send_to_newsletter(email):
     """POST one contact to the newsletter list; returns 'ok' or a short error"""
@@ -235,11 +246,13 @@ if len(sys.argv) > 1 and sys.argv[1] == 'set-password':
     print('Done. Log in with the new password on every device.'); sys.exit()
 
 import lounge  # after the CLI commands above: it starts the lounge's clock thread
+import scoreboard
 from urllib.parse import parse_qs
 
 WEB = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.join(ROOT, 'dist')
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8784
 db, lock, limits, recent = connect(), threading.Lock(), threading.Lock(), {}
+board = scoreboard.Scoreboard()
 
 def forward(email):
     def run():
@@ -319,13 +332,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
             with lock: row = db.execute('SELECT data, updated_at FROM saves WHERE account = ?', (acc,)).fetchone()
             return self.reply(200, {'ok': True, 'save': json.loads(row[0]) if row else None, 'updatedAt': row[1] if row else None})
+        if path == '/api/settings':
+            acc = self.account()
+            if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
+            with lock: row = db.execute('SELECT data FROM settings WHERE account = ?', (acc,)).fetchone()
+            return self.reply(200, {'ok': True, 'settings': json.loads(row[0]) if row else None})
+        if path == '/api/scoreboard' and FAMILY:  # open to everyone at home, no login; the public server has none
+            if not allow(('board', self.ip()), 120, 60): return self.reply(429, {'ok': False, 'error': 'too many tries'})
+            with lock: players = board.rows(db)
+            return self.reply(200, {'ok': True, 'players': players})
         if path.startswith('/api/'): return self.reply(404, {'ok': False, 'error': 'not found'})
+        if path == '/scoreboard' and FAMILY: self.path = '/scoreboard.html'
         return super().do_GET()
 
     def do_PUT(self):
-        if self.path.split('?')[0].rstrip('/') != '/api/save': return self.send_error(404)
+        path = self.path.split('?')[0].rstrip('/')
+        if path not in ('/api/save', '/api/settings'): return self.send_error(404)
         acc = self.account()
         if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
+        if path == '/api/settings':  # the last change wins: there's nothing in here worth asking about
+            if not allow(('settings', acc), 240, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
+            try: s = clean_settings(self.body().get('settings'))
+            except Exception: s = None
+            if not s: return self.reply(400, {'ok': False, 'error': 'bad request'})
+            with lock: db.execute('INSERT OR REPLACE INTO settings VALUES (?, ?, ?)', (acc, json.dumps(s), now_iso())); db.commit()
+            return self.reply(200, {'ok': True})
         if not allow(('save', acc), 120, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
         try: d = self.body(MAX_SAVE)
         except Exception: return self.reply(400, {'ok': False, 'error': 'bad request'})
@@ -394,7 +425,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if exists: return self.reply(409, {'ok': False, 'error': 'exists'})
             h = hash_pw(pw)
             with lock:
-                try: cur = db.execute('INSERT INTO accounts (email, pw, created_at, source) VALUES (?, ?, ?, ?)', (email, h, now_iso(), clip(d.get('source'))))
+                try: cur = db.execute('INSERT INTO accounts (email, pw, created_at, source, name) VALUES (?, ?, ?, ?, ?)', (email, h, now_iso(), clip(d.get('source')), shown if FAMILY else None))
                 except sqlite3.IntegrityError: return self.reply(409, {'ok': False, 'error': 'exists'})
                 optin = d.get('updates') is True and not FAMILY  # the opt-in box, unticked by default
                 if optin: db.execute('INSERT OR IGNORE INTO subscribers (email, created_at, source, referrer, consent) VALUES (?, ?, ?, ?, ?)', (email, now_iso(), clip(d.get('source')), clip(d.get('referrer')), 'account-v1'))
@@ -409,7 +440,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         with lock: row = db.execute('SELECT id, pw FROM accounts WHERE email = ?', (email,)).fetchone()
         if not (check_pw(pw, row[1] if row else DUMMY) and row): return self.reply(401, {'ok': False, 'error': 'wrong'})
         with limits: recent.pop(tries, None)
-        with lock: saved = db.execute('SELECT updated_at FROM saves WHERE account = ?', (row[0],)).fetchone()
+        with lock:
+            if FAMILY: db.execute('UPDATE accounts SET name = ? WHERE id = ? AND name IS NULL', (shown, row[0])); db.commit()  # accounts from before names were kept
+            saved = db.execute('SELECT updated_at FROM saves WHERE account = ?', (row[0],)).fetchone()
         return self.reply(200, {'ok': True, 'token': self.new_session(row[0]), 'email': shown, 'id': email, 'saveAt': saved and saved[0]})
 
     def log_message(self, fmt, *args):  # keep the log to API calls and errors, not every sprite script or lounge message

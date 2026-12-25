@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scoreboard</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --paper: #f8f4e8; --line: #3a3a4c; --dim: #6f6552; --red: #b83434; --gold: #e8b030; --row: #efe6d0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: max(20px, env(safe-area-inset-top)) 16px 32px; color: var(--line); font: 17px/1.4 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    background: repeating-linear-gradient(135deg, #5a88d0 0 14px, #6a9ae0 14px 28px) fixed; }
+  main { max-width: 1080px; margin: 0 auto; background: var(--paper); border: 4px solid var(--line); border-radius: 10px; box-shadow: 0 0 0 4px var(--red), 0 0 0 7px var(--line); padding: 20px; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: .06em; color: var(--red); }
+  a { color: var(--red); font-weight: 700; padding: 8px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: left; color: var(--dim); font-size: 14px; padding-bottom: 10px; }
+  th { text-align: left; font-size: 13px; color: var(--dim); font-weight: 600; padding: 6px 10px; border-bottom: 3px solid var(--line); }
+  td { padding: 12px 10px; border-bottom: 1px solid #d8ccb0; vertical-align: middle; }
+  tbody tr:nth-child(odd) { background: var(--row); }
+  .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rank { font-size: 22px; font-weight: 800; width: 3ch; }
+  .rank.r1 { color: #a87400; }
+  .name { font-weight: 800; font-size: 19px; overflow-wrap: anywhere; }
+  small { display: block; color: var(--dim); font-size: 13px; font-weight: 400; }
+  .badges { display: inline-grid; grid-template-columns: repeat(8, 21px); gap: 4px; vertical-align: middle; }
+  .badges svg { width: 21px; height: 21px; display: block; }
+  .bar { display: block; width: 100%; max-width: 160px; height: 9px; margin-top: 4px; border: 2px solid var(--line); background: #fff; }
+  .bar i { display: block; height: 100%; background: #3f9a58; }
+  #note { margin: 14px 0 0; color: var(--dim); font-size: 14px; }
+  #note.bad { color: var(--red); font-weight: 700; }
+  #empty { padding: 30px 0; text-align: center; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) { /* phones: a card for each player */
+    main { padding: 14px; } h1 { font-size: 21px; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table, tbody, tr, td { display: block; } caption { display: block; }
+    tbody tr { display: grid; grid-template-columns: 3ch 1fr 1fr; gap: 10px 12px; padding: 14px 10px; border-bottom: 2px solid var(--line); }
+    td { padding: 0; border: 0; } td.who, td.b { grid-column: 2 / 4; } td.d { grid-column: 2; } td.t { grid-column: 3; } td.p { grid-column: 2; } td.s { grid-column: 3; }
+    td[data-h]::before { content: attr(data-h); display: block; font-size: 12px; color: var(--dim); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>SCOREBOARD</h1><a href="/">Zum Spiel</a></header>
+  <table id="board" hidden>
+    <caption>Reihenfolge: Orden, dann Champ, dann gefangene Pokémon, dann höchstes Level</caption>
+    <thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col">Orden</th><th scope="col">Pokédex</th><th scope="col">Stärkstes Pokémon</th><th scope="col">Spielzeit</th><th scope="col">Gespeichert</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p id="empty" hidden>Noch hat niemand gespeichert. Einloggen, spielen und im START-Menü SAVE wählen!</p>
+  <p id="note" role="status">Lädt …</p>
+  <noscript>Das Scoreboard braucht JavaScript.</noscript>
+</main>
+<script>
+'use strict';
+// Names and saves come from players: everything goes in as text, never as HTML.
+const EVERY = 10000, $ = id => document.getElementById(id), body = $('board').tBodies[0];
+const BADGE = ['Felsorden', 'Quellorden', 'Donnerorden', 'Farborden', 'Seelenorden', 'Sumpforden', 'Vulkanorden', 'Erdorden'];
+// the shapes and colors of the game's trainer card (drawBadge in src/game/menus.js)
+const SHAPE = ['..#...###.##########.###.', '..#...###.#####.###...#..', '#.#.#.###.##.##.###.#.#.#', '.#.#.##########.###...#..', '.###.#...##.#.##...#.###.', '######...##.#.##...######', '..#...#.#.#.#.#.#.#...#..', '.###.#######.#######.###.'];
+const COLOR = ['#80808c', '#2f86d8', '#d89400', '#3fa040', '#cc3f8c', '#b89400', '#dc4a20', '#2f9870'];
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+function badge(i, has) {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 5 5'); s.setAttribute('shape-rendering', 'crispEdges'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(ns, 'path'); p.setAttribute('d', [...SHAPE[i]].map((c, k) => c === '#' ? `M${k % 5} ${Math.floor(k / 5)}h1v1h-1z` : '').join(''));
+  p.setAttribute('fill', has ? COLOR[i] : '#d6cbb2'); const t = document.createElementNS(ns, 'title'); t.textContent = BADGE[i] + (has ? '' : ' (fehlt noch)'); s.append(t, p); return s;
+}
+const ago = at => { const m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60000)); return !(m >= 0) ? '–' : m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} min` : m < 1440 ? `vor ${Math.floor(m / 60)} h` : new Date(at).toLocaleDateString('de-DE'); };
+function line(p) {
+  const tr = make('tr'), cell = (cls, head) => { const td = make('td', cls); if (head) td.dataset.h = head; tr.append(td); return td; };
+  cell('n rank r' + p.rank).textContent = p.rank;
+  const who = cell('who'); who.append(make('span', 'name', p.name), make('small', '', (p.champion ? '👑 Champ · ' : '') + 'spielt als ' + p.trainer));
+  const n = p.badges.filter(Boolean).length, b = cell('b', 'Orden'), g = make('span', 'badges'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', n + ' von 8 Orden: ' + (BADGE.filter((_, i) => p.badges[i]).join(', ') || 'keiner'));
+  p.badges.forEach((has, i) => g.append(badge(i, has))); b.append(g, make('small', '', n + ' / 8'));
+  const d = cell('d n', 'Pokédex'), bar = make('span', 'bar'), fill = make('i'); fill.style.width = p.caught / 151 * 100 + '%'; bar.append(fill); d.append(p.caught + ' / 151', bar, make('small', '', p.seen + ' gesehen'));
+  const t = cell('t n', 'Stärkstes'); if (p.top) t.append('Lv ' + p.top.level, make('small', '', p.top.species)); else t.textContent = '–';
+  cell('p n', 'Spielzeit').textContent = Math.floor(p.minutes / 60) + ':' + String(p.minutes % 60).padStart(2, '0') + ' h';
+  cell('s n', 'Gespeichert').textContent = ago(p.savedAt);
+  return tr;
+}
+let timer = 0;
+async function load() {
+  clearTimeout(timer);
+  try {
+    const r = await fetch('/api/scoreboard', { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); if (!r.ok) throw new Error(r.status);
+    const { players } = await r.json();
+    body.replaceChildren(...players.map(line)); $('board').hidden = !players.length; $('empty').hidden = !!players.length;
+    $('note').className = ''; $('note').textContent = 'Zeigt den letzten gespeicherten Stand. Pokémon aus GET POKéMON zählen nicht.';
+  } catch (e) { $('note').className = 'bad'; $('note').textContent = 'Der Server antwortet gerade nicht. Neuer Versuch in 10 Sekunden.'; }
+  if (!document.hidden) timer = setTimeout(load, EVERY);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else load(); });
+load();
+</script>
+</body>
+</html>

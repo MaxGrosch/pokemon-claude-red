@@ -111,7 +111,14 @@ function getCharizard(S) {
   until(isMenu, 'confirm'); shot('confirm'); pickMenu('YES');
   read('got'); pickMenu('NO'); read('sent to PC');                    // no nickname
   until(isMenu, 'back in EXTRAS'); press('b'); H.runFrames(G, 5); ok(t.done && E.scenes.length === 1, 'flow closed');
-  ok(S.dex.caught.CHARIZARD, 'registered in the POKéDEX');
+  ok(!S.dex.caught.CHARIZARD && !S.dex.seen.CHARIZARD, 'stays out of the POKéDEX');
+}
+{ // a made POKéMON stays marked wherever it goes: saved, evolved, traded by link or with someone in the game
+  const S = fresh(), mk = (sp, lv) => new G.Mon(sp, lv, { extra: true }), round = m => G.Mon.from(JSON.parse(JSON.stringify(m)));
+  ok(round(mk('ABRA', 9)).extra === true && !('extra' in JSON.parse(JSON.stringify(new G.Mon('ABRA', 9)))), 'the mark is saved, and only for made ones');
+  const SI = G.socialInternals; ok(SI.monIn(JSON.parse(JSON.stringify(SI.monOut(mk('ABRA', 9))))).extra === true && !SI.monIn(SI.monOut(new G.Mon('ABRA', 9))).extra, 'the mark goes along in a trade');
+  const evolve = m => { let done = false; G.spawnScript((function* () { yield* G.evolve(m, 'CHARMELEON'); done = true; })(), 'evo'); for (let i = 0; i < 600 && !done; i++) press('a'); ok(done && m.species === 'CHARMELEON', 'evolved'); };
+  evolve(mk('CHARMANDER', 16)); ok(!S.dex.caught.CHARMELEON, 'its evolution stays out of the POKéDEX'); evolve(new G.Mon('CHARMANDER', 16)); ok(S.dex.caught.CHARMELEON, 'a real one counts');
 }
 const isWanted = m => m && m.species === 'CHARIZARD' && m.level === 50 && m.moves.map(x => x.id).join() === 'RAGE,SLASH,FLAMETHROWER,EMBER';
 { const S = fresh(); getCharizard(S); ok(isWanted(S.party[1]), 'CHARIZARD joined the party with the chosen moves'); }

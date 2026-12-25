@@ -132,6 +132,7 @@
   function monOut(m, lv50) {
     const o = { s: m.species, l: lv50 ? 50 : m.level, m: m.moves.map(x => x.id), d: [m.dv.atk, m.dv.def, m.dv.spd, m.dv.spc] };
     if (m.nick) o.k = m.nick;
+    if (m.extra) o.g = 1;
     if (!lv50) Object.assign(o, { x: [m.sexp.hp, m.sexp.atk, m.sexp.def, m.sexp.spd, m.sexp.spc], u: m.moves.map(x => x.ups || 0), o: m.ot, i: m.otId });
     return o;
   }
@@ -142,6 +143,7 @@
     if (!moves.length) return null;
     const d = Array.isArray(o.d) ? o.d : [];
     const m = new G.Mon(o.s, int(o.l, 1, 100), { dvs: { atk: int(d[0], 0, 15), def: int(d[1], 0, 15), spd: int(d[2], 0, 15), spc: int(d[3], 0, 15) }, moves: [...new Set(moves)], ot: clean(o.o || otName, 7) || 'FRIEND', otId: int(o.i !== undefined ? o.i : otId, 0, 65535) });
+    if (o.g) m.extra = true;
     if (o.k) m.nick = clean(o.k, 10) || null;
     if (Array.isArray(o.x)) ['hp', 'atk', 'def', 'spd', 'spc'].forEach((k, i) => { m.sexp[k] = int(o.x[i], 0, 65535); });
     if (Array.isArray(o.u)) m.moves.forEach((mv, i) => { mv.ups = int(o.u[i], 0, 3); mv.max = Math.floor(G.DATA.moves[mv.id].pp * (1 + mv.ups / 5)); });
@@ -470,7 +472,7 @@
 
   // ---------------- trades by link ----------------
   function* receive(m) {
-    G.dexCaught && G.dexCaught(m.species);
+    G.dexOwn(m);
     if (G.state.party.length < 6) G.state.party.push(m);
     else { const box = G.currentBox(); box.push(m); yield* say(m.name + ' was sent to the PC!'); }
     const to = m.evoByTrade && m.evoByTrade();

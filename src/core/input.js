@@ -2,12 +2,11 @@
 (function (G) {
   'use strict';
   const BTN = ['up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'];
-  const KEYMAP = {
-    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-    KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
-    KeyZ: 'a', KeyJ: 'a', Space: 'a', KeyX: 'b', KeyK: 'b', Backspace: 'b', Escape: 'b',
-    Enter: 'start', ShiftRight: 'select', ShiftLeft: 'select', KeyC: 'select',
-  };
+  // these always work; every other key is up to the player (src/game/controls.js)
+  const FIXED = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'start', Escape: 'b' };
+  let KEYMAP = Object.assign({}, FIXED);
+  const keysDown = {}; // code -> the button it went down as: two keys for one button don't cancel each other out
+  let capturing = null, swallow = null; // the controls screen asks for one key; its release isn't a button either
   const raw = {}, down = {}, pressed = {}, released = {}, held = {};
   BTN.forEach(b => { raw[b] = false; down[b] = false; pressed[b] = false; released[b] = false; held[b] = 0; });
   const injected = {}; // for headless / scripted input
@@ -35,20 +34,33 @@
   const onChrome = e => !!(e.target && e.target.closest && e.target.closest('[data-chrome]'));
   // naming screens: printable keys type into a queue instead of acting as buttons (W is a W, not "up")
   let textMode = false; const typedQ = [];
+  function letGo() { for (const c in keysDown) delete keysDown[c]; BTN.forEach(b => { raw[b] = false; }); }
   function onKey(e, v) {
+    if (v && !typing(e) && !e.shiftKey && !e.altKey && G.input.onCode) G.input.onCode(e.code, e.key);
+    if (capturing && v && !typing(e)) {
+      e.preventDefault();
+      if (e.repeat || !e.code) return;
+      const cb = capturing; capturing = null; swallow = e.code; cb(e.code); return;
+    }
+    if (swallow && e.code === swallow) { if (!v) swallow = null; e.preventDefault(); return; }
     if (textMode && v && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (e.key && e.key.length === 1 && /[A-Za-z0-9 ]/.test(e.key)) { typedQ.push(e.key); e.preventDefault(); return; }
       if (e.key === 'Backspace') { typedQ.push('\b'); e.preventDefault(); return; }
     }
+    if (!v) {
+      const was = keysDown[e.code]; if (!was) return;
+      delete keysDown[e.code]; raw[was] = Object.values(keysDown).includes(was);
+      e.preventDefault(); return;
+    }
     const b = KEYMAP[e.code];
-    if (!b || (v && typing(e))) return;
-    raw[b] = v;
+    if (!b || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+R and friends stay the browser's
+    keysDown[e.code] = b; raw[b] = true;
     e.preventDefault();
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('keydown', e => onKey(e, true));
     document.addEventListener('keyup', e => onKey(e, false));
-    window.addEventListener('blur', () => BTN.forEach(b => raw[b] = false));
+    window.addEventListener('blur', letGo);
     document.addEventListener('pointermove', e => { toGame(e); pend.moved = true; pointer.touch = e.pointerType === 'touch'; });
     document.addEventListener('pointerdown', e => {
       if (onChrome(e) || !toGame(e)) return;
@@ -113,9 +125,12 @@
   }
   function clear() { BTN.forEach(b => { pressed[b] = false; }); }
 
+  // keys: button -> list of KeyboardEvent.code. Whatever is held is let go, so no button sticks
+  function setBindings(keys) { KEYMAP = {}; for (const b of BTN) for (const c of keys[b] || []) KEYMAP[c] = b; Object.assign(KEYMAP, FIXED); letGo(); }
+  function capture(cb) { capturing = cb; letGo(); }
   function touchSet(b, on) { touch[b] = on; if (on) pulse[b] = true; }
   function setTextMode(on) { textMode = !!on; typedQ.length = 0; }
   function takeTyped() { return typedQ.splice(0); }
-  G.input = { down, pressed, released, held, update, repeat, dir, clear, injected, BTN, pointerFallback, touchSet, setTextMode, takeTyped };
+  G.input = { FIXED, setBindings, capture, onKey, down, pressed, released, held, update, repeat, dir, clear, injected, BTN, pointerFallback, touchSet, setTextMode, takeTyped };
   G.pointer = pointer;
 })(window.G);

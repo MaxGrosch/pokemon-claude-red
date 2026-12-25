@@ -34,6 +34,7 @@
       this.status = null; this.sleep = 0;
       this.ot = opts.ot || (G.state ? G.state.name : 'RED');
       this.otId = opts.otId !== undefined ? opts.otId : (G.state && G.state.trainerId) || 0;
+      if (opts.extra) this.extra = true; // from EXTRAS > GET POKéMON: never counts for the Pokédex or the scoreboard, even evolved or traded
       this.recalc(true);
       this.hp = this.maxhp;
       this.moves = [];
@@ -89,7 +90,7 @@
     get fainted() { return this.hp <= 0; }
     canLearnTM(move) { return this.sp.tmhm.includes(move); }
     toJSON() {
-      return { species: this.species, level: this.level, nick: this.nick, dv: this.dv, sexp: this.sexp, exp: this.exp, hp: this.hp, status: this.status, sleep: this.sleep, moves: this.moves, ot: this.ot, otId: this.otId };
+      return { species: this.species, level: this.level, nick: this.nick, dv: this.dv, sexp: this.sexp, exp: this.exp, hp: this.hp, status: this.status, sleep: this.sleep, moves: this.moves, ot: this.ot, otId: this.otId, extra: this.extra };
     }
     static from(o) {
       const m = Object.create(Mon.prototype);

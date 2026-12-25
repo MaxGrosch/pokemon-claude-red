@@ -81,7 +81,7 @@
     install(r.save, r.updatedAt);
     yield* G.say('Welcome back, ' + shown(acct.email) + '! Choose CONTINUE.');
   }
-  function* leave() { yield* waitFor(() => api('account/logout', 'POST')); acct = null; keep(); }
+  function* leave() { yield* waitFor(() => G.controls ? G.controls.flush() : Promise.resolve()); yield* waitFor(() => api('account/logout', 'POST')); acct = null; keep(); playerChanged(); }
   function* switchOut() {
     const who = acct.email, id = acct.id;
     let sent = true;
@@ -100,6 +100,9 @@
     t.textContent = text; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600);
   }
   G.cloud = { email: () => acct && acct.email };
+  if (FAMILY) G.scoreboard = () => location.assign('scoreboard'); // everyone's badges and Pokédex (tools/scoreboard.py)
+  const playerChanged = fresh => { if (G.controls) G.controls.player(acct && acct.id, api, fresh); }; // keys and touch pad follow the player
+  playerChanged();
 
   // ---------------- the account box (HTML, so phones get their real keyboard and password managers work) ----------------
   const form = document.getElementById('acct-form'), err = document.getElementById('acct-err'), go = document.getElementById('acct-go');
@@ -149,7 +152,7 @@
       if (r.error === 'exists') { setMode('login'); return fail('There’s already an account with that ' + NOUN + '. Log in instead.'); }
       return fail(r.error === 'wrong' ? 'Wrong ' + NOUN + ' or password.' : r.error === 'weak password' ? 'Use at least 8 characters for the password.' : r.status === 429 ? 'Too many tries. Give it a few minutes.' : r.error === 'invalid email' ? BAD_LOGIN : 'Couldn’t reach the server. Try again in a moment.');
     }
-    acct = { token: r.token, id: r.id, email: r.email, synced: null, cloudAt: r.saveAt || null }; keep();
+    acct = { token: r.token, id: r.id, email: r.email, synced: null, cloudAt: r.saveAt || null }; keep(); playerChanged(mode === 'signup');
     G.track && G.track('account', { mode });
     close('in');
   });
@@ -210,7 +213,7 @@
     if (r === 0) yield* loadCloud();
     else if (r === 1 && FAMILY) yield* switchOut();
     else if (r === 1) {
-      const who = acct.email; yield* waitFor(() => api('account/logout', 'POST')); acct = null; keep();
+      const who = acct.email; yield* leave();
       yield* G.say('Logged out of ' + who + '. The save on this device is still here.');
     }
   };

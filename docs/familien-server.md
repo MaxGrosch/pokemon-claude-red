@@ -8,7 +8,6 @@ Ein Laptop startet den Server, alle anderen Geräte im WLAN spielen im Browser. 
 curl -LsSf https://astral.sh/uv/install.sh | sh      # nur falls uv noch fehlt
 git clone https://github.com/MaxGrosch/pokemon-claude-red.git
 cd pokemon-claude-red
-git switch feature/extras-menu
 ```
 
 Mehr ist nicht nötig: kein Node.js, keine Python-Pakete. Fehlt ein passendes Python (ab 3.10), lädt uv es selbst.
@@ -35,6 +34,25 @@ Das Skript zeigt die Adresse für die anderen Geräte an, z. B. `http://192.168.
 **Mehrere Personen an einem Gerät:** im Titelmenü `PLAYER: NAME` → `LOG OUT`, dann loggt sich die nächste Person ein. War der Server beim Ausloggen nicht erreichbar, bleibt der Spielstand auf diesem Gerät liegen und kommt beim nächsten Login zurück.
 
 **Zwei Geräte gleichzeitig mit einem Account:** vermeiden. Beim Speichern fragt das Spiel dann, welcher Stand gelten soll.
+
+## Steuerung anpassen
+
+Im Titel- oder START-Menü `OPTION` → `CONTROLS`:
+
+- **KEYBOARD:** bis zu drei Tasten je Aktion. Ist eine Taste schon vergeben, tauschen die beiden den Platz. Pfeiltasten, Enter und Esc funktionieren immer, T bleibt für den Chat reserviert.
+- **KEY PRESETS:** fertige Belegungen (STANDARD, WASD, LEFT-HANDED).
+- **TOUCH PAD:** Größe, Linkshänder-Modus und Vibration (Vibration nur, wenn der Browser sie kann; iPhones können es nicht).
+
+Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängig von SAVE. Andere Geräte übernehmen sie beim Laden der Seite oder beim Login. Ohne Verbindung merkt sich das Gerät die Änderung und sendet sie später; es gilt die zuletzt gesendete.
+
+## Scoreboard
+
+`http://<Adresse>:8784/scoreboard` zeigt allen im WLAN **ohne Login** Orden, Pokédex, stärkstes Pokémon und Spielzeit. Der Link steht auch im Titelmenü. Die Seite aktualisiert sich alle 10 Sekunden, passend für ein Tablet oder den Fernseher.
+
+- Es zählt der letzte mit SAVE gespeicherte Stand **im Account**.
+- Reihenfolge: Orden, Champ, gefangene Pokémon, höchstes Level. Bei Gleichstand teilen sich Spieler den Platz.
+- Pokémon aus `GET POKéMON` zählen nicht, auch nicht nach Entwicklung oder Tausch. Glitch-Pokémon ebenso wenig.
+- Die Daten gibt es als JSON unter `/api/scoreboard`.
 
 ## Verwalten
 

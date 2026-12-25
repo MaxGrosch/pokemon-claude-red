@@ -33,6 +33,7 @@ def build():
     shutil.rmtree(WEB, ignore_errors=True)
     shutil.copytree(ROOT / 'src', WEB / 'src')
     (WEB / 'index.html').write_text(html, 'utf-8')
+    shutil.copy(ROOT / 'tools' / 'scoreboard.html', WEB)
 
 
 def backup():
@@ -93,6 +94,7 @@ def start(port):
     if ip:
         print(f'  Everyone else:      http://{ip}:{port}')
         if Path('/run/avahi-daemon/socket').exists(): print(f'  or, on most devices: http://{socket.gethostname()}.local:{port}')
+        print(f'  Scoreboard:         http://{ip}:{port}/scoreboard')
         print('\n  Always use the same address on a device: logins belong to the address.')
     else: print('\n  No network found: connect the laptop to the WLAN and start again.')
     if firewall_on(): print(f'\n  The firewall is on. If other devices get no answer, run once:\n    sudo ufw allow from {net or "192.168.0.0/16"} to any port {port} proto tcp')

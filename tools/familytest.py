@@ -80,6 +80,53 @@ class Family(unittest.TestCase):
         for path in ('data/test.db', '../data/test.db', '..%2fdata%2ftest.db', 'tools/serve.py'):
             with self.assertRaises(urllib.error.HTTPError): open_url(f'http://127.0.0.1:{self.port}/{path}')
 
+    def test_settings_follow_the_account(self):
+        t = self.signup('Tasten')[1]['token']
+        self.assertEqual(self.api('settings', token=t), (200, {'ok': True, 'settings': None}))
+        mine = {'v': 1, 'keys': {**dict.fromkeys(('up', 'down', 'left', 'right', 'start'), []), 'a': ['KeyK', 'Space'], 'b': ['KeyJ'], 'select': ['KeyL']}, 'touch': {'size': 'L', 'left': True, 'buzz': False}}
+        self.assertEqual(self.api('settings', {'settings': {**mine, 'extra': '<script>'}}, t, 'PUT')[0], 200)
+        t2 = self.api('account/login', {'email': 'tasten', 'password': 'geheim123'})[1]['token']
+        self.assertEqual(self.api('settings', token=t2)[1]['settings'], mine, 'another device gets them, and only what belongs there')
+        for bad in (None, 5, [], {}, {'keys': []}, {'keys': {}, 'touch': 3}): self.assertEqual(self.api('settings', {'settings': bad}, t, 'PUT')[0], 400, bad)
+        self.assertEqual(self.api('settings', {'settings': {'keys': {'a': ['x' * 5000]}, 'touch': {}}}, t, 'PUT')[0], 400, 'too big')
+        self.assertEqual(self.api('settings', {'settings': {'keys': {'a': [1, '<b>', 'KeyA', 'KeyB', 'KeyC', 'KeyD'], 'b': 'KeyX'}, 'touch': {'size': 9}}}, t, 'PUT')[0], 200)
+        s = self.api('settings', token=t)[1]['settings']; self.assertEqual((s['keys']['a'], s['keys']['b'], s['touch']['size']), (['KeyA', 'KeyB', 'KeyC'], [], 'M'))
+        self.assertEqual(self.api('settings')[0], 401); self.assertEqual(self.api('settings', {'settings': mine}, 'wrong', 'PUT')[0], 401)
+        self.assertEqual(self.api('settings', token=self.signup('Andere')[1]['token'])[1]['settings'], None, 'nobody else sees them')
+
+    def test_scoreboard(self):
+        def play(name, save):
+            t = self.signup(name)[1]['token']; self.assertEqual(self.api('save', {'save': save}, t, 'PUT')[0], 200); return t
+        mon = lambda sp, lv, **more: {'species': sp, 'level': lv, 'moves': [], **more}
+        play('Zoé', {'name': 'RED', 'badges': ['CASCADEBADGE', 'BOULDERBADGE', 'BOULDERBADGE', 'FAKE'], 'playTime': 3600 * 90, 'money': 4711, 'hallOfFame': [{}],
+                     'dex': {'seen': {'PIKACHU': True, 'ABRA': True}, 'caught': {'PIKACHU': True, 'MISSINGNO': True, 'ABRA': False}},
+                     'party': [mon('PIKACHU', 20), mon('MEWTWO', 100, extra=True)], 'boxes': [[], [mon('MR_MIME', 31), mon('MISSINGNO', 255)]]})
+        t = play('Tom', {'name': 'TOM', 'badges': ['BOULDERBADGE'], 'party': [mon('ABRA', 50)]})
+        play('Neu', {'name': 'NEU', 'party': []})
+        for junk in ([], 'x', None): self.assertEqual(self.api('save', {'save': junk}, t, 'PUT')[0], 400)
+        for i, junk in enumerate([{'party': 5, 'boxes': 'x', 'badges': {}, 'dex': [], 'playTime': 'viel', 'hallOfFame': 3}, {'party': [None, 7, {'species': [], 'level': 1}, mon('ABRA', 'x'), mon('ABRA', float('nan')), mon('ABRA', 10 ** 400)]}]): play(f'Kaputt{i}', junk)
+        code, r = self.api('scoreboard'); self.assertEqual(code, 200, 'no login needed')
+        rows = {p['name']: p for p in r['players']}; z = rows['Zoé']
+        self.assertEqual([p['name'] for p in r['players']][:2], ['Zoé', 'Tom']); self.assertEqual((z['rank'], rows['Tom']['rank']), (1, 2))
+        self.assertEqual((z['badges'], z['caught'], z['seen'], z['top'], z['minutes'], z['champion']), ([True, True] + [False] * 6, 1, 2, {'species': 'MR.MIME', 'level': 31}, 90, True))
+        self.assertIsNone(rows['Neu']['top']); self.assertEqual(rows['Neu']['rank'], rows['Kaputt0']['rank'], 'a tie shares the place')
+        self.assertEqual(rows['Kaputt1']['top'], {'species': 'ABRA', 'level': 100}, 'levels are capped')
+        self.assertEqual(set(z), {'name', 'trainer', 'badges', 'champion', 'caught', 'seen', 'top', 'minutes', 'savedAt', 'rank'}, 'nothing else leaves the server')
+        self.assertEqual(self.api('save', {'save': {'name': 'TOM', 'badges': ['BOULDERBADGE'] * 9, 'dex': {'caught': {'ABRA': 1}}}, 'force': True}, t, 'PUT')[0], 200)
+        self.assertEqual(next(p for p in self.api('scoreboard')[1]['players'] if p['name'] == 'Tom')['caught'], 1, 'a new save shows at once')
+        with open_url(f'http://127.0.0.1:{self.port}/scoreboard') as page: self.assertIn('SCOREBOARD', page.read().decode()); self.assertIn('text/html', page.headers['Content-Type'])
+
+    def test_the_public_server_has_no_scoreboard(self):
+        with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
+        env = {**self.env, 'CLAUDERED_DB': str(Path(self.tmp.name) / 'public.db')}; env.pop('CLAUDERED_FAMILY', None)
+        p = subprocess.Popen([sys.executable, TOOLS / 'serve.py', str(port)], env={**env, 'PORT': str(port)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        try:
+            p.stdout.readline()
+            for path in ('api/scoreboard', 'scoreboard'):
+                with self.assertRaises(urllib.error.HTTPError) as e: open_url(f'http://127.0.0.1:{port}/{path}', timeout=5)
+                self.assertEqual(e.exception.code, 404)
+        finally: p.terminate(); p.wait(10); p.stdout.close()
+
     def test_second_start_explains_itself(self):
         r = self.cli('start', '--port', str(self.port)); self.assertNotEqual(r.returncode, 0); self.assertIn('already running', r.stderr)
 
