@@ -342,7 +342,8 @@
     if (m.species !== tr.give) { yield* S.say(texts.wrong || ('Hmmm? This isn\'t ' + give + '.')); return; }
     const nm = new G.Mon(tr.get, m.level, { nick: tr.nick, ot: 'TRAINER', otId: 12345 });
     G.state.party[i] = nm;
-    G.dexCaught(tr.get);
+    if (m.extra) nm.extra = true;
+    G.dexOwn(nm);
     G.setFlag(key);
     if (G.tradeAnimation) yield* G.tradeAnimation(m, nm);
     yield* G.say(G.state.name + ' traded ' + m.name + ' for ' + tr.nick + '!');

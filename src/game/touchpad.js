@@ -23,6 +23,7 @@
   document.body.appendChild(probe);
   const insets = () => { const c = getComputedStyle(probe); return { t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 }; };
   const sizeHits = k => { const w = Math.round((hits.width || 90) * k); hits.style.width = w + 'px'; hits.style.height = Math.round((hits.height || 15) * k) + 'px'; return w; };
+  const prefs = () => G.touchPrefs || { size: 'M', left: false, buzz: true }; // src/game/controls.js
   const put = (e, cx, cy, w, h) => { e.style.left = Math.round(cx - w / 2) + 'px'; e.style.top = Math.round(cy - h / 2) + 'px'; e.style.width = Math.round(w) + 'px'; e.style.height = Math.round(h) + 'px'; };
 
   // returns true when it placed the canvas itself (touch layouts); false leaves the desktop layout to the engine
@@ -36,6 +37,7 @@
     const portrait = vh >= vw;
     const barH = G.pageBar ? G.pageBar.touchMode(portrait ? 'bar' : 'pill') : 0;
     let x, y, w, h;
+    const pf = prefs(), K = { S: 0.84, M: 1, L: 1.16 }[pf.size], flip = cx => pf.left ? vw - cx : cx; // left-handed: the whole pad mirrored
     pad.className = portrait ? 'portrait' : 'landscape';
     if (portrait) {
       const top = (barH || sa.t) + 6, need = 236; // the controller needs about this much height
@@ -43,11 +45,11 @@
       if (top + h + need > vh - sa.b) { h = Math.max(GH, vh - sa.b - need - top); w = h * GW / GH; }
       x = (vw - w) / 2; y = top;
       const a0 = y + h + 12, a1 = vh - sa.b - 16, ah = a1 - a0;
-      const D = clamp(Math.min(ah - 70, vw * 0.4), 96, 172), R = D * 0.38;
+      const D = clamp(Math.min(ah - 70, vw * 0.4 * K, (vw - 44) / 1.92), 96 * Math.min(1, K), 172 * K), R = D * 0.38;
       const cy = a0 + Math.max(0, (ah - (D + 64)) * 0.42) + D / 2;
-      put(dpad, sa.l + 14 + D / 2, cy, D, D);
+      put(dpad, flip(sa.l + 14 + D / 2), cy, D, D);
       const ax = vw - sa.r - 16 - R * 0.62, ay = cy - R * 0.38;
-      put(el('a'), ax, ay, R, R); put(el('b'), ax - R * 1.36, ay + R * 0.76, R, R);
+      put(el('a'), flip(ax), ay, R, R); put(el('b'), flip(ax - R * 1.36), ay + R * 0.76, R, R);
       const py = cy + D / 2 + 34;
       put(el('select'), vw / 2 - 42, py, 62, 22); put(el('start'), vw / 2 + 42, py, 62, 22);
       body.style.cssText = `left:0;right:0;top:${Math.round(y + h + 4)}px;bottom:0`;
@@ -57,11 +59,11 @@
       const s = Math.min((vw - 2 * side - sa.l - sa.r) / GW, (vh - sa.t - sa.b - 8) / GH);
       w = GW * s; h = GH * s; x = (vw - w) / 2 + (sa.l - sa.r) / 2; y = (vh - h) / 2 + (sa.t - sa.b) / 2;
       const lx = (sa.l + x) / 2, rx = (x + w + vw - sa.r) / 2, col = x - sa.l;
-      const D = clamp(Math.min(col * 0.84, vh * 0.46), 90, 168), R = D * 0.4, cy = vh * 0.5;
-      put(dpad, lx, cy, D, D);
-      put(el('a'), rx + R * 0.64, cy - R * 0.42, R, R); put(el('b'), rx - R * 0.64, cy + R * 0.42, R, R);
+      const D = clamp(Math.min(col * Math.min(0.96, 0.84 * K), vh * 0.46 * K), 80, 168 * K), R = D * 0.4, cy = vh * 0.5;
+      put(dpad, flip(lx), cy, D, D);
+      put(el('a'), flip(rx + R * 0.64), cy - R * 0.42, R, R); put(el('b'), flip(rx - R * 0.64), cy + R * 0.42, R, R);
       const py = Math.min(vh - sa.b - 20, cy + D / 2 + 28);
-      put(el('select'), lx, py, 62, 22); put(el('start'), rx, py, 62, 22);
+      put(el('select'), flip(lx), py, 62, 22); put(el('start'), flip(rx), py, 62, 22);
       body.style.cssText = 'display:none';
       if (hits) { const hw = sizeHits(Math.min(2, (col - 16) / (hits.width || 90))); hits.style.left = Math.round(lx - hw / 2) + 'px'; hits.style.bottom = ''; hits.style.top = Math.round(sa.t + 12) + 'px'; hits.classList.toggle('cramped', cy - D / 2 < sa.t + 50); }
     }
@@ -75,7 +77,7 @@
   function set(b, on) {
     G.input && G.input.touchSet(b, on);
     if (b === 'up' || b === 'down' || b === 'left' || b === 'right') dpad.classList.toggle(b, on); else el(b).classList.toggle('on', on);
-    if (on && navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+    if (on && prefs().buzz && navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
   }
   function release(id) { const b = held.get(id); if (b) set(b, false); held.delete(id); }
   function dirAt(e) {

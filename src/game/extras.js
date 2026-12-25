@@ -184,14 +184,13 @@
         const l = yield* pickLevel(sp, lv); if (!l) break;
         lv = l;
         const moves = yield* pickMoves(sp, lv); if (!moves) continue;
-        if (!(yield* G.ask('Get ' + G.speciesName(sp) + ' at Lv ' + lv + '?'))) continue;
+        if (!(yield* G.ask('Get ' + G.speciesName(sp) + ' at Lv ' + lv + '? It won\'t count for the POKéDEX or the scoreboard.'))) continue;
         const S = G.fixBoxes(G.state), room = findMonRoom();
         if (typeof room === 'number' && room !== S.box) { S.box = room; G.fixBoxes(S); yield* G.say('The BOX was full. Switched to BOX ' + (room + 1) + '.'); }
-        const m = new G.Mon(sp, lv, { moves });
+        const m = new G.Mon(sp, lv, { moves, extra: true });
         if (G.sfx) G.sfx('get_mon');
         yield* G.say(S.name + ' got ' + G.speciesName(sp) + '!');
-        G.dexCaught(sp);
-        yield* G.receiveMon(m, null); // nickname, then the party or the PC, exactly as after a catch
+        yield* G.receiveMon(m, null); // nickname, then the party or the PC, as after a catch, but not the POKéDEX
         return;
       }
     }

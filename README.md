@@ -84,7 +84,7 @@ python3 tools/serve.py        # http://localhost:8784
 ### Play on your home network
 
 `uv run tools/family.py` serves the game to every device in the WLAN, with accounts by name and password. It needs only
-[uv](https://docs.astral.sh/uv/). Guide (in German): [docs/familien-server.md](docs/familien-server.md).
+[uv](https://docs.astral.sh/uv/). `/scoreboard` shows everyone's badges, Pokédex and strongest Pokémon. Guide (in German): [docs/familien-server.md](docs/familien-server.md).
 
 ### Controls
 
@@ -95,6 +95,9 @@ python3 tools/serve.py        # http://localhost:8784
 | B: cancel, hold to run | X, K, Backspace or Esc | B | B |
 | START: menu | Enter | START | Start |
 | SELECT | Shift or C | SELECT | Select |
+
+**OPTION → CONTROLS** changes the keys (up to three per button, or a preset: STANDARD, WASD, LEFT-HANDED) and the touch pad (size, left-handed, vibration).
+Arrow keys, Enter and Esc always work. With an account, these settings follow you to every device right away, without SAVE.
 
 On a computer, the mouse also works: click to walk or pick menu entries, right-click for B or the START menu, and scroll lists with the wheel.
 Progress saves to the browser. An optional free account keeps a copy on the server, so the game survives in-app browsers that wipe storage and can move between devices.
@@ -123,7 +126,7 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
   - battles and trades with friends through shareable links, and a two-player versus mode on one screen.
 - **Who's That Pokémon?** A daily and endless silhouette quiz.
 - **EXTRAS** in the START menu (once you have your first Pokémon):
-  - **GET POKéMON**: any of the 151 at any level, with up to four of the moves it could know by then. A full party sends it to the PC.
+  - **GET POKéMON**: any of the 151 at any level, with up to four of the moves it could know by then. A full party sends it to the PC. These don't count for the Pokédex or the family scoreboard, even evolved or traded.
   - **GET ITEM**: any usable item. What doesn't fit in the bag goes to the PC. Story items ask first, as they can skip events.
   - **REMIND MOVE**: teaches a POKéMON again what it, or its earlier forms, could have learned by now.
   - **EXP SHARE**: on by default. Everyone who fought gets full EXP., the rest of the party a quarter. Off brings back the original rules.
@@ -208,6 +211,7 @@ drivers are built on top of it:
 | `node tools/pvpfuzz.js` | Two copies of the game fight random link battles through their picks alone; every turn must match in both. |
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
 | `node tools/komforttest.js` | House rules and comfort features: type changes, critical hits, EXP SHARE, move hints, bag pockets, machines, the SELECT item, the move reminder, rematches. |
+| `node tools/controlstest.js` | CONTROLS: rules for keys, the input layer, the screens, and syncing with an account (offline, late answers, changing players). |
 | `node tools/extrastest.js` | The EXTRAS menu: every item, all 151 POKéMON and their moves, full boxes, the screens by button, double speed. |
 | `uv run tools/familytest.py` | The home network server: names, passwords, saves after a restart, backups, nothing sent outside. |
 | `node tools/warpcheck.js` | Walks the warp graph and checks every exit leads back where it came from. |
