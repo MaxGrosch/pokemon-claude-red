@@ -32,7 +32,7 @@
     const box = { done: false, draw(s) {
       const t = '$' + G.state.money, w = Math.max(90, G.font.measure(t) + 30);
       G.ui.frame(s, 316 - w, 4, w, 38, 'gray');
-      G.ui.text(s, 'MONEY', 328 - w, 11);
+      G.ui.text(s, G.T('MONEY'), 328 - w, 11);
       G.ui.text(s, t, 304 - G.font.measure(t), 25);
       return !this.done;
     } };
@@ -143,7 +143,7 @@
     G.textVars.wInGameTradeReceiveMonName = G.speciesName(tr.get);
     if (S.flag(key)) { yield* S.say('AfterTrade' + set + 'Text'); return; }
     if (!(yield* S.ask('WannaTrade' + set + 'Text'))) { yield* S.say('NoTrade' + set + 'Text'); return; }
-    const i = yield* G.partyScreen({ msg: 'Trade which POKéMON?', pick: function* () { return true; } });
+    const i = yield* G.partyScreen({ msg: G.T('Trade which POKéMON?'), pick: function* () { return true; } });
     if (i < 0) { yield* S.say('NoTrade' + set + 'Text'); return; }
     const m = G.state.party[i];
     if (m.species !== tr.give) { yield* S.say('WrongMon' + set + 'Text'); return; }
@@ -557,7 +557,7 @@
         }
         yield* S.say('BikeShopClerkWelcomeText');
         const box = moneyBox();
-        const r = yield* menuWithText('BikeShopClerkDoYouLikeItText', ['BICYCLE  $1000000', 'CANCEL'], { x: 6, y: 6 });
+        const r = yield* menuWithText('BikeShopClerkDoYouLikeItText', [G.itemName('BICYCLE') + '  $1000000', 'CANCEL'], { x: 6, y: 6 });
         box.done = true;
         if (r === 0) yield* S.say('BikeShopCantAffordText');
         yield* S.say('BikeShopComeAgainText');

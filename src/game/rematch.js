@@ -12,7 +12,7 @@
   // "Want a rematch?" → the battle's result, or null when there was none. key tells trainers of one class apart
   function* offer(cls, n, key, opts) {
     key = key || cls;
-    if (!ready(key) || !(yield* G.ask('Want a rematch?'))) return null;
+    if (!ready(key) || !(yield* G.ask(G.T('Want a rematch?')))) return null;
     const enemyParty = G.makeTrainerParty(cls, n, shiftFor(cls, n, G.state.party));
     // not trainerBattleFlow: scripts hang doors and story events on that one
     const r = yield* G.startTrainerBattle(cls, n, Object.assign({ enemyParty }, opts));

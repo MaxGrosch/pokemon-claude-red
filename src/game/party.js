@@ -23,7 +23,7 @@
   G.hpBarSmall = hpBar;
   function statusTag(s, x, y, st) {
     const col = { PSN: '#a040a0', BRN: '#e05030', FRZ: '#58b8e8', PAR: '#d8b020', SLP: '#8a8aa0', FNT: '#d04040' }[st];
-    s.rect(x, y, 19, 7, P.outline); s.rect(x + 1, y + 1, 17, 5, hex(col)); F.drawSmall(s, st, x + 2, y + 1, P.white);
+    s.rect(x, y, 19, 7, P.outline); s.rect(x + 1, y + 1, 17, 5, hex(col)); F.drawSmall(s, G.T(st), x + 2, y + 1, P.white);
   }
   G.statusTag = statusTag;
 
@@ -32,7 +32,7 @@
     constructor(o) {
       this.o = o || {}; this.opaque = true; this.t = 0;
       this.party = G.state.party; this.sel = this.o.sel || 0; this.done = false; this.result = -1;
-      this.swapFrom = -1; this.msg = this.o.msg || (this.o.forced ? 'Bring out which POKéMON?' : 'Choose a POKéMON.');
+      this.swapFrom = -1; this.msg = this.o.msg || G.T(this.o.forced ? 'Bring out which POKéMON?' : 'Choose a POKéMON.');
       this.busy = false;
     }
     update(focused) {
@@ -73,8 +73,8 @@
         if (this.o.battle) {
           const r = yield* G.choose(['SHIFT', 'SUMMARY', 'CANCEL'], { x: 236, y: 96 });
           if (r === 0) {
-            if (m.hp <= 0) { yield* this.say(m.name + ' has no energy left to battle!'); return; }
-            if (i === this.o.activeIdx && !this.o.forced) { yield* this.say(m.name + ' is already out!'); return; }
+            if (m.hp <= 0) { yield* this.say(G.T('{0} has no energy left to battle!', m.name)); return; }
+            if (i === this.o.activeIdx && !this.o.forced) { yield* this.say(G.T('{0} is already out!', m.name)); return; }
             this.result = i; this.done = true; return;
           }
           if (r === 1) yield* G.summary(i);
@@ -91,10 +91,10 @@
           return;
         }
         if (all[r] === 'SUMMARY') yield* G.summary(i);
-        if (all[r] === 'SWITCH') { this.swapFrom = i; this.msg = 'Move to where?'; }
+        if (all[r] === 'SWITCH') { this.swapFrom = i; this.msg = G.T('Move to where?'); }
       } finally { this.busy = false; }
     }
-    *say(t) { this.msg = t; yield* G.engine.wait(2); while (!G.input.pressed.a && !G.input.pressed.b) yield; this.msg = 'Choose a POKéMON.'; }
+    *say(t) { this.msg = t; yield* G.engine.wait(2); while (!G.input.pressed.a && !G.input.pressed.b) yield; this.msg = G.T('Choose a POKéMON.'); }
     draw(s) {
       menuBg(s, '#5a8ad8', '#4a78c8', this.t);
       const n = this.party.length;
@@ -103,7 +103,7 @@
       // cancel
       const cy = 150, sel = this.sel === n;
       G.ui.frame(s, 238, cy - 2, 78, 22, sel ? 'red' : 'gray');
-      G.ui.text(s, 'CANCEL', 256, cy + 4);
+      G.ui.text(s, G.T('CANCEL'), 256, cy + 4);
       // message
       G.ui.frame(s, 4, 150, 230, 26, 'gray');
       G.ui.text(s, this.msg, 14, 159);
@@ -127,14 +127,14 @@
       if (i === 0) {
         s.blit(icon, x + 2, y + 2 + bob);
         F.draw(s, m.name, x + 38, y + 8, tc, sh);
-        F.drawSmall(s, 'Lv' + m.level, x + 38, y + 22, tc, sh);
+        F.drawSmall(s, G.T('Lv{0}', m.level), x + 38, y + 22, tc, sh);
         if (m.status || fainted) statusTag(s, x + 70, y + 21, fainted ? 'FNT' : m.status);
         hpBar(s, x + 38, y + 36, 66, m.hp / m.maxhp);
         const t = m.hp + '/' + m.maxhp; F.drawSmall(s, t, x + w - 8 - F.measureSmall(t), y + 44, tc, sh);
       } else {
         s.blit(icon, x - 2, y - 5 + bob, { sh: 30 });
         F.draw(s, m.name, x + 32, y + 4, tc, sh);
-        F.drawSmall(s, 'Lv' + m.level, x + 32, y + 16, tc, sh);
+        F.drawSmall(s, G.T('Lv{0}', m.level), x + 32, y + 16, tc, sh);
         if (m.status || fainted) statusTag(s, x + 58, y + 15, fainted ? 'FNT' : m.status);
         hpBar(s, x + 108, y + 8, 60, m.hp / m.maxhp);
         const t = m.hp + '/' + m.maxhp; F.drawSmall(s, t, x + 168 - F.measureSmall(t), y + 15, tc, sh);
@@ -167,12 +167,12 @@
       menuBg(s, '#e8e0c8', '#dcd2b8', this.t);
       // header tabs
       const tabs = ['INFO', 'STATS', 'MOVES'];
-      tabs.forEach((tb, i) => { const x = 170 + i * 50; G.ui.frame(s, x, 2, 48, 20, i === this.page ? 'red' : 'gray'); G.ui.text(s, tb, x + 24 - F.measure(tb) / 2, 8); });
+      tabs.forEach((tb, i) => { const x = 170 + i * 50; G.ui.frame(s, x, 2, 48, 20, i === this.page ? 'red' : 'gray'); G.ui.text(s, G.T(tb), x + 24 - F.measure(G.T(tb)) / 2, 8); });
       // left panel: sprite
       G.ui.frame(s, 4, 4, 160, 118, 'blue');
-      G.ui.text(s, 'No.' + String(sp.dex).padStart(3, '0'), 14, 12);
+      G.ui.text(s, G.T('No.{0}', String(sp.dex).padStart(3, '0')), 14, 12);
       G.ui.text(s, m.name, 60, 12);
-      F.drawSmall(s, 'Lv' + m.level, 130, 14, INK);
+      F.drawSmall(s, G.T('Lv{0}', m.level), 130, 14, INK);
       s.blit(G.pokeSprite(m.species, 'front'), 50, 34 + Math.round(Math.sin(this.t / 20)));
       if (m.status) statusTag(s, 12, 104, m.status);
       const typesX = 60;
@@ -180,11 +180,11 @@
       const x = 170, y = 26;
       G.ui.frame(s, x, y, 146, 96);
       if (this.page === 0) {
-        const rows = [['OT', m.ot], ['ID No.', String(m.otId).padStart(5, '0')], ['SPECIES', sp.name], ['STATUS', m.status || (m.hp > 0 ? 'OK' : 'FAINTED')], ['EXP', String(m.exp)], ['TO NEXT', String(Math.max(0, m.expToNext() - m.exp))]];
-        rows.forEach(([a, b], i) => { G.ui.text(s, a, x + 10, y + 8 + i * 14, hex('#7a7a90')); G.ui.text(s, b, x + 136 - F.measure(b), y + 8 + i * 14); });
+        const rows = [['OT', m.ot], ['ID No.', String(m.otId).padStart(5, '0')], ['SPECIES', sp.name], ['STATUS', G.T(m.status || (m.hp > 0 ? 'OK' : 'FAINTED'))], ['EXP', String(m.exp)], ['TO NEXT', String(Math.max(0, m.expToNext() - m.exp))]];
+        rows.forEach(([a, b], i) => { G.ui.text(s, G.T(a), x + 10, y + 8 + i * 14, hex('#7a7a90')); G.ui.text(s, b, x + 136 - F.measure(b), y + 8 + i * 14); });
       } else if (this.page === 1) {
         const rows = [['HP', m.hp + '/' + m.maxhp], ['ATTACK', m.atk], ['DEFENSE', m.def], ['SPEED', m.spd], ['SPECIAL', m.spc]];
-        rows.forEach(([a, b], i) => { G.ui.text(s, a, x + 10, y + 8 + i * 15, hex('#7a7a90')); G.ui.text(s, String(b), x + 136 - F.measure(String(b)), y + 8 + i * 15); });
+        rows.forEach(([a, b], i) => { G.ui.text(s, G.T(a), x + 10, y + 8 + i * 15, hex('#7a7a90')); G.ui.text(s, String(b), x + 136 - F.measure(String(b)), y + 8 + i * 15); });
         hpBar(s, x + 60, y + 84, 76, m.hp / m.maxhp);
       } else {
         m.moves.forEach((mv, i) => {
@@ -193,14 +193,14 @@
           if (i === this.msel) s.rect(x + 5, yy - 2, 136, 20, hex('#f8e8b0'));
           this.typeTag(s, x + 8, yy + 3, md.type, true);
           G.ui.text(s, G.moveName(mv.id), x + 48, yy);
-          F.drawSmall(s, 'PP ' + mv.pp + '/' + mv.max, x + 90, yy + 11, INK);
+          F.drawSmall(s, G.T('PP {0}/{1}', mv.pp, mv.max), x + 90, yy + 11, INK);
         });
       }
       // bottom panel
       G.ui.frame(s, 4, 124, 312, 52, 'gray');
       if (this.page === 2 && m.moves[this.msel]) {
         const md = G.DATA.moves[m.moves[this.msel].id];
-        G.ui.text(s, 'POWER ' + (md.power > 1 ? md.power : '---') + '   ACCURACY ' + md.acc + '%', 14, 134);
+        G.ui.text(s, G.T('POWER {0}   ACCURACY {1}%', md.power > 1 ? md.power : '---', md.acc), 14, 134);
         F.wrap(G.moveEffectText(md), 290).slice(0, 2).forEach((l, i) => G.ui.text(s, l, 14, 150 + i * 13));
       } else {
         const txt = (G.DEX_TEXT && G.DEX_TEXT[m.species]) || '';
@@ -213,7 +213,7 @@
       const w = small ? 36 : 42;
       s.rect(x, y, w, 11, P.outline); s.rect(x + 1, y + 1, w - 2, 9, c);
       const n = G.typeName(t);
-      F.drawSmall(s, n.replace(/[^A-Z]/g, ''), x + w / 2 - F.measureSmall(n) / 2, y + 3, P.white);
+      F.drawSmall(s, n, x + w / 2 - F.measureSmall(n) / 2, y + 3, P.white);
     }
   }
   G.summary = function* (idx) { yield* G.engine.run(new Summary(idx)); };
@@ -236,5 +236,5 @@
     EXPLODE: 'A huge blast; the user faints.', SWIFT: 'Never misses.', SPECIAL_UP2: 'Sharply raises SPECIAL.', DREAM_EATER: 'Drains HP from a sleeping target.', TRANSFORM: 'Transforms into the target.',
     SPLASH: 'Does nothing at all.', CONVERSION: "Changes the user's type to the target's.", SUPER_FANG: "Cuts the target's HP in half.", SUBSTITUTE: 'Makes a decoy using 1/4 of the user\'s HP.',
   };
-  G.moveEffectText = md => EFFECT_TEXT[md.effect] || 'A special technique.';
+  G.moveEffectText = md => G.T(EFFECT_TEXT[md.effect] || 'A special technique.');
 })(window.G);

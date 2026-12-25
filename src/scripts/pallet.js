@@ -216,7 +216,7 @@
     const m = new G.Mon(sp, 5);
     G.sfx && G.sfx('get_mon');
     G.textVars.wcd6d = sp; G.textVars.wStringBuffer = G.speciesName(sp);
-    yield* S.say(G.state.name + ' received a ' + G.speciesName(sp) + '!');
+    yield* S.say(G.T('{0} received a {1}!', G.state.name, G.speciesName(sp)));
     G.dexCaught(sp);
     yield* G.receiveMon(m, null);
     S.set('EVENT_GOT_STARTER');
@@ -229,7 +229,7 @@
     S.hide(rb);
     G.textVars.wRivalStarter = G.speciesName(rsp);
     G.sfx && G.sfx('get_mon');
-    yield* S.say(G.fmt(S.t('OaksLabRivalReceivedMonText')).replace(/\{\w+\}/g, G.speciesName(rsp)) || (G.state.rival + ' received a ' + G.speciesName(rsp) + '!'));
+    yield* S.say(G.fmt(S.t('OaksLabRivalReceivedMonText')).replace(/\{\w+\}/g, G.speciesName(rsp)) || G.T('{0} received a {1}!', G.state.rival, G.speciesName(rsp)));
   }
 
   // ---------------- Route 1 ----------------
@@ -281,7 +281,7 @@
   G.catchDemo = function* () {
     const saved = { party: G.state.party, name: G.state.name, bag: G.state.bag };
     G.state.party = [new G.Mon('WEEDLE', 5)]; // placeholder "player" mon is never shown
-    G.state.name = 'OLD MAN';
+    G.state.name = G.T('OLD MAN');
     G.state.bag = [{ id: 'POKE_BALL', n: 50 }];
     const b = new G.Battle({ type: 'wild', enemyParty: [new G.Mon('WEEDLE', 5, { ot: 'WILD' })] });
     const sc = new G.BattleScene({ bg: 'grass' });
@@ -290,10 +290,10 @@
     G.engine.push(sc);
     b.ui = sc; sc.b = b; sc.disp.e = b.mon(b.e).hp; sc.disp.p = 1;
     sc.playerPic = G.oldManBackPic ? G.oldManBackPic() : G.trainerBackPic(); sc.playerPicX = 84; sc.show.e = true; sc.boxes.e = true; sc.platformSlide = 1;
-    yield* sc.msg('Wild WEEDLE appeared!');
-    yield* sc.msg('OLD MAN used POKé BALL!');
+    yield* sc.msg(G.T('Wild WEEDLE appeared!'));
+    yield* sc.msg(G.T('OLD MAN used POKé BALL!'));
     yield* sc.ballThrow('POKE_BALL', 3, true);
-    yield* sc.msg('All right! WEEDLE was caught!');
+    yield* sc.msg(G.T('All right! WEEDLE was caught!'));
     yield* G.fadeOut(12);
     G.engine.pop(sc);
     Object.assign(G.state, saved);

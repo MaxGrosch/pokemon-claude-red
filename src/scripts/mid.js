@@ -67,8 +67,8 @@
     G.engine.push(box);
     return box;
   }
-  const coinStr = () => 'COIN ' + String(G.state.coins || 0).padStart(4, ' ');
-  const moneyStr = () => 'MONEY $' + G.state.money;
+  const coinStr = () => G.T('COIN') + ' ' + String(G.state.coins || 0).padStart(4, ' ');
+  const moneyStr = () => G.T('MONEY') + ' $' + G.state.money;
   const addCoins = n => { G.state.coins = Math.max(0, Math.min(9999, (G.state.coins || 0) + n)); };
 
   // ======================================================================
@@ -170,7 +170,7 @@
   };
   const oTryRun = BP.tryRun;
   BP.tryRun = function* (afterFaint) {
-    if (this.o.ghost) { G.sfx && G.sfx('run'); yield* this.ui.msg(G.TEXT.GotAwayText || 'Got away safely!'); return true; }
+    if (this.o.ghost) { G.sfx && G.sfx('run'); yield* this.ui.msg(G.TEXT.GotAwayText || G.T('Got away safely!')); return true; }
     return yield* oTryRun.call(this, afterFaint);
   };
   const BSP = G.BattleScene.prototype;
@@ -445,7 +445,7 @@
         const bye = function* () { yield* S.say('NameRatersHouseNameRaterComeAnyTimeYouLikeText'); };
         if (!(yield* S.ask('NameRatersHouseNameRaterWantMeToRateText'))) return yield* bye();
         yield* S.say('NameRatersHouseNameRaterWhichPokemonText');
-        const i = yield* G.partyScreen({ msg: 'Choose a POKéMON.', pick: function* () { return true; } });
+        const i = yield* G.partyScreen({ msg: G.T('Choose a POKéMON.'), pick: function* () { return true; } });
         if (i < 0) return yield* bye();
         const m = G.state.party[i];
         G.textVars.wNameBuffer = m.name;
@@ -453,7 +453,7 @@
         if (m.ot !== G.state.name || (m.otId || 0) !== (G.state.trainerId || 0)) { yield* S.say('NameRatersHouseNameRaterATrulyImpeccableNameText'); return; }
         if (!(yield* S.ask('NameRatersHouseNameRaterGiveItANiceNameText'))) return yield* bye();
         yield* S.say('NameRatersHouseNameRaterWhatShouldWeNameItText');
-        const n = yield* G.nameEntry(m.sp.name + "'s nickname?", '', 10);
+        const n = yield* G.nameEntry(G.T("{0}'s nickname?", m.sp.name), '', 10);
         if (!n) return yield* bye();
         m.nick = n === m.sp.name ? null : n;
         G.textVars.wBuffer = n;
@@ -619,9 +619,9 @@
       G.ui.frame(s, 20, 8, 280, 164, 'red', null);
       for (let x = 32; x < 288; x += 8) { s.pset(x, 20, H('#c8a050')); s.pset(x, 160, H('#c8a050')); }
       const c = (t, y, col) => G.ui.text(s, t, 160 - G.font.measure(t) / 2, y, col);
-      c('~ DIPLOMA ~', 26, H('#8a2a3a'));
+      c(G.T('~ DIPLOMA ~'), 26, H('#8a2a3a'));
       c('PLAYER  ' + G.state.name, 50);
-      ['Congrats! This diploma', 'certifies that you have', 'completed your POKéDEX.'].forEach((l, i) => c(l, 76 + i * 16));
+      ['Congrats! This diploma', 'certifies that you have', 'completed your POKéDEX.'].forEach((l, i) => c(G.T(l), 76 + i * 16));
       c('GAME FREAK', 138, H('#3a4a8a'));
     } };
     G.sfx && G.sfx('get_key');
@@ -864,7 +864,7 @@
     const red = hex('#e03030'), red2 = hex('#a01818'), blk = hex('#202028'), yel = hex('#f8d030'), grn = hex('#38a048');
     symbolSprites.c = [
       mk(s => { s.rect(6, 3, 16, 4, red); s.poly([22, 3, 22, 7, 14, 21, 9, 21], red); s.rect(7, 4, 13, 1, hex('#ff8080')); out(s, P.outline); }),
-      mk(s => { s.rect(2, 6, 24, 12, blk); s.rect(3, 7, 22, 1, hex('#606070')); G.font.draw(s, 'BAR', 5, 8, hex('#f8f8f8')); out(s, P.outline); }),
+      mk(s => { s.rect(2, 6, 24, 12, blk); s.rect(3, 7, 22, 1, hex('#606070')); G.font.draw(s, G.T('BAR'), 5, 8, hex('#f8f8f8')); out(s, P.outline); }),
       mk(s => { s.line(9, 12, 14, 3, grn); s.line(19, 13, 14, 3, grn); s.rect(13, 2, 5, 2, grn); s.disc(8, 16, 5, red); s.disc(19, 17, 5, red2); s.disc(7, 14, 1.5, hex('#ffb0b0')); s.disc(18, 15, 1.5, hex('#ffa0a0')); out(s, P.outline); }),
       mk(s => { const o = hex('#f07830'); s.ellipse(12, 12, 9, 7, o); s.poly([20, 12, 27, 5, 27, 19], o); s.poly([8, 5, 14, 1, 16, 6], hex('#f8c040')); s.disc(8, 10, 2.5, hex('#ffffff')); s.pset(8, 10, blk); s.line(4, 14, 7, 15, hex('#ffd0a0')); out(s, P.outline); }),
       mk(s => { const b = hex('#b87840'); s.ellipse(14, 14, 9, 7, b); s.disc(9, 8, 5, b); s.ellipse(15, 16, 5, 3, hex('#f0d8a8')); s.poly([3, 8, 0, 10, 3, 11], yel); s.pset(8, 7, blk); s.poly([20, 10, 27, 6, 25, 14], hex('#8a5028')); out(s, P.outline); }),
@@ -887,7 +887,7 @@
       s.rect(60, 4, 200, 122, H('#e8b838')); s.rect(62, 6, 196, 118, H('#c89020')); s.rect(64, 8, 192, 114, H('#3a2a1a'));
       // title lights
       for (let i = 0; i < 14; i++) s.disc(72 + i * 13, 12, 2.5, (i + (this.t >> 3)) % 3 === 0 ? H('#fff4a0') : H('#a07818'));
-      G.font.draw(s, 'SLOTS', 160 - G.font.measure('SLOTS') / 2, 19, H('#fff4c8'), H('#6a3a10'));
+      G.font.draw(s, G.T('SLOTS'), 160 - G.font.measure(G.T('SLOTS')) / 2, 19, H('#fff4c8'), H('#6a3a10'));
       const Y0 = 30, mid = Y0 + 38, top = mid - 25, bot = mid + 25;
       // pay lines (behind the reel windows, visible in the gaps) for the current bet
       const L = (x0, y0, x1, y1, on) => { s.line(x0, y0, x1, y1, on ? H('#f84848') : H('#5a3a2a')); if (on) s.line(x0, y0 + 1, x1, y1 + 1, H('#a02020')); };
@@ -1005,7 +1005,7 @@
         setSlotFlags(st);
         st.reroll = 256;
         G.sfx && G.sfx('select');
-        const go = new G.ui.StaticBox(G.TEXT.StartSlotMachineText || 'Start!');
+        const go = new G.ui.StaticBox(G.TEXT.StartSlotMachineText || G.T('Start!'));
         G.engine.push(go);
         try { yield* spinReels(sc, st); } finally { G.engine.pop(go); }
         const m = yield* checkMatches(sc, st);
@@ -1048,7 +1048,7 @@
       const r = yield* chooseWith('WhichPrizeText', list.map(([id, c]) => nameOf(id).padEnd(10, ' ') + String(c).padStart(5, ' ')).concat(['NO THANKS']), { x: 6, y: 30, w: 200 });
       if (r < 0 || r === 3) return;
       const [id, cost, lv] = list[r];
-      if (isTM && G.bag.owns(id)) { yield* G.say('You already have ' + G.bag.label(id) + '!'); return; }
+      if (isTM && G.bag.owns(id)) { yield* G.say(G.T('You already have {0}!', G.bag.label(id))); return; }
       G.textVars.wNameBuffer = nameOf(id);
       if (!(yield* S.ask('SoYouWantPrizeText'))) { yield* S.say('OhFineThenText'); return; }
       if ((G.state.coins || 0) < cost) { yield* S.say('SorryNeedMoreCoinsText'); return; }

@@ -56,7 +56,7 @@
     return (silCache[sp] = o);
   }
   function title(s, cx, y, scale) {
-    G.logoText(s, "WHO'S THAT", cx, y, scale, '#fff27a', '#f5b822', '#2a50c8', '#0a1a60');
+    G.logoText(s, G.T("WHO'S THAT"), cx, y, scale, '#fff27a', '#f5b822', '#2a50c8', '#0a1a60');
     G.logoText(s, 'POKéMON?', cx, y + 11 * scale + 4, scale, '#fff27a', '#f5b822', '#2a50c8', '#0a1a60');
   }
   function button(s, x, y, w, h, label, state) { // state: 0 idle, 1 hover, 2 right, 3 wrong, 4 dim
@@ -177,16 +177,16 @@
       for (let y = 0; y < col.h; y++) for (let x = col.w >> 1; x < col.w; x++) { const c = col.data[y * col.w + x]; if (c >>> 24) s.pset(x0 + x, y0 + y, c); }
       for (let y = y0 - 6; y < 158; y++) if ((y >> 1) % 2) s.pset(96, y, hex('#ffffff'));
       title(s, 240, 8, 2);
-      const big = this.mode === 'daily' ? this.score() + '/' + ROUNDS : this.streak + ' IN A ROW';
-      const sub = this.mode === 'daily' ? 'DAILY #' + this.day : 'ENDLESS MODE';
+      const big = this.mode === 'daily' ? this.score() + '/' + ROUNDS : G.T('{0} IN A ROW', this.streak);
+      const sub = this.mode === 'daily' ? G.T('DAILY #{0}', this.day) : G.T('ENDLESS MODE');
       F.drawOutlined(s, sub, 240 - F.measure(sub) / 2, 64, hex('#ffffff'), hex('#0a1a60'));
       G.logoText(s, big, 240, 78, 2, '#ffffff', '#c8e8ff', '#2a50c8', '#0a1a60');
       if (this.mode === 'daily') squares(s, 240 - (ROUNDS * 12 - 2) / 2, 110, this.results, ROUNDS, 10);
-      else F.drawOutlined(s, "IT'S " + nameOf(sp) + '!', 240 - F.measure("IT'S " + nameOf(sp) + '!') / 2, 112, hex('#fff27a'), hex('#0a1a60'));
+      else F.drawOutlined(s, G.T("IT'S {0}!", nameOf(sp)), 240 - F.measure(G.T("IT'S {0}!", nameOf(sp))) / 2, 112, hex('#fff27a'), hex('#0a1a60'));
       const ask = 'CAN YOU NAME THEM ALL?';
       F.drawOutlined(s, ask, 240 - F.measure(ask) / 2, 132, hex('#ffffff'), hex('#0a1a60'));
       s.rect(0, 164, 320, 16, hex('#0a1440'));
-      F.drawSmall(s, 'POKEMON - CLAUDE RED', 6, 170, hex('#9ab8f0'));
+      F.drawSmall(s, G.T('POKEMON - CLAUDE RED'), 6, 170, hex('#9ab8f0'));
       const url = (G.siteBase().replace(/^https?:\/\//, '').replace(/\/(index\.html)?$/, '') || 'levystreet.com');
       F.draw(s, url.slice(0, 34), 314 - F.measure(url.slice(0, 34)), 166, hex('#ffe070'));
       return s;
@@ -196,7 +196,7 @@
       if (ph === 'results') return this.drawResults(s);
       burst(s, 96, 92, t);
       // HUD
-      const hud = this.mode === 'daily' ? 'DAILY #' + this.day + '   ' + Math.min(this.i + 1, ROUNDS) + '/' + ROUNDS : 'STREAK ' + this.streak + '   BEST ' + (this.store.best || 0);
+      const hud = this.mode === 'daily' ? G.T('DAILY #{0}', this.day) + '   ' + Math.min(this.i + 1, ROUNDS) + '/' + ROUNDS : G.T('STREAK {0}   BEST {1}', this.streak, this.store.best || 0);
       if (!G.hideHints) F.drawOutlined(s, hud, 6, 4, hex('#ffffff'), hex('#0a1a60'));
       if (this.mode === 'daily') squares(s, 6, 17, this.results, ROUNDS, 6);
       // the POKéMON: slides in, bobs; silhouette until the flash
@@ -220,22 +220,22 @@
         });
       } else if (ph === 'reveal') {
         const right = this.results[this.results.length - 1];
-        F.drawOutlined(s, right ? 'CORRECT!' : this.pick < 0 ? "TIME'S UP!" : 'NOPE!', 240 - F.measure(right ? 'CORRECT!' : this.pick < 0 ? "TIME'S UP!" : 'NOPE!') / 2, 64, hex(right ? '#90f0a0' : '#ff9080'), hex('#0a1a60'));
-        F.drawOutlined(s, "IT'S", 240 - F.measure("IT'S") / 2, 84, hex('#ffffff'), hex('#0a1a60'));
+        F.drawOutlined(s, right ? G.T('CORRECT!') : this.pick < 0 ? G.T("TIME'S UP!") : G.T('NOPE!'), 240 - F.measure(right ? G.T('CORRECT!') : this.pick < 0 ? G.T("TIME'S UP!") : G.T('NOPE!')) / 2, 64, hex(right ? '#90f0a0' : '#ff9080'), hex('#0a1a60'));
+        F.drawOutlined(s, G.T("IT'S"), 240 - F.measure(G.T("IT'S")) / 2, 84, hex('#ffffff'), hex('#0a1a60'));
         const nm = nameOf(sp) + '!', sc = F.measure(nm) * 2 <= 150 ? 2 : 1;
         G.logoText(s, nm, 240, 98, sc, '#fff27a', '#f5b822', '#2a50c8', '#0a1a60');
-        if (this.pt > 24 && (t >> 4) % 2) { const h = G.pointer && G.pointer.touch ? 'TAP TO CONTINUE' : 'A / CLICK TO CONTINUE'; F.drawSmall(s, h, 240 - F.measureSmall(h) / 2, 150, hex('#d8f0ff')); }
+        if (this.pt > 24 && (t >> 4) % 2) { const h = G.pointer && G.pointer.touch ? G.T('TAP TO CONTINUE') : G.T('A / CLICK TO CONTINUE'); F.drawSmall(s, h, 240 - F.measureSmall(h) / 2, 150, hex('#d8f0ff')); }
       }
       if (ph === 'flash') for (let i = 0; i < s.data.length; i++) s.data[i] = mix(s.data[i], 0xffffffff, Math.max(0, 1 - this.pt / 10));
-      if (!G.hideHints) F.drawSmall(s, 'B: QUIT', 6, 172, hex('#c8e0ff'));
+      if (!G.hideHints) F.drawSmall(s, G.T('B: QUIT'), 6, 172, hex('#c8e0ff'));
     }
     drawResults(s) {
       s.blit(this.card, 0, 0);
       const y = 164; s.rect(0, y, 320, 16, hex('#0a0814')); s.hline(0, 319, y, hex('#2a50c8'));
       let x = 4; this.btns = [];
-      this.menu.forEach((o, i) => { const w = F.measure(o) + 10, on = i === this.sel; s.rect(x, y + 2, w, 12, on ? hex('#ffe070') : hex('#1a2a60')); F.draw(s, o, x + 5, y + 3, on ? hex('#1a1428') : hex('#d8e0ff')); this.btns.push([x, y, w, 16]); x += w + 3; });
-      if (this.newBest) F.drawOutlined(s, 'NEW BEST!', 240 - F.measure('NEW BEST!') / 2, 146, hex('#90f0a0'), hex('#0a1a60'));
-      if (this.msgT > 0) { this.msgT--; const w = F.measureSmall(this.msg) + 10; s.rect(316 - w, y - 12, w, 10, hex('#0a0814')); F.drawSmall(s, this.msg, 311 - w + 5, y - 10, hex('#b8f0a0')); }
+      this.menu.forEach((o, i) => { const w = F.measure(G.label(o)) + 10, on = i === this.sel; s.rect(x, y + 2, w, 12, on ? hex('#ffe070') : hex('#1a2a60')); F.draw(s, G.label(o), x + 5, y + 3, on ? hex('#1a1428') : hex('#d8e0ff')); this.btns.push([x, y, w, 16]); x += w + 3; });
+      if (this.newBest) F.drawOutlined(s, G.T('NEW BEST!'), 240 - F.measure(G.T('NEW BEST!')) / 2, 146, hex('#90f0a0'), hex('#0a1a60'));
+      if (this.msgT > 0) { this.msgT--; const w = F.measureSmall(G.T(this.msg)) + 10; s.rect(316 - w, y - 12, w, 10, hex('#0a0814')); F.drawSmall(s, G.T(this.msg), 311 - w + 5, y - 10, hex('#b8f0a0')); }
     }
   }
 
@@ -245,7 +245,7 @@
     for (;;) {
       if (!m) {
         const st = load(), today = dayNumber(new Date()), done = st.daily && st.daily[today];
-        const items = [done ? 'DAILY #' + today + ' (' + done.split('').filter(c => c === '1').length + '/10)' : 'DAILY #' + today, 'ENDLESS (BEST ' + (st.best || 0) + ')', 'BACK'];
+        const items = [done ? G.T('DAILY #{0}', today) + ' (' + done.split('').filter(c => c === '1').length + '/10)' : G.T('DAILY #{0}', today), G.T('ENDLESS (BEST {0})', st.best || 0), 'BACK'];
         const r = yield* G.choose(items, { x: 6, y: 6, w: 170 });
         if (r < 0 || r === 2) return;
         m = r === 0 ? 'daily' : 'endless';

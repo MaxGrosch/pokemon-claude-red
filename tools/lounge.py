@@ -24,7 +24,7 @@ moved = {}               # room -> {player id: [x, y, dir]} since the last posit
 recent_chat = {}         # room -> last lines, for players who join
 next_id = [1]
 
-NAME = re.compile(r"[^A-Z0-9 .\-'É]")
+NAME = re.compile(r"[^A-Z0-9 .\-'ÉÄÖÜ]")
 HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
 LOOK_ENUMS = {'face': ('m', 'f'), 'outfit': ('pants', 'shorts', 'dress'), 'head': ('cap', 'spiky', 'short', 'bald', 'long', 'pony', 'bun', 'beanie', 'hat')}
 # slurs, masked in chat. rot13, so this file doesn't spell them out: PART matches inside words, WORD whole words only

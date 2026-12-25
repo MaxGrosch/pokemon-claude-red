@@ -62,9 +62,9 @@
       const slide = phase < 16 ? 1 - phase / 16 : phase > 164 ? (phase - 164) / 16 : 0;
       const mon = G.pokeSprite(TITLE_MONS[cyc], 'front');
       s.blit(mon, 86 + Math.round(slide * -120), 108);
-      if (!G.hideHints && Math.floor(t / 30) % 2 === 0) { const tx = 'PRESS START'; F.drawOutlined(s, tx, 160 - F.measure(tx) / 2, 164, hex('#fff8e0'), hex('#301818')); }
-      F.drawSmall(s, 'VIBE CODED WITH CLAUDE OPUS 5.5', 4, 174, hex('#e8a080'), hex('#101a18'));
-      const help = G.touchUI ? 'TAP THE SCREEN OR USE THE BUTTONS' : 'ARROWS OR CLICK  ' + G.controls.hint('a') + ':A  ' + G.controls.hint('b') + ':B  ENTER:START';
+      if (!G.hideHints && Math.floor(t / 30) % 2 === 0) { const tx = G.T('PRESS START'); F.drawOutlined(s, tx, 160 - F.measure(tx) / 2, 164, hex('#fff8e0'), hex('#301818')); }
+      F.drawSmall(s, G.T('VIBE CODED WITH CLAUDE OPUS 5.5'), 4, 174, hex('#e8a080'), hex('#101a18'));
+      const help = G.touchUI ? G.T('TAP THE SCREEN OR USE THE BUTTONS') : G.T('ARROWS OR CLICK  {0}:A  {1}:B  ENTER:START', G.controls.hint('a'), G.controls.hint('b'));
       if (!G.hideHints) F.drawSmall(s, help, 316 - F.measureSmall(help), 174, hex('#8090a8'), hex('#101a18')); // no control hints on camera
     }
   }
@@ -146,7 +146,7 @@
     for (let i = 0; i <= 10; i++) { sc.alpha = i / 10; sc.x = 200 - i * 4; yield; }
     yield* G.say(T('IntroducePlayerText', 'First, what is your name?'), { noWait: true });
     let r = yield* G.choose(['NEW NAME', 'RED', 'ASH', 'JACK'], { x: 6, y: 6, w: 100, noCancel: true });
-    G.state.name = r === 0 ? (yield* G.namingScreen('YOUR NAME?', 'RED', 7)) : ['', 'RED', 'ASH', 'JACK'][r];
+    G.state.name = r === 0 ? (yield* G.namingScreen(G.T('YOUR NAME?'), 'RED', 7)) : ['', 'RED', 'ASH', 'JACK'][r];
     // typed names keep the naming screen's byte buffer; list picks are rebuilt from the ROM list (src/game/glitches.js)
     if (r === 0 && G.lastNameBuf) { G.state.nameBuf = G.lastNameBuf; G.state.nameBufFor = G.state.name; }
     yield* G.say(T('YourNameIsText', 'Right! So your name is {PLAYER}!'));
@@ -157,7 +157,7 @@
     for (let i = 0; i <= 10; i++) { sc.alpha = i / 10; yield; }
     yield* G.say(T('IntroduceRivalText', "This is my grandson. He's been your rival since you were a baby.\f...Erm, what is his name again?"), { noWait: true });
     r = yield* G.choose(['NEW NAME', 'BLUE', 'GARY', 'JOHN'], { x: 6, y: 6, w: 100, noCancel: true });
-    G.state.rival = r === 0 ? (yield* G.namingScreen("RIVAL's NAME?", 'BLUE', 7)) : ['', 'BLUE', 'GARY', 'JOHN'][r];
+    G.state.rival = r === 0 ? (yield* G.namingScreen(G.T("RIVAL's NAME?"), 'BLUE', 7)) : ['', 'BLUE', 'GARY', 'JOHN'][r];
     yield* G.say(T('HisNameIsText', "That's right! I remember now! His name is {RIVAL}!"));
     for (let i = 10; i >= 0; i--) { sc.alpha = i / 10; yield; }
     sc.who = 'red'; sc.x = 160;

@@ -27,31 +27,35 @@ Das Skript zeigt die Adresse für die anderen Geräte an, z. B. `http://192.168.
 
 ## Spielen
 
-1. Im Titelmenü `LOG IN` → `CREATE ACCOUNT`. Name: 2 bis 20 Zeichen, Groß- und Kleinschreibung egal. Passwort: mindestens 8 Zeichen.
-2. Spielen und im START-Menü **SAVE** wählen. Nur dabei wird gespeichert, es gibt kein automatisches Speichern.
+1. Im Titelmenü `EINLOGGEN` → `ACCOUNT ANLEGEN`. Name: 2 bis 20 Zeichen, Groß- und Kleinschreibung egal. Passwort: mindestens 8 Zeichen.
+2. Spielen und im START-Menü **SICHERN** wählen. Nur dabei wird gespeichert, es gibt kein automatisches Speichern.
 3. An einem anderen Gerät einloggen: Der Spielstand ist da.
 
-**Mehrere Personen an einem Gerät:** im Titelmenü `PLAYER: NAME` → `LOG OUT`, dann loggt sich die nächste Person ein. War der Server beim Ausloggen nicht erreichbar, bleibt der Spielstand auf diesem Gerät liegen und kommt beim nächsten Login zurück.
+**Mehrere Personen an einem Gerät:** im Titelmenü `SPIELER: NAME` → `AUSLOGGEN`, dann loggt sich die nächste Person ein. War der Server beim Ausloggen nicht erreichbar, bleibt der Spielstand auf diesem Gerät liegen und kommt beim nächsten Login zurück.
 
 **Zwei Geräte gleichzeitig mit einem Account:** vermeiden. Beim Speichern fragt das Spiel dann, welcher Stand gelten soll.
 
+## Sprache
+
+Pokémon, Attacken, Items, Orte, Menüs und Kampfmeldungen sind deutsch, mit den Namen der Roten Edition. Die Dialoge bleiben englisch, darin stehen aber die deutschen Namen. Alte Spielstände, Tauschangebote und Links funktionieren weiter. Umlaute sind in Namen erlaubt.
+
 ## Steuerung anpassen
 
-Im Titel- oder START-Menü `OPTION` → `CONTROLS`:
+Im Titel- oder START-Menü `OPTION` → `STEUERUNG`:
 
-- **KEYBOARD:** bis zu drei Tasten je Aktion. Ist eine Taste schon vergeben, tauschen die beiden den Platz. Pfeiltasten, Enter und Esc funktionieren immer, T bleibt für den Chat reserviert.
-- **KEY PRESETS:** fertige Belegungen (STANDARD, WASD, LEFT-HANDED).
-- **TOUCH PAD:** Größe, Linkshänder-Modus und Vibration (Vibration nur, wenn der Browser sie kann; iPhones können es nicht).
+- **TASTATUR:** bis zu drei Tasten je Aktion. Ist eine Taste schon vergeben, tauschen die beiden den Platz. Pfeiltasten, Enter und Esc funktionieren immer, T bleibt für den Chat reserviert.
+- **TASTEN-VORLAGEN:** fertige Belegungen (STANDARD, WASD, LINKSHÄNDER).
+- **TOUCH-STEUERUNG:** Größe, Linkshänder-Modus und Vibration (Vibration nur, wenn der Browser sie kann; iPhones können es nicht).
 
-Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängig von SAVE. Andere Geräte übernehmen sie beim Laden der Seite oder beim Login. Ohne Verbindung merkt sich das Gerät die Änderung und sendet sie später; es gilt die zuletzt gesendete.
+Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängig von SICHERN. Andere Geräte übernehmen sie beim Laden der Seite oder beim Login. Ohne Verbindung merkt sich das Gerät die Änderung und sendet sie später; es gilt die zuletzt gesendete.
 
-## Scoreboard
+## Bestenliste
 
 `http://<Adresse>:8784/scoreboard` zeigt allen im WLAN **ohne Login** Orden, Pokédex, stärkstes Pokémon und Spielzeit. Der Link steht auch im Titelmenü. Die Seite aktualisiert sich alle 10 Sekunden, passend für ein Tablet oder den Fernseher.
 
-- Es zählt der letzte mit SAVE gespeicherte Stand **im Account**.
+- Es zählt der letzte mit SICHERN gespeicherte Stand **im Account**.
 - Reihenfolge: Orden, Champ, gefangene Pokémon, höchstes Level. Bei Gleichstand teilen sich Spieler den Platz.
-- Pokémon aus `GET POKéMON` zählen nicht, auch nicht nach Entwicklung oder Tausch. Glitch-Pokémon ebenso wenig.
+- Pokémon aus `POKéMON ERHALTEN` zählen nicht, auch nicht nach Entwicklung oder Tausch. Glitch-Pokémon ebenso wenig.
 - Die Daten gibt es als JSON unter `/api/scoreboard`.
 
 ## Verwalten

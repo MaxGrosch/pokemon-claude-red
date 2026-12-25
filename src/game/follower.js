@@ -90,23 +90,23 @@
   function mood(m, ow) {
     const n = m.name, map = ow.map, name = map.name, types = m.types || [], hp = m.hp / m.maxhp;
     const lines = [];
-    const st = { PSN: [n + ' is shivering from the poison!', '...'], BRN: [n + ' is hurting from its burn.', '...'], PAR: [n + " is paralyzed. It can barely move!", '...'], SLP: [n + ' is fast asleep... zzz', '...'], FRZ: [n + ' is frozen solid!', '...'] }[m.status];
+    const st = { PSN: [G.T('{0} is shivering from the poison!', n), '...'], BRN: [G.T('{0} is hurting from its burn.', n), '...'], PAR: [G.T("{0} is paralyzed. It can barely move!", n), '...'], SLP: [G.T('{0} is fast asleep... zzz', n), '...'], FRZ: [G.T('{0} is frozen solid!', n), '...'] }[m.status];
     if (st) return st;
-    if (hp < 0.25) return [n + ' looks exhausted. Maybe rest at a POKéMON CENTER?', '...'];
-    if (/Pokecenter/.test(name)) lines.push([n + ' looks relaxed here.', 'heart']);
-    if (/Gym$/.test(name)) lines.push([n + ' is fired up for a GYM battle!', '!']);
-    if (/^PokemonTower/.test(name)) lines.push([n + ' is trembling... it senses something.', '...']);
-    if (/^(MtMoon|RockTunnel|DiglettsCave|SeafoamIslands|CeruleanCave|VictoryRoad)/.test(name)) lines.push([n + ' is sticking close to you in the dark.', '...']);
-    if (/^SafariZone/.test(name)) lines.push([n + ' is excited by all the wild POKéMON!', '!']);
-    if (name === 'SocialZone') lines.push([n + ' wants to show off to the other trainers!', '!']);
-    if (name === 'PalletTown') lines.push([n + ' seems to like PALLET TOWN.', 'heart']);
-    if (map.isGrass && map.isGrass(ow.player.x, ow.player.y)) lines.push([n + ' is rustling around in the tall grass!', '!']);
-    const type = { FIRE: n + ' is giving off a gentle warmth.', WATER: n + ' wants to go for a swim!', ELECTRIC: n + "'s cheeks are crackling with electricity!", GRASS: n + ' is soaking up the sunshine.',
-      GHOST: n + ' is floating around mischievously.', PSYCHIC_TYPE: n + ' is staring into the distance...', ICE: n + ' is chilling the air around it.', DRAGON: n + ' looks proud and powerful.',
-      FIGHTING: n + ' is throwing punches at the air!', BUG: n + ' is chasing a butterfly.', FLYING: n + ' is watching the birds overhead.', POISON: n + ' is sniffing the air.', ROCK: n + ' is sitting as still as a stone.', GROUND: n + ' is digging at the ground.' };
+    if (hp < 0.25) return [G.T('{0} looks exhausted. Maybe rest at a POKéMON CENTER?', n), '...'];
+    if (/Pokecenter/.test(name)) lines.push([G.T('{0} looks relaxed here.', n), 'heart']);
+    if (/Gym$/.test(name)) lines.push([G.T('{0} is fired up for a GYM battle!', n), '!']);
+    if (/^PokemonTower/.test(name)) lines.push([G.T('{0} is trembling... it senses something.', n), '...']);
+    if (/^(MtMoon|RockTunnel|DiglettsCave|SeafoamIslands|CeruleanCave|VictoryRoad)/.test(name)) lines.push([G.T('{0} is sticking close to you in the dark.', n), '...']);
+    if (/^SafariZone/.test(name)) lines.push([G.T('{0} is excited by all the wild POKéMON!', n), '!']);
+    if (name === 'SocialZone') lines.push([G.T('{0} wants to show off to the other trainers!', n), '!']);
+    if (name === 'PalletTown') lines.push([G.T('{0} seems to like PALLET TOWN.', n), 'heart']);
+    if (map.isGrass && map.isGrass(ow.player.x, ow.player.y)) lines.push([G.T('{0} is rustling around in the tall grass!', n), '!']);
+    const type = { FIRE: G.T('{0} is giving off a gentle warmth.', n), WATER: G.T('{0} wants to go for a swim!', n), ELECTRIC: G.T("{0}'s cheeks are crackling with electricity!", n), GRASS: G.T('{0} is soaking up the sunshine.', n),
+      GHOST: G.T('{0} is floating around mischievously.', n), PSYCHIC_TYPE: G.T('{0} is staring into the distance...', n), ICE: G.T('{0} is chilling the air around it.', n), DRAGON: G.T('{0} looks proud and powerful.', n),
+      FIGHTING: G.T('{0} is throwing punches at the air!', n), BUG: G.T('{0} is chasing a butterfly.', n), FLYING: G.T('{0} is watching the birds overhead.', n), POISON: G.T('{0} is sniffing the air.', n), ROCK: G.T('{0} is sitting as still as a stone.', n), GROUND: G.T('{0} is digging at the ground.', n) };
     for (const t of types) if (type[t]) lines.push([type[t], '...']);
-    lines.push([n + ' is happy to be walking with you!', 'heart'], [n + ' is looking around curiously.', '?'], [n + ' seems to be enjoying the walk!', 'heart'], [n + ' is keeping a close eye on you.', '...']);
-    if (m.level >= 50) lines.push([n + ' looks strong and confident!', '!']);
+    lines.push([G.T('{0} is happy to be walking with you!', n), 'heart'], [G.T('{0} is looking around curiously.', n), '?'], [G.T('{0} seems to be enjoying the walk!', n), 'heart'], [G.T('{0} is keeping a close eye on you.', n), '...']);
+    if (m.level >= 50) lines.push([G.T('{0} looks strong and confident!', n), '!']);
     return pick(lines);
   }
   function* talk(a) {

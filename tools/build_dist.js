@@ -45,7 +45,7 @@ if (site) { // for search engines: crawl the game, skip the API; the sitemap lis
 }
 fs.cpSync(path.join(ROOT, 'src'), path.join(OUT, 'src'), { recursive: true });
 // link preview: the title screen after its intro settles
-const G = H.loadGame({ search: '' }).G; G.boot();
+const G = H.loadGame({ search: '', lang: 'en' }).G; G.boot();
 while (G.engine.scenes.length) G.engine.pop();
 G.titleScreen(); H.runFrames(G, 45);
 H.shot(G, path.join(OUT, 'preview.png'), 4);

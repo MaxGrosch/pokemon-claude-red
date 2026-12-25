@@ -330,7 +330,7 @@
       }
       y += 11;
     }
-    if (!open && net.state === 'online') { const h = G.touchUI ? 'SELECT PLAYERS' : 'T CHAT   SELECT PLAYERS'; F.drawSmall(s, h, 316 - F.measureSmall(h), 172, hex('#d8d0f0'), hex('#0c0a1c')); }
+    if (!open && net.state === 'online') { const h = G.touchUI ? G.T('SELECT PLAYERS') : G.T('T CHAT   SELECT PLAYERS'); F.drawSmall(s, h, 316 - F.measureSmall(h), 172, hex('#d8d0f0'), hex('#0c0a1c')); }
   }
   function pill(s, x, y, w, h) {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1)) continue; const k = (y + j) * s.w + x + i; s.data[k] = mix(s.data[k], hex('#0c0a1c'), 0.65); }
@@ -387,7 +387,7 @@
     }, draw(s) {
       G.ui.frame(s, 6, 136, 308, 40);
       G.ui.text(s, text + '...'.slice(0, 1 + ((this.t >> 4) % 3)), 18, 146);
-      if (onCancel) G.ui.text(s, 'B: CANCEL', 302 - F.measure('B: CANCEL'), 160, hex('#8a83a8'));
+      if (onCancel) G.ui.text(s, G.T('B: CANCEL'), 302 - F.measure(G.T('B: CANCEL')), 160, hex('#8a83a8'));
     } };
   }
   function* offer(g, kind, payload, waitText) {
@@ -414,34 +414,34 @@
     if (r.battle) { yield* pvpBattle(r.battle); return; }
     if (!r.trade) { yield* say(r.msg); return; }
     const theirs = SI.monIn(r.trade.mon, g.name, 0), mid = r.trade.mid;
-    if (!theirs) { send({ t: 'confirm', mid, ok: false }); yield* say("That POKéMON can't be traded here."); return; }
-    yield* say(g.name + ' will trade ' + desc(theirs) + ' (OT ' + theirs.ot + ') for your ' + mine.name + '.');
-    const ok = yield* G.ask('Trade ' + mine.name + ' for ' + theirs.name + '?');
+    if (!theirs) { send({ t: 'confirm', mid, ok: false }); yield* say(G.T("That POKéMON can't be traded here.")); return; }
+    yield* say(G.T('{0} will trade {1} (OT {2}) for your {3}.', g.name, desc(theirs), theirs.ot, mine.name));
+    const ok = yield* G.ask(G.T('Trade {0} for {1}?', mine.name, theirs.name));
     send({ t: 'confirm', mid, ok });
-    if (!ok) { yield* say('You called off the trade.'); return; }
+    if (!ok) { yield* say(G.T('You called off the trade.')); return; }
     const done = yield* G.engine.run(waitScene('Trading', () => trades[mid] && trades[mid].stage !== 'confirm' && trades[mid]));
-    if (done.stage !== 'done') { yield* say('The trade was cancelled.'); return; }
+    if (done.stage !== 'done') { yield* say(G.T('The trade was cancelled.')); return; }
     yield* doTrade(mine, done.mon, g.name, mid);
   }
   function* doTrade(mine, data, from, id) {
     const theirs = SI.monIn(data, from, 0), st = G.state, s = SI.S();
     if (!theirs) return;
     const i = st.party.indexOf(mine); if (i >= 0) st.party.splice(i, 1);
-    yield* say(st.name + ' sent ' + mine.name + ' to ' + from + '!');
+    yield* say(G.T('{0} sent {1} to {2}!', st.name, mine.name, from));
     yield* G.tradeAnimation(mine, theirs);
     s.trades++;
     G.achieve('trade_' + id, 'trade', { sp: theirs.species, from: mine.species, name: from });
     G.track && G.track('lounge', { a: 'trade', got: theirs.species, gave: mine.species });
     yield* SI.receive(theirs);
-    yield* say('Trade complete! Take good care of ' + theirs.name + '!');
+    yield* say(G.T('Trade complete! Take good care of {0}!', theirs.name));
   }
   function* answerOffer(o) {
     if (o.kind === 'battle') {
-      yield* say(o.name + ' challenges you to a LINK BATTLE!');
-      if (!(yield* G.ask('Battle ' + o.name + '? (' + (o.n || 3) + ' POKéMON each, LEVEL 50)'))) { send({ t: 'answer', id: o.id, ok: false }); return; }
+      yield* say(G.T('{0} challenges you to a LINK BATTLE!', o.name));
+      if (!(yield* G.ask(G.T('Battle {0}? ({1} POKéMON each, LEVEL 50)', o.name, o.n || 3)))) { send({ t: 'answer', id: o.id, ok: false }); return; }
       const team = yield* SI.pickTeam(Math.min(3, G.state.party.length), 'Battle ' + o.name + ' with');
       if (!team) { send({ t: 'answer', id: o.id, ok: false }); return; }
-      if (trades[o.id] && trades[o.id].stage === 'cancel') { yield* say(o.name + ' is no longer waiting.'); return; }
+      if (trades[o.id] && trades[o.id].stage === 'cancel') { yield* say(G.T('{0} is no longer waiting.', o.name)); return; }
       G.track && G.track('lounge', { a: 'accept', kind: o.kind }); send({ t: 'answer', id: o.id, ok: true, team: team.map(m => SI.monOut(m, false)) });
       const r = yield* G.engine.run(waitScene('Linking with ' + o.name, () => (pendingBattle && !pendingBattle.taken && pendingBattle.foe.id === o.from && { battle: pendingBattle }) || (trades[o.id] && trades[o.id].stage === 'cancel' && { msg: o.name + ' is no longer waiting.' })));
       if (r.battle) yield* pvpBattle(r.battle); else yield* say(r.msg);
@@ -449,31 +449,31 @@
     }
     const theirs = SI.monIn(o.mon, o.name, 0);
     if (!theirs) { send({ t: 'answer', id: o.id, ok: false }); return; }
-    yield* say(o.name + ' offers ' + desc(theirs) + ' (OT ' + theirs.ot + ') for a trade!');
-    if (!(yield* G.ask('Trade one of your POKéMON for ' + theirs.name + '?'))) { send({ t: 'answer', id: o.id, ok: false }); return; }
+    yield* say(G.T('{0} offers {1} (OT {2}) for a trade!', o.name, desc(theirs), theirs.ot));
+    if (!(yield* G.ask(G.T('Trade one of your POKéMON for {0}?', theirs.name)))) { send({ t: 'answer', id: o.id, ok: false }); return; }
     const pick = yield* SI.pickTeam(1, 'Trade which POKéMON?');
     if (!pick) { send({ t: 'answer', id: o.id, ok: false }); return; }
     G.track && G.track('lounge', { a: 'accept', kind: o.kind }); send({ t: 'answer', id: o.id, ok: true, mon: SI.monOut(pick[0], false) });
     const r = yield* G.engine.run(waitScene('Waiting for ' + o.name + ' to accept', () => { const m = trades[o.id]; return m && m.stage !== 'wait' && m; }));
-    if (r.stage !== 'done') { yield* say(r.why === 'timeout' || r.why === 'gone' ? o.name + ' is no longer waiting.' : o.name + ' called off the trade.'); return; }
+    if (r.stage !== 'done') { yield* say(r.why === 'timeout' || r.why === 'gone' ? G.T('{0} is no longer waiting.', o.name) : G.T('{0} called off the trade.', o.name)); return; }
     yield* doTrade(pick[0], r.mon, o.name, r.mid);
   }
   function* playerMenu(g) {
-    if (!ghosts.has(g.id)) { yield* say(g.name + ' has left the lounge.'); return; }
+    if (!ghosts.has(g.id)) { yield* say(G.T('{0} has left the lounge.', g.name)); return; }
     const busy = { battle: ' is in a battle right now.', trade: ' is in the middle of a trade.', away: " isn't answering right now." }[g.s];
     if (busy) { yield* say(g.name + busy); return; }
     const intro = g.s === 'queue' ? g.name + ' is looking for a battle!' : 'What would you like to do with ' + g.name + '?';
     yield* G.say(intro, { noWait: true });
     const bg = new G.ui.StaticBox(intro); G.engine.push(bg);
     let r; try { r = yield* G.choose(['BATTLE', 'TRADE', 'CANCEL']); } finally { G.engine.pop(bg); }
-    if (!ghosts.has(g.id)) { if (r === 0 || r === 1) yield* say(g.name + ' has left the lounge.'); return; }
+    if (!ghosts.has(g.id)) { if (r === 0 || r === 1) yield* say(G.T('{0} has left the lounge.', g.name)); return; }
     if (r === 0) yield* challenge(g);
     else if (r === 1) yield* tradeWith(g);
   }
   function* roster() {
-    if (net.state !== 'online') { yield* say(net.error === 'version' ? 'A new version of the game is out! Reload the page to join the lounge.' : 'Connecting to the SOCIAL ZONE... try again in a moment.'); return; }
+    if (net.state !== 'online') { yield* say(net.error === 'version' ? G.T('A new version of the game is out! Reload the page to join the lounge.') : G.T('Connecting to the SOCIAL ZONE... try again in a moment.')); return; }
     const list = [...ghosts.values()].sort((a, b) => a.name.localeCompare(b.name));
-    if (!list.length) { yield* say("Nobody else is in the lounge right now.\fSend a friend to claudered.dev and meet them here!"); return; }
+    if (!list.length) { yield* say(G.T("Nobody else is in the lounge right now.\fSend a friend to claudered.dev and meet them here!")); return; }
     const label = g => g.name + ({ queue: '  WANTS A BATTLE', battle: '  IN BATTLE', trade: '  TRADING', away: '  AWAY', menu: '  BUSY' }[g.s] || '');
     const r = yield* G.choose(list.map(label).concat(['CANCEL']), { x: 60, y: 4, w: 254 });
     if (r >= 0 && r < list.length) yield* playerMenu(list[r]);
@@ -561,7 +561,7 @@
     const st = G.state, s = SI.S(), foe = m.foe;
     const build = (list, name) => (Array.isArray(list) ? list : []).slice(0, 6).map(o => SI.monIn(Object.assign({}, o, { l: 50 }), name, 0)).filter(Boolean);
     const mine = build(m.teams[m.host ? 0 : 1], st.name), foes = build(m.teams[m.host ? 1 : 0], foe.name);
-    if (!mine.length || !foes.length) { send({ t: 'end', mid: m.mid, r: 'draw' }); yield* say('The link battle could not start.'); return; }
+    if (!mine.length || !foes.length) { send({ t: 'end', mid: m.mid, r: 'draw' }); yield* say(G.T('The link battle could not start.')); return; }
     G.CAST.lounge_foe = G.lookDef(SI.lookIn(foe.look));
     const pic = G.castPortrait('lounge_foe'), saved = st.party;
     let res = 'draw';
@@ -572,8 +572,8 @@
     } finally { st.party = saved; lk.done = true; if (link === lk) link = null; }
     send({ t: 'end', mid: m.mid, r: res });
     G.track && G.track('link_battle', { r: res, mine: mine.map(x => x.species), foe: foes.map(x => x.species), resyncs: lk.resyncs });
-    if (res === 'win') { s.pvpWins++; G.achieve('pvp_live_' + foe.name, 'pvp', { name: foe.name, team: foes.map(x => x.species) }); yield* say('You won the link battle against ' + foe.name + '!\fLink battle record: ' + s.pvpWins + ' - ' + s.pvpLosses); }
-    else if (res === 'lose') { s.pvpLosses++; yield* say(foe.name + ' won this time. Rematch?\fLink battle record: ' + s.pvpWins + ' - ' + s.pvpLosses); }
+    if (res === 'win') { s.pvpWins++; G.achieve('pvp_live_' + foe.name, 'pvp', { name: foe.name, team: foes.map(x => x.species) }); yield* say(G.T('You won the link battle against {0}!\fLink battle record: {1} - {2}', foe.name, s.pvpWins, s.pvpLosses)); }
+    else if (res === 'lose') { s.pvpLosses++; yield* say(G.T('{0} won this time. Rematch?\fLink battle record: {1} - {2}', foe.name, s.pvpWins, s.pvpLosses)); }
   }
 
   // ================================================================ hooking into the zone
@@ -612,25 +612,25 @@
   const talk = SI.talk, linkDesk = talk.SOCIAL_LINK_CLERK, tradeDesk = talk.SOCIAL_TRADE_CLERK;
   talk.SOCIAL_LINK_CLERK = function* () {
     if (net.state !== 'online') { yield* linkDesk(); return; }
-    yield* say('LINK BATTLES! Everyone in this lounge is a real trainer.\fJoin the queue to battle the next trainer who joins - or talk to anyone here to challenge them.\fAll POKéMON battle at LEVEL 50. No items, no EXP.');
+    yield* say(G.T('LINK BATTLES! Everyone in this lounge is a real trainer.\fJoin the queue to battle the next trainer who joins - or talk to anyone here to challenge them.\fAll POKéMON battle at LEVEL 50. No items, no EXP.'));
     for (;;) {
       const r = yield* SI.choose([queuedAt ? 'LEAVE QUEUE' : 'FIND A MATCH', 'LINK CODES', 'CANCEL']);
-      if (r === 0 && queuedAt) { send({ t: 'queue', on: false }); queuedAt = 0; yield* say("You left the queue."); return; }
+      if (r === 0 && queuedAt) { send({ t: 'queue', on: false }); queuedAt = 0; yield* say(G.T("You left the queue.")); return; }
       if (r === 0) {
         const team = yield* SI.pickTeam(Math.min(3, G.state.party.length), 'Choose for the queue');
         if (!team) continue;
-        if (net.state !== 'online') { yield* say('The link dropped. Try again in a moment!'); return; }
+        if (net.state !== 'online') { yield* say(G.T('The link dropped. Try again in a moment!')); return; }
         send({ t: 'queue', on: true, team: team.map(m => SI.monOut(m, false)) }); queuedAt = Date.now();
         G.track && G.track('lounge', { a: 'queue', waiting: queueN });
-        yield* say("You're in the queue!" + (queueN > 0 ? ' ' + queueN + (queueN === 1 ? ' trainer is' : ' trainers are') + ' waiting.' : '') + "\fFeel free to walk around. Your battle starts as soon as someone's ready.");
+        yield* say(G.T("You're in the queue!{0}\fFeel free to walk around. Your battle starts as soon as someone's ready.", queueN > 0 ? G.T(' {0}{1} waiting.', queueN, queueN === 1 ? G.T(' trainer is') : G.T(' trainers are')) : ''));
         return;
       }
       if (r === 1) { yield* linkDesk(); return; }
-      yield* say('Good luck out there!'); return;
+      yield* say(G.T('Good luck out there!')); return;
     }
   };
   talk.SOCIAL_TRADE_CLERK = function* () {
-    if (net.state === 'online') yield* say('TRADE CORNER! To trade with someone in the lounge, just talk to them and choose TRADE.\fYou can also trade with friends anywhere by link:');
+    if (net.state === 'online') yield* say(G.T('TRADE CORNER! To trade with someone in the lounge, just talk to them and choose TRADE.\fYou can also trade with friends anywhere by link:'));
     yield* tradeDesk();
   };
   G.lounge = { net, ghosts, chat, send, receive, Link, seeded, openChat, closeChat, roster, get link() { return link; }, get queued() { return !!queuedAt; } };

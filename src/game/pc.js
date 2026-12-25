@@ -46,9 +46,9 @@
   // ---------------- PC ----------------
   G.usePC = function* () {
     G.sfx && G.sfx('pc_on');
-    yield* G.say(G.state.name + ' turned on the PC.');
+    yield* G.say(G.T('{0} turned on the PC.', G.state.name));
     for (;;) {
-      const opts = [G.flag('EVENT_MET_BILL') ? "BILL's PC" : "SOMEONE's PC", G.state.name + "'s PC"];
+      const opts = [G.flag('EVENT_MET_BILL') ? "BILL's PC" : "SOMEONE's PC", G.T("{0}'s PC", G.state.name)];
       if (G.flag('EVENT_GOT_POKEDEX')) opts.push("PROF.OAK's PC");
       if (G.flag('EVENT_BEAT_CHAMPION')) opts.push('<PKMN LEAGUE>');
       opts.push('LOG OFF');
@@ -58,74 +58,74 @@
       else if (r === 1) yield* playersPC();
       else if (opts[r] === "PROF.OAK's PC") yield* G.oakRating(true);
       else if (G.viewHallOfFame) yield* G.viewHallOfFame();
-      else yield* G.say('The HALL OF FAME records are stored here.');
+      else yield* G.say(G.T('The HALL OF FAME records are stored here.'));
     }
   };
   function* billsPC() {
     G.sfx && G.sfx('pc_access');
-    yield* G.say('Accessed ' + (G.flag('EVENT_MET_BILL') ? "BILL's" : "someone's") + ' PC.\fAccessed POKéMON Storage System.');
+    yield* G.say(G.T(G.flag('EVENT_MET_BILL') ? "Accessed BILL's PC.\fAccessed POKéMON Storage System." : "Accessed someone's PC.\fAccessed POKéMON Storage System."));
     const S = G.state;
     for (;;) {
       const box = G.currentBox();
       const r = yield* G.choose(['WITHDRAW PKMN', 'DEPOSIT PKMN', 'RELEASE PKMN', 'CHANGE BOX', 'SEE YA!'], { x: 150, y: 20, w: 164 });
       if (r < 0 || r === 4) return;
       if (r === 0) {
-        if (!box.length) { yield* G.say("What? There are no POKéMON here!"); continue; }
-        if (S.party.length >= 6) { yield* G.say("You can't take any more POKéMON.\fDeposit POKéMON first."); continue; }
+        if (!box.length) { yield* G.say(G.T("What? There are no POKéMON here!")); continue; }
+        if (S.party.length >= 6) { yield* G.say(G.T("You can't take any more POKéMON.\fDeposit POKéMON first.")); continue; }
         const i = yield* G.choose(box.map(m => m.name + '  Lv' + m.level), { x: 100, y: 4, w: 214 });
         if (i < 0) continue;
         const m = box.splice(i, 1)[0]; S.party.push(m);
-        yield* G.say(m.name + ' is taken out.\fGot ' + m.name + '.');
+        yield* G.say(G.T('{0} is taken out.\fGot {1}.', m.name, m.name));
       } else if (r === 1) {
-        if (S.party.length <= 1) { yield* G.say("You can't deposit the last POKéMON!"); continue; }
-        if (box.length >= 20) { yield* G.say("Oops! This box is full of POKéMON."); continue; }
-        const i = yield* G.partyScreen({ msg: 'Deposit which POKéMON?', pick: function* () { return true; } });
+        if (S.party.length <= 1) { yield* G.say(G.T("You can't deposit the last POKéMON!")); continue; }
+        if (box.length >= 20) { yield* G.say(G.T("Oops! This box is full of POKéMON.")); continue; }
+        const i = yield* G.partyScreen({ msg: G.T('Deposit which POKéMON?'), pick: function* () { return true; } });
         if (i < 0) continue;
         const m = S.party.splice(i, 1)[0]; box.push(m);
-        yield* G.say(m.name + ' was stored in Box ' + (S.box + 1) + '.');
+        yield* G.say(G.T('{0} was stored in Box {1}.', m.name, S.box + 1));
       } else if (r === 2) {
-        if (!box.length) { yield* G.say("What? There are no POKéMON here!"); continue; }
+        if (!box.length) { yield* G.say(G.T("What? There are no POKéMON here!")); continue; }
         const i = yield* G.choose(box.map(m => m.name + '  Lv' + m.level), { x: 100, y: 4, w: 214 });
         if (i < 0) continue;
-        if (yield* G.ask('Once released, ' + box[i].name + ' is gone forever. OK?')) { const m = box.splice(i, 1)[0]; yield* G.say(m.name + ' was released outside.\fBye ' + m.name + '!'); }
+        if (yield* G.ask(G.T('Once released, {0} is gone forever. OK?', box[i].name))) { const m = box.splice(i, 1)[0]; yield* G.say(G.T('{0} was released outside.\fBye {1}!', m.name, m.name)); }
       } else if (r === 3) {
         const i = yield* G.choose(Array.from({ length: 12 }, (_, k) => 'BOX ' + (k + 1) + ((S.boxes[k] || []).length ? ' (' + S.boxes[k].length + ')' : '')), { x: 180, y: 2, w: 134 });
-        if (i >= 0) { S.box = i; yield* G.say('Switched to BOX ' + (i + 1) + '.'); }
+        if (i >= 0) { S.box = i; yield* G.say(G.T('Switched to BOX {0}.', i + 1)); }
       }
     }
   }
   function* playersPC() {
     G.sfx && G.sfx('pc_access');
-    yield* G.say("Accessed my PC.\fAccessed Item Storage System.");
+    yield* G.say(G.T("Accessed my PC.\fAccessed Item Storage System."));
     const S = G.state;
     for (;;) {
       const r = yield* G.choose(['WITHDRAW ITEM', 'DEPOSIT ITEM', 'TOSS ITEM', 'LOG OFF'], { x: 150, y: 20, w: 164 });
       if (r < 0 || r === 3) return;
       if (r === 0) {
-        if (!S.pc.length) { yield* G.say('There is nothing stored.'); continue; }
+        if (!S.pc.length) { yield* G.say(G.T('There is nothing stored.')); continue; }
         const i = yield* G.choose(S.pc.map(e => G.itemName(e.id) + ' ×' + e.n), { x: 110, y: 4, w: 204 });
         if (i < 0) continue;
         const e = S.pc[i];
         const q = G.bag.isKey(e.id) ? 1 : yield* quantity(e.n);
         if (!q) continue;
-        if (!G.bag.add(e.id, q)) { yield* G.say("You can't carry any more items."); continue; }
+        if (!G.bag.add(e.id, q)) { yield* G.say(G.T("You can't carry any more items.")); continue; }
         e.n -= q; if (e.n <= 0) S.pc.splice(i, 1);
-        yield* G.say('Withdrew ' + G.itemName(e.id) + '.');
+        yield* G.say(G.T('Withdrew {0}.', G.itemName(e.id)));
       } else if (r === 1) {
-        if (!S.bag.length) { yield* G.say('You have nothing to deposit.'); continue; }
+        if (!S.bag.length) { yield* G.say(G.T('You have nothing to deposit.')); continue; }
         const i = yield* G.choose(S.bag.map(e => G.itemName(e.id) + ' ×' + e.n), { x: 110, y: 4, w: 204 });
         if (i < 0) continue;
         const e = S.bag[i];
         const one = G.bag.isKey(e.id), q = one ? 1 : yield* quantity(e.n); if (!q) continue;
         const pe = S.pc.find(x => x.id === e.id); if (pe) pe.n = one ? 1 : pe.n + q; else S.pc.push({ id: e.id, n: q });
         G.bag.remove(e.id, q);
-        yield* G.say(G.itemName(e.id) + ' was stored via PC.');
+        yield* G.say(G.T('{0} was stored via PC.', G.itemName(e.id)));
       } else if (r === 2) {
-        if (!S.pc.length) { yield* G.say('There is nothing stored.'); continue; }
+        if (!S.pc.length) { yield* G.say(G.T('There is nothing stored.')); continue; }
         const i = yield* G.choose(S.pc.map(e => G.itemName(e.id) + ' ×' + e.n), { x: 110, y: 4, w: 204 });
         if (i < 0) continue;
-        if (G.bag.isKey(S.pc[i].id)) { yield* G.say("That's too important to toss!"); continue; }
-        if (yield* G.ask('Is it OK to toss ' + G.itemName(S.pc[i].id) + '?')) S.pc.splice(i, 1);
+        if (G.bag.isKey(S.pc[i].id)) { yield* G.say(G.T("That's too important to toss!")); continue; }
+        if (yield* G.ask(G.T('Is it OK to toss {0}?', G.itemName(S.pc[i].id)))) S.pc.splice(i, 1);
       }
     }
   }
@@ -147,12 +147,12 @@
 
   G.oakRating = function* (viaPC) {
     const seen = Object.keys(G.state.dex.seen).length, own = Object.keys(G.state.dex.caught).length;
-    yield* G.say('POKéDEX comp' + 'letion is:\f' + seen + ' POKéMON seen\f' + own + ' POKéMON owned\fPROF.OAK\'s rating:');
+    yield* G.say(G.T("POKéDEX completion is:\f{0} POKéMON seen\f{1} POKéMON owned\fPROF.OAK's rating:", seen, own));
     const tiers = [[10, 'OakRating0'], [20, 'OakRating1'], [30, 'OakRating2'], [40, 'OakRating3'], [50, 'OakRating4'], [60, 'OakRating5'], [70, 'OakRating6'], [80, 'OakRating7'], [90, 'OakRating8'], [100, 'OakRating9'], [110, 'OakRating10'], [120, 'OakRating11'], [130, 'OakRating12'], [140, 'OakRating13'], [150, 'OakRating14'], [999, 'OakRating15']];
     const fallback = ['You still have lots to do. Look for POKéMON in grassy areas!', 'You\'re on the right track! Get a FLASH HM from my AIDE!', 'You still need more POKéMON! Try to catch other species!', 'Good, you\'re trying hard! Get an ITEMFINDER from my AIDE!', 'Looking good! Go find my AIDE when you get 50!', 'You finally got at least 50 species! Be sure to get EXP.ALL from my AIDE!', 'Ho! This is getting even better!', 'Very good! Go fish for some marine POKéMON!', 'Wonderful! Do you like to collect things?', 'I\'m impressed! It must have been difficult to do!', 'You finally got at least 100 species! I can\'t believe how good you are!', 'You even have the evolved forms of POKéMON! Super!', 'Excellent! Trade with friends to get some more!', 'Outstanding! You\'ve become a real pro at this!', 'I have nothing left to say! You\'re the authority now!', 'Your POKéDEX is entirely complete! Congratulations!'];
     let i = tiers.findIndex(t => own < t[0]); if (i < 0) i = 15;
     const lbl = ['DexRatingText_0to9'][0];
-    yield* G.say(G.TEXT[tiers[i][1]] || fallback[i]);
+    yield* G.say(G.TEXT[tiers[i][1]] || G.T(fallback[i]));
   };
 
   // ---------------- Poké Mart ----------------
@@ -168,12 +168,12 @@
           if (i < 0) break;
           const id = items[i], price = G.DATA.items[id].price;
           const one = G.bag.isKey(id); // machines last forever: one is all you need
-          if (one && G.bag.owns(id)) { yield* G.say('You already have ' + G.bag.label(id) + '!'); continue; }
+          if (one && G.bag.owns(id)) { yield* G.say(G.T('You already have {0}!', G.bag.label(id))); continue; }
           const max = Math.min(99, Math.floor(G.state.money / price));
           if (max < 1) { yield* G.say(T('PokemartNotEnoughMoneyText', "You don't have enough money.")); continue; }
           const q = one ? 1 : yield* quantity(max, price);
           if (!q) continue;
-          if (yield* G.ask(G.itemName(id) + '? That will be $' + q * price + '. OK?')) {
+          if (yield* G.ask(G.T('{0}? That will be ${1}. OK?', G.itemName(id), q * price))) {
             if (!G.bag.add(id, q)) { yield* G.say(T('PokemartItemBagFullText', "You can't carry any more items.")); continue; }
             G.state.money -= q * price; G.sfx && G.sfx('buy');
             yield* G.say(T('PokemartBoughtItemText', 'Here you are!\fThank you!'));
@@ -182,13 +182,13 @@
       } else {
         for (;;) {
           const bag = G.state.bag;
-          if (!bag.length) { yield* G.say('You have nothing to sell.'); break; }
+          if (!bag.length) { yield* G.say(G.T('You have nothing to sell.')); break; }
           const i = yield* G.choose(bag.map(e => G.itemName(e.id) + ' ×' + e.n), { x: 110, y: 4, w: 204 });
           if (i < 0) break;
           const e = bag[i], price = Math.floor((G.DATA.items[e.id] || { price: 0 }).price / 2);
           if (G.bag.isKey(e.id) || price <= 0) { yield* G.say(T('PokemartUnsellableItemText', "I can't put a price on that.")); continue; }
           const q = yield* quantity(e.n, price); if (!q) continue;
-          if (yield* G.ask('I can pay $' + q * price + ' for that.')) { G.bag.remove(e.id, q); G.state.money += q * price; G.sfx && G.sfx('buy'); }
+          if (yield* G.ask(G.T('I can pay ${0} for that.', q * price))) { G.bag.remove(e.id, q); G.state.money += q * price; G.sfx && G.sfx('buy'); }
         }
       }
     }

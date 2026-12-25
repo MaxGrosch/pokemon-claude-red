@@ -10,7 +10,7 @@
     POISON: '#a040a0', GROUND: '#e0c068', FLYING: '#a890f0', PSYCHIC_TYPE: '#f85888', BUG: '#a8b820', ROCK: '#b8a038', GHOST: '#705898', DRAGON: '#7038f8',
   };
   G.TYPE_COL = TYPE_COL;
-  G.typeName = t => t === 'PSYCHIC_TYPE' ? 'PSYCHIC' : t;
+  G.typeName = t => (G.TYPE_NAMES && G.TYPE_NAMES[t]) || (t === 'PSYCHIC_TYPE' ? 'PSYCHIC' : t);
 
   function hpColor(frac) { return frac > 0.5 ? [hex('#58d080'), hex('#2a9a50'), hex('#98f0b0')] : frac > 0.2 ? [hex('#f8c838'), hex('#c89010'), hex('#fff0a0')] : [hex('#f05848'), hex('#b02828'), hex('#ffa090')]; }
 
@@ -115,7 +115,7 @@
       this.hpBox(s, x, y, w, h, 'e');
       const nm = m.name;
       F.draw(s, nm, x + 10, y + 6, INK, INK_SH);
-      G.font.drawSmall(s, 'Lv' + m.level, x + w - 34, y + 8, INK);
+      G.font.drawSmall(s, G.T('Lv{0}', m.level), x + w - 34, y + 8, INK);
       if (m.status) this.statusBadge(s, x + 10, y + 21, m.status);
       this.hpBar(s, x + 44, y + 22, 78, this.disp.e / m.maxhp);
       if (this.b.wild && G.state.dex.caught[m.species]) {
@@ -127,7 +127,7 @@
       const m = this.mon('p'), x = 176, y = 88, w = 138, h = 42;
       this.hpBox(s, x, y, w, h, 'p');
       F.draw(s, m.name, x + 12, y + 6, INK, INK_SH);
-      G.font.drawSmall(s, 'Lv' + m.level, x + w - 34, y + 8, INK);
+      G.font.drawSmall(s, G.T('Lv{0}', m.level), x + w - 34, y + 8, INK);
       if (m.status) this.statusBadge(s, x + 12, y + 20, m.status);
       this.hpBar(s, x + 48, y + 21, 80, this.disp.p / m.maxhp);
       const hpTxt = Math.ceil(this.disp.p) + '/' + m.maxhp;
@@ -176,7 +176,7 @@
       frac = Math.max(0, Math.min(1, frac));
       s.rect(x - 16, y - 1, w + 18, 6, P.outline);
       s.rect(x - 15, y, 14, 4, hex('#e8a040'));
-      G.font.drawSmall(s, 'HP', x - 14, y, hex('#fff4d8'));
+      G.font.drawSmall(s, G.T('HP'), x - 14, y, hex('#fff4d8'));
       s.rect(x, y, w, 4, hex('#50506a'));
       const [c, d, l] = hpColor(frac);
       const fw = Math.round(w * frac);
@@ -185,7 +185,7 @@
     statusBadge(s, x, y, st) {
       const col = { PSN: '#a040a0', BRN: '#e05030', FRZ: '#58b8e8', PAR: '#d8b020', SLP: '#8a8aa0' }[st];
       s.rect(x, y - 1, 20, 7, P.outline); s.rect(x + 1, y, 18, 5, hex(col));
-      G.font.drawSmall(s, st === 'PAR' ? 'PAR' : st, x + 2, y, P.white);
+      G.font.drawSmall(s, G.T(st), x + 2, y, P.white);
     }
     drawTextArea(s) {
       // base panel
@@ -208,7 +208,7 @@
       G.ui.frame(s, x, y, w, h);
       const names = [['maxhp', 'MAX. HP'], ['atk', 'ATTACK'], ['def', 'DEFENSE'], ['spd', 'SPEED'], ['spc', 'SPECIAL']];
       names.forEach(([k, n], i) => {
-        G.ui.text(s, n, x + 10, y + 8 + i * 15);
+        G.ui.text(s, G.T(n), x + 10, y + 8 + i * 15);
         const v = b.phase === 0 ? '+' + (b.m[k] - b.old[k]) : String(b.m[k]);
         G.ui.text(s, v, x + w - 10 - F.measure(v), y + 8 + i * 15);
       });
@@ -258,19 +258,19 @@
         yield* this.shinyBounce('e');
         this.boxes.e = true;
         G.dexSeen && G.dexSeen(b.mon(b.e).species);
-        yield* this.msg('Wild ' + b.mon(b.e).name + ' appeared!');
+        yield* this.msg(G.T('Wild {0} appeared!', b.mon(b.e).name));
       } else {
-        yield* this.msg((b.trainer.displayName) + ' wants to fight!');
+        yield* this.msg(G.T('{0} wants to fight!', b.trainer.displayName));
         // trainer slides off, sends out
         for (let i = 0; i < 20; i++) { this.trainerX += 7; yield; }
         this.trainerX = null;
-        yield* this.msg((b.trainer.displayName) + ' sent out ' + b.mon(b.e).name + '!', { auto: 16 });
+        yield* this.msg(G.T('{0} sent out {1}!', b.trainer.displayName, b.mon(b.e).name), { auto: 16 });
         yield* this.ballOpen('e');
         this.boxes.e = true;
         G.dexSeen && G.dexSeen(b.mon(b.e).species);
       }
       // player throws ball
-      yield* this.msg('Go! ' + b.mon(b.p).name + '!', { auto: 10 });
+      yield* this.msg(G.T('Go! {0}!', b.mon(b.p).name), { auto: 10 });
       for (let i = 0; i < 18; i++) { this.playerPicX -= 9; yield; }
       this.playerPicX = null;
       yield* this.ballOpen('p');
@@ -301,7 +301,7 @@
       const m = b.mon(b.p);
       const items = b.safari ? ['BALL×' + (G.state.safariBalls || 0), 'BAIT', 'ROCK', 'RUN'] : ['FIGHT', 'PKMN', 'ITEM', 'RUN'];
       for (;;) {
-        this.box = { lines: F.wrap('What will ' + m.name + ' do?', 150), chars: 999, waiting: false };
+        this.box = { lines: F.wrap(G.T('What will {0} do?', m.name), 150), chars: 999, waiting: false };
         const act = yield* this.gridMenu(items, this.lastAction || 0);
         if (act < 0) continue;
         this.lastAction = act;
@@ -323,7 +323,7 @@
           return { type: 'switch', index: idx };
         }
         if (act === 2) {
-          if (b.o.noItems) { yield* this.msg("Items can't be used in this battle!"); continue; }
+          if (b.o.noItems) { yield* this.msg(G.T("Items can't be used in this battle!")); continue; }
           const r = yield* G.bagMenuBattle(this);
           if (!r) continue;
           return { type: 'item', item: r.item, target: r.target };
@@ -340,7 +340,7 @@
           G.ui.frame(s, x, y, w, h);
           items.forEach((it, i) => {
             const cx = x + 18 + (i % 2) * 58, cy = y + 8 + Math.floor(i / 2) * 15;
-            G.ui.text(s, it, cx, cy);
+            G.ui.text(s, G.label(it), cx, cy);
             if (i === menu.sel) G.ui.cursor(s, cx - 10, cy, self.t);
           });
         },
@@ -376,7 +376,7 @@
           });
           const mv = moves[menu.sel], md = G.DATA.moves[mv.id];
           G.ui.frame(s, 220, 136, 96, 42, 'gray');
-          G.ui.text(s, 'PP', 230, 144);
+          G.ui.text(s, G.T('PP'), 230, 144);
           const pp = mv.pp + '/' + mv.max;
           G.ui.text(s, pp, 306 - F.measure(pp), 144, mv.pp === 0 ? hex('#d04040') : undefined);
           const tc = hex(TYPE_COL[md.type] || '#888');
@@ -457,14 +457,14 @@
     }
     *withdraw(side) {
       const k = this.key(side);
-      yield* this.msg(k === 'p' ? this.mon(k).name + ', come back!' : '', { auto: 8 });
+      yield* this.msg(k === 'p' ? G.T('{0}, come back!', this.mon(k).name) : '', { auto: 8 });
       for (let i = 12; i >= 0; i--) { this.scale[k] = i / 12; this.tint[k] = [hex('#ff8080'), 1 - i / 12]; yield; }
       this.show[k] = false; this.scale[k] = 1; this.tint[k] = null; this.boxes[k] = false;
     }
     *sendOut(side) {
       const k = this.key(side);
       this.disp[k] = this.mon(k).hp; this.subs[k] = false; this.transformed[k] = null; this.hidden[k] = false;
-      if (k === 'p') yield* this.msg('Go! ' + this.mon(k).name + '!', { auto: 10 });
+      if (k === 'p') yield* this.msg(G.T('Go! {0}!', this.mon(k).name), { auto: 10 });
       yield* this.ballOpen(k);
       this.boxes[k] = true;
     }
@@ -498,11 +498,11 @@
       this.trainerX = E_POS.x + 120;
       for (let i = 0; i < 24; i++) { this.trainerX -= 5; yield; }
       this.trainerX = E_POS.x;
-      yield* this.msg(G.state.name + ' defeated ' + b.trainer.displayName + '!');
+      yield* this.msg(G.T('{0} defeated {1}!', G.state.name, b.trainer.displayName));
       if (b.trainer.winText) yield* this.msg(b.trainer.winText);
       const lastLv = b.e.party[b.e.party.length - 1].level;
       const money = Math.floor((b.trainer.money || 0) / 100) * lastLv; // pokered base money is per-100
-      if (money > 0) { G.state.money += money; yield* this.msg(G.state.name + ' got $' + money + ' for winning!'); }
+      if (money > 0) { G.state.money += money; yield* this.msg(G.T('{0} got ${1} for winning!', G.state.name, money)); }
     }
     *ballThrow(item, shakes, caught) {
       const tx = E_POS.x, ty = E_POS.y - 26;

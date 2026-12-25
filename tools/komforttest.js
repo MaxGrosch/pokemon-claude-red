@@ -75,7 +75,7 @@ const battle = (foe, o) => { const b = new G.Battle(Object.assign({ type: 'wild'
   eq(R.expMode(), 'modern', 'on by default'); S.options.expShare = false; eq(R.expMode(), 'classic', 'off'); G.bag.add('EXP_ALL', 1); eq(R.expMode(), 'expall', 'off with the item'); S.options.expShare = true;
   S.party = [mk('PIKACHU', 50), mk('CATERPIE', 6), mk('MEWTWO', 100), mk('RATTATA', 5)]; S.party[3].hp = 0;
   const b = battle(new G.Mon('CHANSEY', 40)); b.participants.add(S.party[0]); run(b.giveExp());
-  eq(b.msgs.filter(m => /rest of your team/.test(m)).length, 1, 'one line for the bench'); ok(S.party[1].level > 7 && S.party[1].leveledInBattle, 'the bench levels up');
+  eq(b.msgs.filter(m => /Rest deines Teams/.test(m)).length, 1, 'one line for the bench'); ok(S.party[1].level > 7 && S.party[1].leveledInBattle, 'the bench levels up');
   eq(S.party[3].level, 5, 'fainted stay'); eq(S.party[2].level, 100, 'Lv 100 stays');
   const b2 = battle(new G.Mon('CHANSEY', 40), { noExp: true }); b2.participants.add(S.party[0]); run(b2.giveExp()); eq(b2.msgs, [], 'none in link battles');
 }
@@ -141,17 +141,17 @@ const battle = (foe, o) => { const b = new G.Battle(Object.assign({ type: 'wild'
   // shops don't take money for a second one
   S.money = 99999; G.spawnScript(G.mart(['TM_THUNDERBOLT', 'TM_BIDE']), 'mart'); until(isMenu, 'mart', 'a'); pickMenu('BUY'); pickMenu(G.bag.label('TM_THUNDERBOLT')); read(); eq(S.money, 99999, 'not sold twice');
   pickMenu(G.bag.label('TM_BIDE')); pickMenu('YES'); read(); eq([S.money, G.bag.count('TM_BIDE')], [99999 - D.items.TM_BIDE.price, 1], 'sold once'); quiet();
-  S.coins = 9999; G.bag.add('COIN_CASE', 1); G.bag.add('TM_DRAGON_RAGE', 1); G.spawnScript(G.prizeMenu(2), 'prize'); until(() => isMenu(), 'prizes', 'a'); press('a'); until(() => text('already have'), 'prize refused'); quiet(); eq(S.coins, 9999, 'coins kept');
+  S.coins = 9999; G.bag.add('COIN_CASE', 1); G.bag.add('TM_DRAGON_RAGE', 1); G.spawnScript(G.prizeMenu(2), 'prize'); until(() => isMenu(), 'prizes', 'a'); press('a'); until(() => text('hast bereits'), 'prize refused'); quiet(); eq(S.coins, 9999, 'coins kept');
 }
 // ---------------- SELECT item ----------------
 {
   const S = fresh('PalletTown', 5, 9); press('select'); H.runFrames(G, 5); ok(top() === G.ow, 'nothing to set: nothing happens');
-  G.bag.add('BICYCLE', 1); press('select'); until(() => top() instanceof G.ui.TextBox, 'tip'); ok(text('choose SELECT'), 'told how to set it'); quiet();
+  G.bag.add('BICYCLE', 1); press('select'); until(() => top() instanceof G.ui.TextBox, 'tip'); ok(text('SELECT, um es'), 'told how to set it'); quiet();
   S.bagPocket = 3; G.spawnScript(G.bagScreen(), 'bagtest'); until(isBag, 'bag'); press('a'); until(isMenu, 'item menu'); shot('bag-register'); pickMenu('SELECT'); H.runFrames(G, 5); shot('bag-registered'); press('a'); press('b'); quiet();
   eq(S.registered, 'BICYCLE', 'set'); press('select'); read(); quiet(); ok(G.ow.biking, 'on the BICYCLE'); ok(!G.closeMenus, 'no menu left to close');
   press('select'); read(); quiet(); ok(!G.ow.biking, 'and off');
   ok(G.saveGame() && G.loadSave().registered === 'BICYCLE', 'saved');
-  G.ow.load('RedsHouse1F', 3, 5, 'down'); H.runFrames(G, 5); press('select'); until(() => text('No cycling'), 'refused indoors'); quiet();
+  G.ow.load('RedsHouse1F', 3, 5, 'down'); H.runFrames(G, 5); press('select'); until(() => text('Radfahren ist'), 'refused indoors'); quiet();
   for (const id of ['OLD_ROD', 'ITEMFINDER', 'TOWN_MAP', 'POKE_FLUTE', 'COIN_CASE']) { G.bag.add(id, 1); S.registered = id; press('select'); H.runFrames(G, 10); ok(G.scriptRunning || top() !== G.ow, id + ' runs'); quiet(); }
   S.registered = 'BICYCLE'; S.pc.push({ id: 'BICYCLE', n: 1 }); G.bag.remove('BICYCLE', 1); press('select'); H.runFrames(G, 5); ok(!G.ow.biking, 'not from the PC'); quiet();
 }

@@ -92,10 +92,10 @@
   };
   const isCenter = m => /Pokecenter$/.test(m.name) || m.name === 'IndigoPlateauLobby';
   function* receptionist() {
-    yield* say('Welcome to the CABLE CLUB!\fOur link now connects to the SOCIAL ZONE - the same lounge from every POKéMON CENTER.\fBattle friends, climb the BATTLE TOWER and trade POKéMON!');
-    if (!G.state.party.length) { yield* say('You need a POKéMON to join the fun. Please come back once you have one!'); return; }
-    if (yield* ask('Would you like to go to the SOCIAL ZONE?')) { yield* say('Please enjoy your stay!'); yield* enterZone(); }
-    else yield* say('Please come again!');
+    yield* say(G.T('Welcome to the CABLE CLUB!\fOur link now connects to the SOCIAL ZONE - the same lounge from every POKéMON CENTER.\fBattle friends, climb the BATTLE TOWER and trade POKéMON!'));
+    if (!G.state.party.length) { yield* say(G.T('You need a POKéMON to join the fun. Please come back once you have one!')); return; }
+    if (yield* ask(G.T('Would you like to go to the SOCIAL ZONE?'))) { yield* say(G.T('Please enjoy your stay!')); yield* enterZone(); }
+    else yield* say(G.T('Please come again!'));
   }
   // every CABLE CLUB receptionist in a POKéMON CENTER is the link (takes precedence over map scripts)
   const origTalk = G.scripts.talk;
@@ -111,7 +111,7 @@
       const glow = 0.25 + 0.15 * Math.sin(t / 12);
       s.ellipseBlend(x + 12, y + 5, 20, 8, hex('#58e0ff'), glow);
       s.rect(x - 4, y, 32, 11, hex('#16163a')); s.rect(x - 4, y, 32, 1, hex('#58e0ff')); s.rect(x - 4, y + 10, 32, 1, hex('#58e0ff'));
-      F.drawSmall(s, 'SOCIAL', x - 1, y + 3, hex((t >> 4) % 6 ? '#b8f4ff' : '#ffffff'));
+      F.drawSmall(s, G.T('SOCIAL'), x - 1, y + 3, hex((t >> 4) % 6 ? '#b8f4ff' : '#ffffff'));
       for (let k = 0; k < 3; k++) s.pset(x + 24 + k, y + 5 + (k === 1 ? 0 : k === 0 ? -1 : 1), hex('#ff78c8'));
       return true;
     } };
@@ -123,11 +123,11 @@
     if (map.name === ZONE) zoneEnter();
     return r;
   };
-  if (G.mapDisplayName) { const orig = G.mapDisplayName; G.mapDisplayName = m => m && m.name === ZONE ? 'SOCIAL ZONE' : orig(m); }
+  if (G.mapDisplayName) { const orig = G.mapDisplayName; G.mapDisplayName = m => m && m.name === ZONE ? G.T('SOCIAL ZONE') : orig(m); }
 
   // ---------------- links & codes (untrusted input: everything is validated) ----------------
   const INBOX_KEY = 'claudered_social_inbox';
-  const clean = (v, n) => String(v || '').toUpperCase().replace(/[^A-Z0-9 .\-'é]/gi, '').slice(0, n || 10);
+  const clean = (v, n) => String(v || '').toUpperCase().replace(/[^A-Z0-9 .\-'éäöü]/gi, '').slice(0, n || 10);
   const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(+v || 0)));
   function monOut(m, lv50) {
     const o = { s: m.species, l: lv50 ? 50 : m.level, m: m.moves.map(x => x.id), d: [m.dv.atk, m.dv.def, m.dv.spd, m.dv.spc] };
@@ -218,15 +218,15 @@
   }
   function* copyLink(url, what) {
     const ok = yield* waitFor(() => writeClipboard(url));
-    if (ok) yield* say('Copied the ' + what + ' link!\fSend it to your friend - they can open it or paste it here.');
-    else yield* say("Couldn't reach the clipboard. Here is the start of the link:\f" + url.slice(0, 60) + '...');
+    if (ok) yield* say(G.T('Copied the {0} link!\fSend it to your friend - they can open it or paste it here.', what));
+    else yield* say(G.T("Couldn't reach the clipboard. Here is the start of the link:\f{0}...", url.slice(0, 60)));
     return ok;
   }
   function* pasteLink() {
     const text = yield* waitFor(readClipboard);
-    if (!text) { yield* say('No link found. Copy a SOCIAL ZONE link first, then try again.'); return null; }
+    if (!text) { yield* say(G.T('No link found. Copy a SOCIAL ZONE link first, then try again.')); return null; }
     const r = G.socialParse(text);
-    if (!r) { yield* say("That doesn't look like a SOCIAL ZONE link."); return null; }
+    if (!r) { yield* say(G.T("That doesn't look like a SOCIAL ZONE link.")); return null; }
     return r;
   }
 
@@ -276,7 +276,7 @@
     const picked = [];
     while (picked.length < n) {
       const i = yield* G.partyScreen({ msg: msg + ' ' + (picked.length + 1) + '/' + n, pick: function* (m, k, ps) {
-        if (picked.includes(m)) { yield* ps.say(m.name + ' is already chosen!'); return false; }
+        if (picked.includes(m)) { yield* ps.say(G.T('{0} is already chosen!', m.name)); return false; }
         return true;
       } });
       if (i < 0) { if (!picked.length) return null; picked.pop(); continue; }
@@ -341,41 +341,41 @@
 
   function* towerDesk() {
     const s = S();
-    yield* say('Welcome to the BATTLE TOWER!\fTrainers from all over wait upstairs. All POKéMON battle at LEVEL 50 - no items, no EXP.\fWin streak: ' + s.streak + '   Best: ' + s.best + '   BP: ' + s.bp);
+    yield* say(G.T('Welcome to the BATTLE TOWER!\fTrainers from all over wait upstairs. All POKéMON battle at LEVEL 50 - no items, no EXP.\fWin streak: {0}   Best: {1}   BP: {2}', s.streak, s.best, s.bp));
     for (;;) {
       const r = yield* choose([s.streak ? 'CONTINUE' : 'CHALLENGE', 'RULES', 'CANCEL']);
-      if (r === 1) { yield* say('Choose 3 POKéMON. They are healed and set to LEVEL 50 for every battle.\fEach win earns 1 BP, and every 7th win in a row earns 3 more.\fLose once and the streak starts over. Trade BP for prizes at the counter next door!'); continue; }
-      if (r !== 0) { yield* say('We hope to see you again!'); return; }
+      if (r === 1) { yield* say(G.T('Choose 3 POKéMON. They are healed and set to LEVEL 50 for every battle.\fEach win earns 1 BP, and every 7th win in a row earns 3 more.\fLose once and the streak starts over. Trade BP for prizes at the counter next door!')); continue; }
+      if (r !== 0) { yield* say(G.T('We hope to see you again!')); return; }
       const team = yield* pickTeam(3, 'Choose for the BATTLE TOWER');
       if (!team) return;
       for (;;) {
         const n = s.streak + 1, foe = towerTrainer(n), boss = n % 7 === 0;
-        yield* say('Battle No.' + n + (boss ? ' - a TOWER TYCOON challenge!' : '!') + '\f' + foe.title + ' wants to battle!');
+        yield* say(G.T('Battle No.{0}{1}\f{2} wants to battle!', n, boss ? G.T(' - a TOWER TYCOON challenge!') : '!', foe.title));
         const res = yield* linkBattle(team, foe.party, { cls: foe.cls, displayName: foe.title, winText: foe.title + ': You earned that win!', loseText: foe.title + ': The TOWER is tougher than it looks!', music: boss ? 'gym_leader' : 'trainer', boss });
-        if (res !== 'win') { G.track && G.track('tower', { streak: s.streak, best: s.best, team: team.map(m => m.species) }); yield* say('Your streak ended at ' + s.streak + '.\fBest streak: ' + s.best + '. Train up and come back!'); s.streak = 0; return; }
+        if (res !== 'win') { G.track && G.track('tower', { streak: s.streak, best: s.best, team: team.map(m => m.species) }); yield* say(G.T('Your streak ended at {0}.\fBest streak: {1}. Train up and come back!', s.streak, s.best)); s.streak = 0; return; }
         s.streak++; s.towerWins++; s.best = Math.max(s.best, s.streak);
         const bp = 1 + (s.streak % 7 === 0 ? 3 : 0); s.bp += bp;
         G.sfx && G.sfx('get_item');
-        yield* say('Congratulations! You won ' + bp + ' BP! (' + s.bp + ' BP)\fWin streak: ' + s.streak + '!');
+        yield* say(G.T('Congratulations! You won {0} BP! ({1} BP)\fWin streak: {2}!', bp, s.bp, s.streak));
         if ([7, 21, 49, 100].includes(s.streak)) G.achieve('tower_' + s.streak, 'tower', { n: s.streak, team: team.map(m => m.species) });
-        if (!(yield* ask('Continue to battle No.' + (s.streak + 1) + '?'))) { yield* say('Your streak is saved. Come back any time!'); return; }
+        if (!(yield* ask(G.T('Continue to battle No.{0}?', s.streak + 1)))) { yield* say(G.T('Your streak is saved. Come back any time!')); return; }
       }
     }
   }
   const PRIZES = [['RARE_CANDY', 5], ['PP_UP', 8], ['HP_UP', 4], ['PROTEIN', 4], ['IRON', 4], ['CARBOS', 4], ['CALCIUM', 4], ['MAX_ELIXER', 5], ['FULL_RESTORE', 3], ['MAX_REVIVE', 3], ['NUGGET', 6], ['MASTER_BALL', 60]];
   function* bpDesk() {
     const s = S();
-    yield* say('BP EXCHANGE! Trade the BATTLE POINTS you win upstairs for prizes. You have ' + s.bp + ' BP.');
+    yield* say(G.T('BP EXCHANGE! Trade the BATTLE POINTS you win upstairs for prizes. You have {0} BP.', s.bp));
     for (;;) {
       const items = PRIZES.map(([id, c]) => G.itemName(id) + ' ' + c + 'BP').concat(['CANCEL']);
       const r = yield* G.choose(items, { x: 150, y: 4, w: 164 });
-      if (r < 0 || r >= PRIZES.length) { yield* say('Come back soon!'); return; }
+      if (r < 0 || r >= PRIZES.length) { yield* say(G.T('Come back soon!')); return; }
       const [id, cost] = PRIZES[r];
-      if (s.bp < cost) { yield* say('You need ' + cost + ' BP for that. You have ' + s.bp + ' BP.'); continue; }
-      if (!(yield* ask(G.itemName(id) + ' for ' + cost + ' BP?'))) continue;
-      if (!G.bag.add(id, 1)) { yield* say('Your bag is full!'); continue; }
+      if (s.bp < cost) { yield* say(G.T('You need {0} BP for that. You have {1} BP.', cost, s.bp)); continue; }
+      if (!(yield* ask(G.T('{0} for {1} BP?', G.itemName(id), cost)))) continue;
+      if (!G.bag.add(id, 1)) { yield* say(G.T('Your bag is full!')); continue; }
       s.bp -= cost; G.sfx && G.sfx('get_item');
-      yield* say('Here you go! ' + G.itemName(id) + '! (' + s.bp + ' BP left)');
+      yield* say(G.T('Here you go! {0}! ({1} BP left)', G.itemName(id), s.bp));
     }
   }
 
@@ -406,7 +406,7 @@
       }
       const m = this.b.mon(this.b.e);
       G.ui.frame(s, 3, 118, 314, 60, 'gray');
-      F.draw(s, 'PLAYER 2 - ' + m.name + ':', 12, 124, hex('#3a68d8'));
+      F.draw(s, G.T('PLAYER 2 - {0}:', m.name), 12, 124, hex('#3a68d8'));
       this.moves.forEach((mv, i) => {
         const cx = 20 + (i % 2) * 100, cy = 144 + Math.floor(i / 2) * 15;
         G.ui.text(s, G.moveName(mv.id), cx, cy, this.ok(mv) ? undefined : hex('#a8a8b0'));
@@ -432,12 +432,12 @@
     const s = S();
     const team = yield* pickTeam(3, versus ? 'PLAYER 1, choose' : 'Choose to battle ' + f.name);
     if (!team) return;
-    if (versus) yield* say('PLAYER 1 controls ' + playerName() + "'s team. PLAYER 2 controls " + f.name + "'s team.\fPLAYER 2 picks a move whenever PLAYER 2'S TURN appears!");
+    if (versus) yield* say(G.T("PLAYER 1 controls {0}'s team. PLAYER 2 controls {1}'s team.\fPLAYER 2 picks a move whenever PLAYER 2'S TURN appears!", playerName(), f.name));
     const res = yield* linkBattle(team, friendMons(f), { cls: 'COOLTRAINER_M', displayName: versus ? 'PLAYER 2' : f.name, pic: friendPic(f), boss: true,
       winText: (versus ? 'PLAYER 2' : f.name) + ': Great battle!', loseText: (versus ? 'PLAYER 2' : f.name) + ': Ha! Better luck next time!', p2Action: versus ? p2Action : null });
-    if (versus) { s.versus++; yield* say(res === 'win' ? 'PLAYER 1 wins the VERSUS battle!' : 'PLAYER 2 wins the VERSUS battle!'); return; }
-    if (res === 'win') { s.pvpWins++; G.achieve('pvp_' + f.id, 'pvp', { name: f.name, team: f.team.map(m => m.species) }); yield* say('You beat ' + f.name + "'s team! Link battle wins: " + s.pvpWins); }
-    else { s.pvpLosses++; yield* say(f.name + "'s team won this time. Rematch any time!"); }
+    if (versus) { s.versus++; yield* say(res === 'win' ? G.T('PLAYER 1 wins the VERSUS battle!') : G.T('PLAYER 2 wins the VERSUS battle!')); return; }
+    if (res === 'win') { s.pvpWins++; G.achieve('pvp_' + f.id, 'pvp', { name: f.name, team: f.team.map(m => m.species) }); yield* say(G.T("You beat {0}'s team! Link battle wins: {1}", f.name, s.pvpWins)); }
+    else { s.pvpLosses++; yield* say(G.T("{0}'s team won this time. Rematch any time!", f.name)); }
   }
   function* chooseFriend(extra) {
     const s = S(), list = s.friends.slice().reverse();
@@ -447,23 +447,23 @@
     return r < list.length ? list[r] : items[r];
   }
   function* linkDesk() {
-    yield* say("LINK BATTLES! Share your team as a link, and battle friends' teams at LEVEL 50.");
+    yield* say(G.T("LINK BATTLES! Share your team as a link, and battle friends' teams at LEVEL 50."));
     for (;;) {
       const r = yield* choose(['BATTLE A FRIEND', 'SHARE MY TEAM', 'ADD FROM LINK', 'CANCEL']);
       if (r === 0) {
-        if (!S().friends.length) { yield* say("No friends' teams yet!\fAsk a friend for their team link, then choose ADD FROM LINK - or just open their link."); continue; }
+        if (!S().friends.length) { yield* say(G.T("No friends' teams yet!\fAsk a friend for their team link, then choose ADD FROM LINK - or just open their link.")); continue; }
         const f = yield* chooseFriend(); if (f) yield* battleFriend(f, false);
       } else if (r === 1) {
         const team = yield* pickTeam(Math.min(3, G.state.party.length), 'Share which POKéMON?');
         if (team) yield* copyLink(G.teamLink(team), 'team');
       } else if (r === 2) {
         const got = yield* pasteLink();
-        if (got) { const n = absorb(got); yield* say(n || 'Added!'); refreshLounge(); }
-      } else { yield* say('Good luck out there!'); return; }
+        if (got) { const n = absorb(got); yield* say(n || G.T('Added!')); refreshLounge(); }
+      } else { yield* say(G.T('Good luck out there!')); return; }
     }
   }
   function* versusDesk() {
-    yield* say("VERSUS - two players, one screen!\fPLAYER 1 battles with your team. PLAYER 2 picks the moves for a friend's team or a rental team.");
+    yield* say(G.T("VERSUS - two players, one screen!\fPLAYER 1 battles with your team. PLAYER 2 picks the moves for a friend's team or a rental team."));
     const f = yield* chooseFriend(['RENTAL TEAM']);
     if (!f) return;
     const foe = f === 'RENTAL TEAM' ? { id: 'rental', name: 'RENTAL', look: {}, team: towerTrainer(14).party.map(m => m.toJSON()) } : f;
@@ -474,7 +474,7 @@
   function* receive(m) {
     G.dexOwn(m);
     if (G.state.party.length < 6) G.state.party.push(m);
-    else { const box = G.currentBox(); box.push(m); yield* say(m.name + ' was sent to the PC!'); }
+    else { const box = G.currentBox(); box.push(m); yield* say(G.T('{0} was sent to the PC!', m.name)); }
     const to = m.evoByTrade && m.evoByTrade();
     if (to) yield* G.evolve(m, to);
   }
@@ -485,15 +485,15 @@
   function* tradeDesk() {
     const s = S();
     s.replies = s.replies || [];
-    yield* say('TRADE CORNER! Trade POKéMON with friends by link.\fOFFER a POKéMON and send the link. Your friend ACCEPTS it and sends a reply link back to COMPLETE the trade.');
+    yield* say(G.T('TRADE CORNER! Trade POKéMON with friends by link.\fOFFER a POKéMON and send the link. Your friend ACCEPTS it and sends a reply link back to COMPLETE the trade.'));
     for (;;) {
       const opts = ['OFFER A TRADE', 'ACCEPT AN OFFER' + (s.offers.length ? ' (' + s.offers.length + ')' : ''), 'COMPLETE A TRADE' + (s.replies.length ? ' (' + s.replies.length + ')' : ''), 'MY OFFERS (' + s.outgoing.length + ')', 'CANCEL'];
       const r = yield* G.choose(opts, { x: 150, y: 4, w: 164 });
       if (r === 0) {
-        if (G.state.party.length < 2) { yield* say("You can't trade away your only POKéMON!"); continue; }
+        if (G.state.party.length < 2) { yield* say(G.T("You can't trade away your only POKéMON!")); continue; }
         const pick = yield* pickTeam(1, 'Offer which POKéMON?'); if (!pick) continue;
         const m = pick[0];
-        if (!(yield* ask('Offer ' + m.name + '? It waits here safely until the trade is completed or cancelled.'))) continue;
+        if (!(yield* ask(G.T('Offer {0}? It waits here safely until the trade is completed or cancelled.', m.name)))) continue;
         const id = (Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36)).slice(-12);
         G.state.party.splice(G.state.party.indexOf(m), 1);
         s.outgoing.push({ id, mon: m.toJSON(), at: Date.now() });
@@ -503,50 +503,50 @@
         const k = yield* G.choose(items, { x: 60, y: 4, w: 254 });
         let offer = null;
         if (k >= 0 && k < s.offers.length) offer = s.offers[k];
-        else if (items[k] === 'PASTE A LINK') { const got = yield* pasteLink(); if (got && got.type === 'offer') offer = got.offer; else if (got) { yield* say(absorb(got) || 'Saved.'); continue; } }
+        else if (items[k] === 'PASTE A LINK') { const got = yield* pasteLink(); if (got && got.type === 'offer') offer = got.offer; else if (got) { yield* say(absorb(got) || G.T('Saved.')); continue; } }
         if (!offer) continue;
         const theirs = G.Mon.from(offer.mon);
-        yield* say(offer.from + ' offers ' + theirs.name + ' (' + G.speciesName(theirs.species) + ', Lv' + theirs.level + ', OT ' + theirs.ot + ').');
-        if (!(yield* ask('Trade one of your POKéMON for ' + theirs.name + '?'))) continue;
+        yield* say(G.T('{0} offers {1} ({2}, Lv{3}, OT {4}).', offer.from, theirs.name, G.speciesName(theirs.species), theirs.level, theirs.ot));
+        if (!(yield* ask(G.T('Trade one of your POKéMON for {0}?', theirs.name)))) continue;
         if (G.state.party.length < 2 && G.state.party.length) { /* trading your last one is fine: you receive one back */ }
         const mine = yield* pickTeam(1, 'Trade which POKéMON?'); if (!mine) continue;
         const m = mine[0];
         G.state.party.splice(G.state.party.indexOf(m), 1);
-        yield* say(playerName() + ' sent ' + m.name + ' to ' + offer.from + '!');
+        yield* say(G.T('{0} sent {1} to {2}!', playerName(), m.name, offer.from));
         yield* G.tradeAnimation(m, theirs);
         s.offers = s.offers.filter(o => o !== offer && o.id !== offer.id);
         s.trades++;
         G.achieve('trade_' + offer.id, 'trade', { sp: theirs.species, from: m.species, name: offer.from });
         yield* receive(theirs);
-        yield* say('Now send ' + offer.from + ' the reply link so they receive ' + m.name + '!');
+        yield* say(G.T('Now send {0} the reply link so they receive {1}!', offer.from, m.name));
         yield* copyLink(tradeLink('tradeback', offer.id, m), 'trade reply');
       } else if (r === 2) {
         const items = s.replies.map(o => o.from + ': ' + G.speciesName(o.mon.species)).concat(['PASTE A LINK', 'CANCEL']);
         const k = yield* G.choose(items, { x: 60, y: 4, w: 254 });
         let reply = null;
         if (k >= 0 && k < s.replies.length) reply = s.replies[k];
-        else if (items[k] === 'PASTE A LINK') { const got = yield* pasteLink(); if (got && got.type === 'reply') reply = got.reply; else if (got) { yield* say(absorb(got) || 'Saved.'); continue; } }
+        else if (items[k] === 'PASTE A LINK') { const got = yield* pasteLink(); if (got && got.type === 'reply') reply = got.reply; else if (got) { yield* say(absorb(got) || G.T('Saved.')); continue; } }
         if (!reply) continue;
         const out = s.outgoing.find(o => o.id === reply.id);
         s.replies = s.replies.filter(o => o.id !== reply.id);
-        if (!out) { yield* say("That reply doesn't match any of your open offers. (Was it already completed?)"); continue; }
+        if (!out) { yield* say(G.T("That reply doesn't match any of your open offers. (Was it already completed?)")); continue; }
         const mine = G.Mon.from(out.mon), theirs = G.Mon.from(reply.mon);
         yield* G.tradeAnimation(mine, theirs);
         s.outgoing = s.outgoing.filter(o => o !== out);
         s.trades++;
         G.achieve('trade_' + reply.id, 'trade', { sp: theirs.species, from: mine.species, name: reply.from });
         yield* receive(theirs);
-        yield* say('Trade complete! ' + reply.from + "'s " + theirs.name + ' is now yours.');
+        yield* say(G.T("Trade complete! {0}'s {1} is now yours.", reply.from, theirs.name));
       } else if (r === 3) {
-        if (!s.outgoing.length) { yield* say('You have no open offers.'); continue; }
+        if (!s.outgoing.length) { yield* say(G.T('You have no open offers.')); continue; }
         const items = s.outgoing.map(o => G.speciesName(o.mon.species) + ' Lv' + o.mon.level).concat(['CANCEL']);
         const k = yield* G.choose(items, { x: 150, y: 4, w: 164 });
         if (k < 0 || k >= s.outgoing.length) continue;
         const out = s.outgoing[k], m = G.Mon.from(out.mon);
         const a = yield* G.choose(['COPY LINK AGAIN', 'TAKE BACK', 'CANCEL'], { x: 170, y: 60, w: 144 });
         if (a === 0) yield* copyLink(tradeLink('trade', out.id, m), 'trade offer');
-        else if (a === 1) { s.outgoing.splice(k, 1); if (G.state.party.length < 6) G.state.party.push(m); else G.currentBox().push(m); yield* say(m.name + ' came back to you!'); }
-      } else { yield* say('Happy trading!'); return; }
+        else if (a === 1) { s.outgoing.splice(k, 1); if (G.state.party.length < 6) G.state.party.push(m); else G.currentBox().push(m); yield* say(G.T('{0} came back to you!', m.name)); }
+      } else { yield* say(G.T('Happy trading!')); return; }
     }
   }
 
@@ -563,8 +563,8 @@
     yield* G.engine.run(sc);
   }
   function* photographer() {
-    yield* say("Welcome to the PHOTO SPOT! I'll snap your TRAINER CARD so you can share it.");
-    if (!(yield* ask('Say cheese?'))) { yield* say('Any time!'); return; }
+    yield* say(G.T("Welcome to the PHOTO SPOT! I'll snap your TRAINER CARD so you can share it."));
+    if (!(yield* ask(G.T('Say cheese?')))) { yield* say(G.T('Any time!')); return; }
     G.sfx && G.sfx('select');
     for (let i = 0; i < 6; i++) { G.fadeColor = G.PAL.white; G.fadeLevel = i % 2 ? 0 : 0.8; yield; }
     G.fadeLevel = 0;
@@ -578,19 +578,19 @@
   function* friendTalk(a) {
     const s = S(), f = s.friends.find(x => x.id === a.obj.friend);
     if (!f) return;
-    yield* say(f.name + ': Hey ' + playerName() + '! My team: ' + f.team.map(m => G.speciesName(m.species)).join(', ') + '.');
+    yield* say(G.T('{0}: Hey {1}! My team: {2}.', f.name, playerName(), f.team.map(m => G.speciesName(m.species)).join(', ')));
     const r = yield* choose(['BATTLE', 'VERSUS', 'SAY BYE', 'CANCEL']);
     if (r === 0) yield* battleFriend(f, false);
     else if (r === 1) yield* battleFriend(f, true);
-    else if (r === 2 && (yield* ask('Remove ' + f.name + ' from the lounge?'))) { s.friends = s.friends.filter(x => x !== f); refreshLounge(); yield* say(f.name + ' waved goodbye.'); }
+    else if (r === 2 && (yield* ask(G.T('Remove {0} from the lounge?', f.name)))) { s.friends = s.friends.filter(x => x !== f); refreshLounge(); yield* say(G.T('{0} waved goodbye.', f.name)); }
   }
 
   const talk = {
     SOCIAL_TOWER_CLERK: towerDesk, SOCIAL_BP_CLERK: bpDesk, SOCIAL_LINK_CLERK: linkDesk, SOCIAL_VERSUS_HOST: versusDesk,
-    SOCIAL_TRADE_CLERK: tradeDesk, SOCIAL_TRADE_HELPER: function* () { yield* say('Received a trade link? Just open it - or choose ACCEPT AN OFFER and PASTE A LINK.\fTraded POKéMON gain boosted EXP. Some even evolve when traded!'); },
+    SOCIAL_TRADE_CLERK: tradeDesk, SOCIAL_TRADE_HELPER: function* () { yield* say(G.T('Received a trade link? Just open it - or choose ACCEPT AN OFFER and PASTE A LINK.\fTraded POKéMON gain boosted EXP. Some even evolve when traded!')); },
     SOCIAL_PHOTOGRAPHER: photographer,
     SOCIAL_QUIZ_HOST: function* () {
-      yield* say("It's time for... WHO'S THAT POKéMON?!\fName the silhouette before time runs out. Everyone gets the same DAILY 10!");
+      yield* say(G.T("It's time for... WHO'S THAT POKéMON?!\fName the silhouette before time runs out. Everyone gets the same DAILY 10!"));
       yield* G.whosThatPokemon();
       G.music && G.music(G.mapMusic(G.ow.map));
     },
@@ -601,8 +601,8 @@
     talk,
     sign: {
       SOCIAL_RECORDS: records,
-      SOCIAL_WELCOME: function* () { yield* say("SOCIAL ZONE\fBATTLE TOWER - LINK BATTLES - TRADE CORNER\fEveryone here is a real trainer: talk to anyone to battle or trade, or press SELECT for the list!"); },
-      SOCIAL_PHOTO: function* () { yield* say('PHOTO SPOT: talk to the photographer to snap and share your TRAINER CARD.'); },
+      SOCIAL_WELCOME: function* () { yield* say(G.T("SOCIAL ZONE\fBATTLE TOWER - LINK BATTLES - TRADE CORNER\fEveryone here is a real trainer: talk to anyone to battle or trade, or press SELECT for the list!")); },
+      SOCIAL_PHOTO: function* () { yield* say(G.T('PHOTO SPOT: talk to the photographer to snap and share your TRAINER CARD.')); },
     },
   });
   // opening a team / trade link: save it to the inbox, show who sent what, then carry on to the title screen
@@ -630,7 +630,7 @@
       lines.forEach((l, i) => F.drawOutlined(s, l, pic ? 140 : 160 - F.measure(l) / 2, 60 + i * 16, hex(i ? '#ffe070' : '#ffffff'), hex('#0a0814')));
       const hint = ["Enter the SOCIAL ZONE from any", "POKéMON CENTER's CABLE CLUB!"];
       hint.forEach((l, i) => F.draw(s, l, pic ? 140 : 160 - F.measure(l) / 2, 104 + i * 13, hex('#d8d0f0')));
-      if ((this.t >> 4) % 2) F.draw(s, 'CONTINUE ▶', 316 - F.measure('CONTINUE ▶'), 164, hex('#ffffff'));
+      if ((this.t >> 4) % 2) F.draw(s, G.T('CONTINUE ▶'), 316 - F.measure(G.T('CONTINUE ▶')), 164, hex('#ffffff'));
     } };
     G.engine.push(sc);
     return true;

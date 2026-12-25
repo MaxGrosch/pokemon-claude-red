@@ -11,7 +11,7 @@
   const HIGH_CRIT = new Set(['KARATE_CHOP', 'RAZOR_LEAF', 'CRABHAMMER', 'SLASH']);
   const NO_HINT = new Set(['SPECIAL_DAMAGE', 'SUPER_FANG', 'BIDE']);
   const STAT_NAME = { atk: 'ATTACK', def: 'DEFENSE', spd: 'SPEED', spc: 'SPECIAL', acc: 'accuracy', eva: 'evade' };
-  const TYPE_NAME = t => t === 'PSYCHIC_TYPE' ? 'PSYCHIC' : t;
+  const TYPE_NAME = t => G.typeName(t);
 
   function newVol() {
     return { st: { atk: 0, def: 0, spd: 0, spc: 0, acc: 0, eva: 0 }, confused: 0, flinch: false, recharge: false, charging: null, invuln: false,
@@ -38,7 +38,7 @@
     label(side) {
       const m = this.mon(side);
       if (side.isPlayer) return m.name;
-      return (this.wild ? 'Wild ' : 'Enemy ') + m.name;
+      return G.T(this.wild ? 'Wild {0}' : 'Enemy {0}', m.name);
     }
     // effective stat including stage and status penalties
     stat(side, k) {
@@ -72,7 +72,7 @@
         this.turn++;
         const pAct = yield* this.playerAction();
         if (pAct.type === 'run' && this.o.pvp) { // a link battle: RUN is giving up
-          if (yield* ui.askYesNo('Forfeit this battle?')) { this.o.pvp.forfeit(this); yield* ui.msg(G.state.name + ' forfeited the battle!'); return this.finish('lose'); }
+          if (yield* ui.askYesNo(G.T('Forfeit this battle?'))) { this.o.pvp.forfeit(this); yield* ui.msg(G.T('{0} forfeited the battle!', G.state.name)); return this.finish('lose'); }
           this.turn--; continue;
         }
         if (pAct.type === 'run') {
@@ -90,7 +90,7 @@
         if (eAct.type === 'end') return yield* this.linkEnd(eAct); // the other player forfeited or the link dropped
         // switches & items first
         if (pAct.type === 'switch') yield* this.switchIn(this.p, pAct.index, true);
-        if (eAct.type === 'switch') { yield* ui.msg(this.trainer.displayName + ' sent out ' + this.e.party[eAct.index].name + '!', { auto: 16 }); yield* this.switchIn(this.e, eAct.index, true); }
+        if (eAct.type === 'switch') { yield* ui.msg(G.T('{0} sent out {1}!', this.trainer.displayName, this.e.party[eAct.index].name), { auto: 16 }); yield* this.switchIn(this.e, eAct.index, true); }
         if (pAct.type === 'item' || pAct.type === 'safari') { /* already resolved */ }
         if (eAct.type === 'item') yield* this.enemyUseItem(eAct.item);
         let order;
@@ -136,12 +136,12 @@
           const moves = this.moveList(this.p);
           if (moves.every(x => x.pp <= 0 || (v.disabled && v.disabled.move === x.id))) return { type: 'fight', move: 'STRUGGLE' };
           const mv = moves[act.slot];
-          if (mv.pp <= 0) { yield* this.ui.msg('No PP left for this move!'); continue; }
-          if (v.disabled && v.disabled.move === mv.id) { yield* this.ui.msg(mv.id === 'x' ? '' : G.moveName(mv.id) + ' is disabled!'); continue; }
+          if (mv.pp <= 0) { yield* this.ui.msg(G.T('No PP left for this move!')); continue; }
+          if (v.disabled && v.disabled.move === mv.id) { yield* this.ui.msg(mv.id === 'x' ? '' : G.T('{0} is disabled!', G.moveName(mv.id))); continue; }
           return { type: 'fight', move: mv.id, slot: act.slot };
         }
         if (act.type === 'switch') {
-          if (act.index === this.p.idx) { yield* this.ui.msg(m.name + ' is already out!'); continue; }
+          if (act.index === this.p.idx) { yield* this.ui.msg(G.T('{0} is already out!', m.name)); continue; }
           return act;
         }
         if (act.type === 'item') {
@@ -208,30 +208,30 @@
       const ui = this.ui, A = this.mon(side), v = side.v, foe = side.foe;
       const name = this.label(side);
       v.moved = true;
-      if (moveId === '_RECHARGE') { v.recharge = false; yield* ui.msg(name + ' must recharge!'); return; }
+      if (moveId === '_RECHARGE') { v.recharge = false; yield* ui.msg(G.T('{0} must recharge!', name)); return; }
       if (A.status === 'SLP') {
         A.sleep--;
-        if (A.sleep > 0) { yield* ui.statusAnim(side, 'SLP'); yield* ui.msg(name + ' is fast asleep!'); return; }
-        A.status = null; yield* ui.refresh(); yield* ui.msg(name + ' woke up!'); return;
+        if (A.sleep > 0) { yield* ui.statusAnim(side, 'SLP'); yield* ui.msg(G.T('{0} is fast asleep!', name)); return; }
+        A.status = null; yield* ui.refresh(); yield* ui.msg(G.T('{0} woke up!', name)); return;
       }
-      if (A.status === 'FRZ') { yield* ui.statusAnim(side, 'FRZ'); yield* ui.msg(name + ' is frozen solid!'); return; }
+      if (A.status === 'FRZ') { yield* ui.statusAnim(side, 'FRZ'); yield* ui.msg(G.T('{0} is frozen solid!', name)); return; }
       if (moveId === '_TRAPPED' || v.trapped > 0) {
-        if (foe.v.trapping && foe.v.trapping.turns > 0 && this.mon(foe).hp > 0) { v.trapped = 0; yield* ui.msg(name + " can't move!"); return; }
+        if (foe.v.trapping && foe.v.trapping.turns > 0 && this.mon(foe).hp > 0) { v.trapped = 0; yield* ui.msg(G.T("{0} can't move!", name)); return; }
         v.trapped = 0;
         if (moveId === '_TRAPPED') { return; }
       }
-      if (v.flinch) { v.flinch = false; yield* ui.msg(name + ' flinched!'); return; }
-      if (v.disabled) { if (--v.disabled.turns <= 0) { v.disabled = null; yield* ui.msg(name + "'s disabled no more!"); } }
+      if (v.flinch) { v.flinch = false; yield* ui.msg(G.T('{0} flinched!', name)); return; }
+      if (v.disabled) { if (--v.disabled.turns <= 0) { v.disabled = null; yield* ui.msg(G.T("{0}'s disabled no more!", name)); } }
       if (v.confused) {
         v.confused--;
-        if (v.confused <= 0) { yield* ui.msg(name + "'s confused no more!"); }
+        if (v.confused <= 0) { yield* ui.msg(G.T("{0}'s confused no more!", name)); }
         else {
           yield* ui.statusAnim(side, 'CONF');
-          yield* ui.msg(name + ' is confused!');
+          yield* ui.msg(G.T('{0} is confused!', name));
           if (chance(0.5)) {
             const dmg = this.calcDamage(side, side, { power: 40, type: 'NORMAL_CONF' }, false).dmg;
             v.charging = null; v.invuln = false; v.thrash = null; v.bide = null;
-            yield* ui.msg("It hurt itself in its confusion!");
+            yield* ui.msg(G.T("It hurt itself in its confusion!"));
             yield* this.applyDamage(side, dmg, true);
             return;
           }
@@ -240,7 +240,7 @@
       if (A.status === 'PAR' && chance(0.25)) {
         v.charging = null; v.invuln = false; v.thrash = null; v.bide = null;
         yield* ui.statusAnim(side, 'PAR');
-        yield* ui.msg(name + "'s fully paralyzed!"); return;
+        yield* ui.msg(G.T("{0}'s fully paralyzed!", name)); return;
       }
       let md = D().moves[moveId] || D().moves.STRUGGLE;
       // PP use (not for continuing multi-turn moves)
@@ -253,15 +253,15 @@
       v.lastMove = moveId;
       // Metronome / Mirror Move
       if (md.effect === 'METRONOME') {
-        yield* ui.msg(name + ' used METRONOME!', { auto: 18 });
+        yield* ui.msg(G.T('{0} used METRONOME!', name), { auto: 18 });
         yield* ui.anim('METRONOME', side);
         const pool = D().moveList.filter(x => x !== 'METRONOME' && x !== 'STRUGGLE');
         md = D().moves[pool[rnd(pool.length)]];
         moveId = md.id;
       } else if (md.effect === 'MIRROR_MOVE') {
-        yield* ui.msg(name + ' used MIRROR MOVE!', { auto: 18 });
+        yield* ui.msg(G.T('{0} used MIRROR MOVE!', name), { auto: 18 });
         const last = foe.v.lastUsed;
-        if (!last || last === 'MIRROR_MOVE') { yield* ui.msg('But, it failed!'); return; }
+        if (!last || last === 'MIRROR_MOVE') { yield* ui.msg(G.T('But, it failed!')); return; }
         md = D().moves[last]; moveId = md.id;
       }
       side.v.lastUsed = moveId;
@@ -275,23 +275,23 @@
       // two-turn moves: first turn charges
       if ((eff === 'CHARGE' || eff === 'FLY') && v.charging !== md.id) {
         v.charging = md.id;
-        yield* ui.msg(name + ' used ' + md.name + '!', { auto: 18 });
-        const chargeMsg = { RAZOR_WIND: ' made a whirlwind!', SOLARBEAM: ' took in sunlight!', SKULL_BASH: ' lowered its head!', SKY_ATTACK: ' is glowing!', FLY: ' flew up high!', DIG: ' dug a hole!' }[md.id] || ' is charging!';
+        yield* ui.msg(G.T('{0} used {1}!', name, md.name), { auto: 18 });
+        const chargeMsg = { RAZOR_WIND: '{0} made a whirlwind!', SOLARBEAM: '{0} took in sunlight!', SKULL_BASH: '{0} lowered its head!', SKY_ATTACK: '{0} is glowing!', FLY: '{0} flew up high!', DIG: '{0} dug a hole!' }[md.id] || '{0} is charging!';
         if (md.id === 'FLY' || md.id === 'DIG') { v.invuln = true; yield* ui.anim(md.id + '_CHARGE', side); yield* ui.hide(side, true); }
         else yield* ui.anim('CHARGE', side);
-        yield* ui.msg(name + chargeMsg);
+        yield* ui.msg(G.T(chargeMsg, name));
         return;
       }
       if (v.charging === md.id) { v.charging = null; if (v.invuln) { v.invuln = false; yield* ui.hide(side, false); } }
-      if (!(v.thrash && v.thrash.started) && !(v.bide && v.bide.started)) yield* ui.msg(name + ' used ' + md.name + '!', { auto: 18 }); // no A press: straight into the animation
+      if (!(v.thrash && v.thrash.started) && !(v.bide && v.bide.started)) yield* ui.msg(G.T('{0} used {1}!', name, md.name), { auto: 18 }); // no A press: straight into the animation
       // BIDE
       if (eff === 'BIDE') {
         if (!v.bide) { v.bide = { turns: 2 + rnd(2), dmg: 0, started: true }; yield* ui.anim('BIDE', side); return; }
         v.bide.turns--;
-        if (v.bide.turns > 0) { yield* ui.msg(name + ' is storing energy!'); return; }
+        if (v.bide.turns > 0) { yield* ui.msg(G.T('{0} is storing energy!', name)); return; }
         const dmg = v.bide.dmg * 2; v.bide = null;
-        yield* ui.msg(name + ' unleashed energy!');
-        if (dmg === 0 || T.hp <= 0) { yield* ui.msg(name + "'s attack missed!"); return; }
+        yield* ui.msg(G.T('{0} unleashed energy!', name));
+        if (dmg === 0 || T.hp <= 0) { yield* ui.msg(G.T("{0}'s attack missed!", name)); return; }
         yield* ui.anim('BIDE_HIT', side);
         yield* this.dealDamage(side, foe, dmg, md);
         return;
@@ -303,8 +303,8 @@
       }
       // accuracy
       if (!(yield* this.accuracyCheck(side, md))) {
-        yield* ui.msg(name + "'s attack missed!");
-        if (eff === 'JUMP_KICK') { yield* ui.msg(name + ' kept going and crashed!'); yield* this.applyDamage(side, 1, true); }
+        yield* ui.msg(G.T("{0}'s attack missed!", name));
+        if (eff === 'JUMP_KICK') { yield* ui.msg(G.T('{0} kept going and crashed!', name)); yield* this.applyDamage(side, 1, true); }
         if (eff === 'EXPLODE') { A.hp = 0; yield* ui.refresh(); }
         if (v.thrash) v.thrash = null;
         return;
@@ -312,21 +312,21 @@
       // counter
       if (md.id === 'COUNTER') {
         const last = D().moves[tv.lastUsed || 'SPLASH'];
-        if (!tv.lastDmgDealt || !last || !['NORMAL', 'FIGHTING'].includes(last.type) || last.power === 0) { yield* ui.msg('But, it failed!'); return; }
+        if (!tv.lastDmgDealt || !last || !['NORMAL', 'FIGHTING'].includes(last.type) || last.power === 0) { yield* ui.msg(G.T('But, it failed!')); return; }
         yield* ui.anim('COUNTER', side);
         yield* this.dealDamage(side, foe, tv.lastDmgDealt * 2, md);
         return;
       }
       const tm = G.typeMult(md.type, this.types(foe));
       if (tm === 0 && eff !== 'SPECIAL_DAMAGE' && eff !== 'SUPER_FANG') {
-        yield* ui.msg("It doesn't affect " + tname + '!'); v.thrash = null; return;
+        yield* ui.msg(G.T("It doesn't affect {0}!", tname)); v.thrash = null; return;
       }
-      if (eff === 'DREAM_EATER' && T.status !== 'SLP') { yield* ui.msg("It didn't affect " + tname + '!'); return; }
+      if (eff === 'DREAM_EATER' && T.status !== 'SLP') { yield* ui.msg(G.T("It didn't affect {0}!", tname)); return; }
       if (eff === 'OHKO') {
-        if (this.stat(side, 'spd') < this.stat(foe, 'spd')) { yield* ui.msg(name + "'s attack missed!"); return; }
+        if (this.stat(side, 'spd') < this.stat(foe, 'spd')) { yield* ui.msg(G.T("{0}'s attack missed!", name)); return; }
         yield* ui.anim(md.id, side);
         yield* this.dealDamage(side, foe, T.hp + (tv.sub ? 0 : 0), md, true);
-        yield* ui.msg("One-hit KO!");
+        yield* ui.msg(G.T("One-hit KO!"));
         return;
       }
       // fixed-damage moves
@@ -355,32 +355,32 @@
         n++;
         yield* this.dealDamage(side, foe, dmg, md);
         total += dmg;
-        if (crit) { yield* ui.msg('Critical hit!'); lastCrit = true; }
+        if (crit) { yield* ui.msg(G.T('Critical hit!')); lastCrit = true; }
         if (eff === 'TWINEEDLE' && T.hp > 0 && chance(0.2)) yield* this.inflict(foe, 'PSN', true);
       }
-      if (hits > 1) yield* ui.msg('Hit ' + n + ' times!');
-      if (fixed === null && tm !== 1 && total > 0) yield* ui.msg(tm > 1 ? "It's super effective!" : "It's not very effective...");
+      if (hits > 1) yield* ui.msg(G.T('Hit {0} times!', n));
+      if (fixed === null && tm !== 1 && total > 0) yield* ui.msg(tm > 1 ? G.T("It's super effective!") : G.T("It's not very effective..."));
       // after effects
       if (eff === 'TRAPPING' && T.hp > 0) tv.trapped = 1;
       if (eff === 'THRASH_PETAL_DANCE' && v.thrash) {
         v.thrash.turns--;
-        if (v.thrash.turns <= 0) { v.thrash = null; v.confused = 2 + rnd(4); yield* ui.msg(name + ' became confused!'); }
+        if (v.thrash.turns <= 0) { v.thrash = null; v.confused = 2 + rnd(4); yield* ui.msg(G.T('{0} became confused!', name)); }
       }
       if (eff === 'RECOIL' && total > 0) {
         const rec = Math.max(1, Math.floor(total / (md.id === 'STRUGGLE' ? 2 : 4)));
-        yield* ui.msg(name + "'s hit with recoil!");
+        yield* ui.msg(G.T("{0}'s hit with recoil!", name));
         yield* this.applyDamage(side, rec, true);
       }
       if (eff === 'DRAIN_HP' || eff === 'DREAM_EATER') {
         const heal = Math.max(1, Math.floor(total / 2));
-        if (A.hp > 0) { A.hp = Math.min(A.maxhp, A.hp + heal); yield* ui.anim('DRAIN', side); yield* ui.syncHp(side); yield* ui.msg('Sucked health from ' + tname + '!'); }
+        if (A.hp > 0) { A.hp = Math.min(A.maxhp, A.hp + heal); yield* ui.anim('DRAIN', side); yield* ui.syncHp(side); yield* ui.msg(G.T('Sucked health from {0}!', tname)); }
       }
       if (eff === 'EXPLODE') { A.hp = 0; yield* ui.syncHp(side); }
       if (eff === 'HYPER_BEAM' && T.hp > 0) v.recharge = true;
-      if (eff === 'PAY_DAY' && side.isPlayer) { this.payDay += 2 * A.level; yield* ui.msg('Coins scattered everywhere!'); }
+      if (eff === 'PAY_DAY' && side.isPlayer) { this.payDay += 2 * A.level; yield* ui.msg(G.T('Coins scattered everywhere!')); }
       if (eff === 'SWITCH_AND_TELEPORT') { /* handled as status */ }
       if (T.hp > 0 && total > 0) yield* this.sideEffect(side, foe, md);
-      if (tv.rage && T.hp > 0 && total > 0) { yield* this.statChange(foe, 'atk', 1, false, true); yield* ui.msg(this.label(foe) + "'s RAGE is building!"); }
+      if (tv.rage && T.hp > 0 && total > 0) { yield* this.statChange(foe, 'atk', 1, false, true); yield* ui.msg(G.T("{0}'s RAGE is building!", this.label(foe))); }
     }
 
     *accuracyCheck(side, md) {
@@ -439,8 +439,8 @@
       if (tv.sub > 0 && !ohko) {
         tv.sub -= dmg;
         yield* this.ui.hitFlash(foe);
-        if (tv.sub <= 0) { tv.sub = 0; yield* this.ui.substitute(foe, false); yield* this.ui.msg(this.label(foe) + "'s SUBSTITUTE broke!"); }
-        else yield* this.ui.msg('The SUBSTITUTE took damage for ' + this.label(foe) + '!');
+        if (tv.sub <= 0) { tv.sub = 0; yield* this.ui.substitute(foe, false); yield* this.ui.msg(G.T("{0}'s SUBSTITUTE broke!", this.label(foe))); }
+        else yield* this.ui.msg(G.T('The SUBSTITUTE took damage for {0}!', this.label(foe)));
         return;
       }
       dmg = Math.min(dmg, T.hp);
@@ -472,14 +472,14 @@
         case 'POISON_SIDE2': if (chance(0.4) && !tt.includes('POISON')) yield* this.inflict(foe, 'PSN', true); break;
         case 'FLINCH_SIDE1': if (chance(0.1)) foe.v.flinch = true; break;
         case 'FLINCH_SIDE2': if (chance(0.3)) foe.v.flinch = true; break;
-        case 'CONFUSION_SIDE': if (chance(0.1) && !foe.v.confused) { foe.v.confused = 2 + rnd(4); yield* ui.statusAnim(foe, 'CONF'); yield* ui.msg(this.label(foe) + ' became confused!'); } break;
+        case 'CONFUSION_SIDE': if (chance(0.1) && !foe.v.confused) { foe.v.confused = 2 + rnd(4); yield* ui.statusAnim(foe, 'CONF'); yield* ui.msg(G.T('{0} became confused!', this.label(foe))); } break;
         case 'SPEED_DOWN_SIDE': if (chance(0.33)) yield* this.statChange(foe, 'spd', -1, true); break;
         case 'ATTACK_DOWN_SIDE': if (chance(0.33)) yield* this.statChange(foe, 'atk', -1, true); break;
         case 'DEFENSE_DOWN_SIDE': if (chance(0.33)) yield* this.statChange(foe, 'def', -1, true); break;
         case 'SPECIAL_DOWN_SIDE': if (chance(0.33)) yield* this.statChange(foe, 'spc', -1, true); break;
       }
       // fire thaws frozen targets
-      if (md.type === 'FIRE' && T.status === 'FRZ') { T.status = null; yield* ui.refresh(); yield* ui.msg(this.label(foe) + ' was defrosted!'); }
+      if (md.type === 'FIRE' && T.status === 'FRZ') { T.status = null; yield* ui.refresh(); yield* ui.msg(G.T('{0} was defrosted!', this.label(foe))); }
     }
 
     *inflict(foe, st, fromMove, moveType) {
@@ -491,22 +491,22 @@
       if (st === 'FRZ' || st === 'SLP') { foe.v.recharge = false; }
       yield* ui.statusAnim(foe, st);
       yield* ui.refresh();
-      const txt = { PSN: ' was poisoned!', BRN: ' was burned!', FRZ: ' was frozen solid!', PAR: "'s paralyzed! It may not attack!", SLP: ' fell asleep!' }[st];
-      yield* ui.msg(this.label(foe) + txt);
+      const txt = { PSN: '{0} was poisoned!', BRN: '{0} was burned!', FRZ: '{0} was frozen solid!', PAR: "{0}'s paralyzed! It may not attack!", SLP: '{0} fell asleep!' }[st];
+      yield* ui.msg(G.T(txt, this.label(foe)));
       return true;
     }
 
     *statChange(side, k, delta, byFoe, quiet) {
       const v = side.v, ui = this.ui;
-      if (byFoe && v.mist) { yield* ui.msg(this.label(side) + "'s protected by MIST!"); return false; }
-      if (byFoe && v.sub > 0) { yield* ui.msg('But, it failed!'); return false; }
+      if (byFoe && v.mist) { yield* ui.msg(G.T("{0}'s protected by MIST!", this.label(side))); return false; }
+      if (byFoe && v.sub > 0) { yield* ui.msg(G.T('But, it failed!')); return false; }
       const cur = v.st[k];
-      if ((delta > 0 && cur >= 6) || (delta < 0 && cur <= -6)) { if (!quiet) yield* ui.msg('Nothing happened!'); return false; }
+      if ((delta > 0 && cur >= 6) || (delta < 0 && cur <= -6)) { if (!quiet) yield* ui.msg(G.T('Nothing happened!')); return false; }
       v.st[k] = Math.max(-6, Math.min(6, cur + delta));
       if (quiet) return true;
       yield* ui.statAnim(side, delta > 0);
-      const nm = STAT_NAME[k];
-      yield* ui.msg(this.label(side) + "'s " + nm + (delta > 1 ? ' greatly rose!' : delta > 0 ? ' rose!' : delta < -1 ? ' greatly fell!' : ' fell!'));
+      const nm = G.T(STAT_NAME[k]);
+      yield* ui.msg(G.T(delta > 1 ? "{0}'s {1} greatly rose!" : delta > 0 ? "{0}'s {1} rose!" : delta < -1 ? "{0}'s {1} greatly fell!" : "{0}'s {1} fell!", this.label(side), nm));
       return true;
     }
 
@@ -518,12 +518,12 @@
       // accuracy for targeted status moves
       if (!selfTarget || e === 'DISABLE' || e === 'MIMIC' || e === 'TRANSFORM') {
         if (!['TRANSFORM', 'HAZE'].includes(e)) {
-          if (tv.invuln || !(yield* this.accuracyCheck(side, md))) { yield* ui.msg(name + "'s attack missed!"); return; }
+          if (tv.invuln || !(yield* this.accuracyCheck(side, md))) { yield* ui.msg(G.T("{0}'s attack missed!", name)); return; }
         }
       }
-      const failed = function* () { yield* ui.msg('But, it failed!'); };
+      const failed = function* () { yield* ui.msg(G.T('But, it failed!')); };
       const immune = G.typeMult(md.type, this.types(foe)) === 0 && ['PARALYZE', 'POISON', 'SLEEP', 'CONFUSION'].includes(e);
-      if (immune) { yield* ui.msg("It doesn't affect " + tname + '!'); return; }
+      if (immune) { yield* ui.msg(G.T("It doesn't affect {0}!", tname)); return; }
       switch (e) {
         case 'ATTACK_UP1': case 'ATTACK_UP2': case 'DEFENSE_UP1': case 'DEFENSE_UP2': case 'SPEED_UP2': case 'SPECIAL_UP1': case 'SPECIAL_UP2': case 'EVASION_UP1': {
           const k = { ATTACK: 'atk', DEFENSE: 'def', SPEED: 'spd', SPECIAL: 'spc', EVASION: 'eva' }[e.split('_')[0]];
@@ -550,47 +550,47 @@
         case 'CONFUSION':
           if (tv.confused || tv.sub) { yield* failed(); break; }
           yield* ui.anim(md.id, side); tv.confused = 2 + rnd(4);
-          yield* ui.statusAnim(foe, 'CONF'); yield* ui.msg(tname + ' became confused!'); break;
+          yield* ui.statusAnim(foe, 'CONF'); yield* ui.msg(G.T('{0} became confused!', tname)); break;
         case 'LEECH_SEED':
-          if (tv.seeded || this.types(foe).includes('GRASS')) { yield* ui.msg(tname + ' evaded the attack!'); break; }
-          yield* ui.anim(md.id, side); tv.seeded = true; yield* ui.msg(tname + ' was seeded!'); break;
+          if (tv.seeded || this.types(foe).includes('GRASS')) { yield* ui.msg(G.T('{0} evaded the attack!', tname)); break; }
+          yield* ui.anim(md.id, side); tv.seeded = true; yield* ui.msg(G.T('{0} was seeded!', tname)); break;
         case 'HEAL':
           if (A.hp >= A.maxhp) { yield* failed(); break; }
           yield* ui.anim(md.id, side);
-          if (md.id === 'REST') { A.status = 'SLP'; A.sleep = 2; A.hp = A.maxhp; v.toxic = 0; yield* ui.refresh(); yield* ui.syncHp(side); yield* ui.msg(name + ' started sleeping!'); }
-          else { A.hp = Math.min(A.maxhp, A.hp + Math.floor(A.maxhp / 2)); yield* ui.syncHp(side); yield* ui.msg(name + ' regained health!'); }
+          if (md.id === 'REST') { A.status = 'SLP'; A.sleep = 2; A.hp = A.maxhp; v.toxic = 0; yield* ui.refresh(); yield* ui.syncHp(side); yield* ui.msg(G.T('{0} started sleeping!', name)); }
+          else { A.hp = Math.min(A.maxhp, A.hp + Math.floor(A.maxhp / 2)); yield* ui.syncHp(side); yield* ui.msg(G.T('{0} regained health!', name)); }
           break;
-        case 'LIGHT_SCREEN': if (v.lightScreen) { yield* failed(); break; } yield* ui.anim(md.id, side); v.lightScreen = true; yield* ui.msg(name + "'s protected against special attacks!"); break;
-        case 'REFLECT': if (v.reflect) { yield* failed(); break; } yield* ui.anim(md.id, side); v.reflect = true; yield* ui.msg(name + ' gained armor!'); break;
-        case 'MIST': if (v.mist) { yield* failed(); break; } yield* ui.anim(md.id, side); v.mist = true; yield* ui.msg(name + "'s shrouded in mist!"); break;
-        case 'FOCUS_ENERGY': if (v.focus) { yield* failed(); break; } yield* ui.anim(md.id, side); v.focus = true; yield* ui.msg(name + "'s getting pumped!"); break;
+        case 'LIGHT_SCREEN': if (v.lightScreen) { yield* failed(); break; } yield* ui.anim(md.id, side); v.lightScreen = true; yield* ui.msg(G.T("{0}'s protected against special attacks!", name)); break;
+        case 'REFLECT': if (v.reflect) { yield* failed(); break; } yield* ui.anim(md.id, side); v.reflect = true; yield* ui.msg(G.T('{0} gained armor!', name)); break;
+        case 'MIST': if (v.mist) { yield* failed(); break; } yield* ui.anim(md.id, side); v.mist = true; yield* ui.msg(G.T("{0}'s shrouded in mist!", name)); break;
+        case 'FOCUS_ENERGY': if (v.focus) { yield* failed(); break; } yield* ui.anim(md.id, side); v.focus = true; yield* ui.msg(G.T("{0}'s getting pumped!", name)); break;
         case 'HAZE':
           yield* ui.anim(md.id, side);
           for (const s of [side, foe]) { s.v.st = { atk: 0, def: 0, spd: 0, spc: 0, acc: 0, eva: 0 }; s.v.confused = 0; s.v.seeded = false; s.v.focus = false; s.v.mist = false; s.v.reflect = false; s.v.lightScreen = false; s.v.disabled = null; s.v.toxic = 0; }
           if (T.status) { if (T.status === 'SLP' || T.status === 'FRZ') { } T.status = null; }
-          yield* ui.refresh(); yield* ui.msg('All status changes were eliminated!'); break;
+          yield* ui.refresh(); yield* ui.msg(G.T('All status changes were eliminated!')); break;
         case 'SUBSTITUTE': {
           const cost = Math.floor(A.maxhp / 4);
-          if (v.sub > 0) { yield* ui.msg(name + ' has a SUBSTITUTE already!'); break; }
-          if (A.hp <= cost) { yield* ui.msg('Too weak to make a SUBSTITUTE!'); break; }
+          if (v.sub > 0) { yield* ui.msg(G.T('{0} has a SUBSTITUTE already!', name)); break; }
+          if (A.hp <= cost) { yield* ui.msg(G.T('Too weak to make a SUBSTITUTE!')); break; }
           A.hp -= cost; v.sub = cost + 1; yield* ui.syncHp(side);
-          yield* ui.substitute(side, true); yield* ui.msg('It created a SUBSTITUTE!'); break;
+          yield* ui.substitute(side, true); yield* ui.msg(G.T('It created a SUBSTITUTE!')); break;
         }
         case 'DISABLE': {
           const last = tv.lastUsed;
           if (!last || tv.disabled || !this.moveList(foe).find(x => x.id === last && x.pp > 0)) { yield* failed(); break; }
           yield* ui.anim(md.id, side);
           tv.disabled = { move: last, turns: 1 + rnd(8) };
-          yield* ui.msg(tname + "'s " + G.moveName(last) + ' was disabled!'); break;
+          yield* ui.msg(G.T("{0}'s {1} was disabled!", tname, G.moveName(last))); break;
         }
         case 'MIMIC': {
           const opts = this.moveList(foe).map(x => x.id);
-          const pick = side.isPlayer && !this.o.pvp ? (yield* ui.chooseMove(opts, 'Mimic which move?')) : opts[rnd(opts.length)];
+          const pick = side.isPlayer && !this.o.pvp ? (yield* ui.chooseMove(opts, G.T('Mimic which move?'))) : opts[rnd(opts.length)];
           if (!pick) { yield* failed(); break; }
           const list = this.moveList(side); const slot = list.findIndex(x => x.id === 'MIMIC');
           if (slot >= 0) { v.mimic = { slot, old: list[slot] }; list[slot] = { id: pick, pp: list[slot].pp, max: list[slot].max, ups: 0, mimic: true }; }
           yield* ui.anim(md.id, side);
-          yield* ui.msg(name + ' learned ' + G.moveName(pick) + '!'); break;
+          yield* ui.msg(G.T('{0} learned {1}!', name, G.moveName(pick))); break;
         }
         case 'TRANSFORM': {
           if (tv.invuln) { yield* failed(); break; }
@@ -598,15 +598,15 @@
           v.transformed = { species: T.species, types: this.types(foe).slice(), atk: T.atk, def: T.def, spd: T.spd, spc: T.spc, moves: this.moveList(foe).map(x => ({ id: x.id, pp: 5, max: 5 })) };
           v.st = Object.assign({}, tv.st);
           yield* ui.transform(side, T.species);
-          yield* ui.msg(name + ' transformed into ' + T.sp.name + '!'); break;
+          yield* ui.msg(G.T('{0} transformed into {1}!', name, T.sp.name)); break;
         }
-        case 'CONVERSION': yield* ui.anim(md.id, side); v.types = this.types(foe).slice(); yield* ui.msg('Converted type to ' + TYPE_NAME(v.types[0]) + '!'); break;
-        case 'SPLASH': yield* ui.anim(md.id, side); yield* ui.msg('No effect!'); break;
+        case 'CONVERSION': yield* ui.anim(md.id, side); v.types = this.types(foe).slice(); yield* ui.msg(G.T('Converted type to {0}!', TYPE_NAME(v.types[0]))); break;
+        case 'SPLASH': yield* ui.anim(md.id, side); yield* ui.msg(G.T('No effect!')); break;
         case 'SWITCH_AND_TELEPORT':
           if (this.wild) {
             yield* ui.anim(md.id, side);
-            if (side.isPlayer) { yield* ui.msg('Got away safely!'); this.result = 'run'; }
-            else { yield* ui.msg(name + ' ran away!'); this.result = 'fled'; }
+            if (side.isPlayer) { yield* ui.msg(G.T('Got away safely!')); this.result = 'run'; }
+            else { yield* ui.msg(G.T('{0} ran away!', name)); this.result = 'fled'; }
             yield* ui.flee(side);
           } else yield* failed();
           break;
@@ -622,7 +622,7 @@
         let dmg = Math.max(1, Math.floor(M.maxhp / 16));
         if (v.toxic > 0) { dmg = Math.max(1, Math.floor(M.maxhp / 16) * v.toxic); v.toxic++; }
         yield* ui.statusAnim(side, M.status);
-        yield* ui.msg(this.label(side) + "'s hurt by " + (M.status === 'PSN' ? 'poison' : 'the burn') + '!');
+        yield* ui.msg(G.T(M.status === 'PSN' ? "{0}'s hurt by poison!" : "{0}'s hurt by the burn!", this.label(side)));
         yield* this.applyDamage(side, dmg, true);
       }
       if (v.seeded && M.hp > 0) {
@@ -633,7 +633,7 @@
         yield* this.applyDamage(side, dmg, true);
         const F = this.mon(side.foe);
         if (F.hp > 0) { F.hp = Math.min(F.maxhp, F.hp + dmg); yield* ui.syncHp(side.foe); }
-        yield* ui.msg('LEECH SEED saps ' + this.label(side) + '!');
+        yield* ui.msg(G.T('LEECH SEED saps {0}!', this.label(side)));
       }
     }
 
@@ -645,7 +645,7 @@
       if (E.hp <= 0 && !this.e.fainted) {
         any = true; this.e.fainted = true;
         yield* ui.faint(this.e);
-        yield* ui.msg(this.label(this.e) + ' fainted!');
+        yield* ui.msg(G.T('{0} fainted!', this.label(this.e)));
         if (this.wild && G.music) G.music('victory_wild');
         yield* this.giveExp();
         if (this.wild) return this.finish('win') || true;
@@ -653,7 +653,7 @@
       if (Pm.hp <= 0 && !this.p.fainted) {
         any = true; this.p.fainted = true;
         yield* ui.faint(this.p);
-        yield* ui.msg(Pm.name + ' fainted!');
+        yield* ui.msg(G.T('{0} fainted!', Pm.name));
         this.participants.delete(Pm);
       }
       if (!any) return false;
@@ -661,13 +661,13 @@
       // player replacement
       if (this.p.fainted) {
         if (!this.p.party.some(m => m.hp > 0)) {
-          yield* ui.msg(G.state.name + ' is out of usable POKéMON!');
+          yield* ui.msg(G.T('{0} is out of usable POKéMON!', G.state.name));
           if (!this.wild && this.trainer && this.trainer.loseText) { yield* ui.trainerSays(this.trainer.loseText); }
-          yield* ui.msg(G.state.name + ' blacked out!');
+          yield* ui.msg(G.T('{0} blacked out!', G.state.name));
           return this.finish('lose') || true;
         }
         if (this.wild) {
-          const run = yield* ui.askYesNo('Use next POKéMON?');
+          const run = yield* ui.askYesNo(G.T('Use next POKéMON?'));
           if (!run) { const r = yield* this.tryRun(true); if (r) return this.finish('run') || true; }
         }
         const idx = yield* ui.partyMenu(true);
@@ -681,9 +681,9 @@
           return this.finish('win') || true;
         }
         const nm = this.e.party[next];
-        yield* ui.msg((this.trainer.displayName || 'The trainer') + ' is about to use ' + nm.name + '!');
+        yield* ui.msg(G.T('{0} is about to use {1}!', this.trainer.displayName || G.T('The trainer'), nm.name));
         if (G.state.options.battleStyle === 'shift' && this.p.party.filter(m => m.hp > 0).length > 1) {
-          const sw = yield* ui.askYesNo('Will ' + G.state.name + ' change POKéMON?');
+          const sw = yield* ui.askYesNo(G.T('Will {0} change POKéMON?', G.state.name));
           if (sw) { const idx = yield* ui.partyMenu(false); if (idx >= 0 && idx !== this.p.idx) yield* this.switchIn(this.p, idx, true); }
         }
         yield* this.switchIn(this.e, next, false);
@@ -696,10 +696,10 @@
     *linkFaints() {
       const ui = this.ui, pvp = this.o.pvp;
       const pOut = this.p.fainted && !this.p.party.some(m => m.hp > 0), eOut = this.e.fainted && !this.e.party.some(m => m.hp > 0);
-      if (pOut && eOut) { yield* ui.msg('Both sides are out of usable POKéMON!'); yield* ui.msg('The battle is a draw!'); return this.finish('draw') || true; }
+      if (pOut && eOut) { yield* ui.msg(G.T('Both sides are out of usable POKéMON!')); yield* ui.msg(G.T('The battle is a draw!')); return this.finish('draw') || true; }
       if (eOut) { yield* ui.trainerDefeated(this); return this.finish('win') || true; }
       if (pOut) {
-        yield* ui.msg(G.state.name + ' is out of usable POKéMON!');
+        yield* ui.msg(G.T('{0} is out of usable POKéMON!', G.state.name));
         if (this.trainer.loseText) yield* ui.trainerSays(this.trainer.loseText);
         return this.finish('lose') || true;
       }
@@ -707,7 +707,7 @@
       if (this.e.fainted) {
         const r = yield* pvp.replace(this, 'e');
         if (typeof r === 'object') { yield* this.linkEnd(r); return true; }
-        yield* ui.msg(this.trainer.displayName + ' sent out ' + this.e.party[r].name + '!', { auto: 16 });
+        yield* ui.msg(G.T('{0} sent out {1}!', this.trainer.displayName, this.e.party[r].name), { auto: 16 });
         yield* this.switchIn(this.e, r, false);
       }
       return true;
@@ -747,8 +747,8 @@
         if (traded) amt = Math.floor(amt * 1.5);
         for (const k of ['hp', 'atk', 'def', 'spd', 'spc']) m.sexp[k] = Math.min(65535, m.sexp[k] + E.sp[k]);
         if (m.level >= 100) continue;
-        if (!bench) yield* ui.msg(m.name + (traded ? ' gained a boosted ' : ' gained ') + amt + ' EXP. Points!');
-        else if (!toldBench) { toldBench = true; yield* ui.msg('The rest of your team gained EXP. Points, too!'); }
+        if (!bench) yield* ui.msg(G.T(traded ? '{0} gained a boosted {1} EXP. Points!' : '{0} gained {1} EXP. Points!', m.name, amt));
+        else if (!toldBench) { toldBench = true; yield* ui.msg(G.T('The rest of your team gained EXP. Points, too!')); }
         const active = m === this.mon(this.p);
         let remaining = amt;
         while (remaining > 0 && m.level < 100) {
@@ -762,7 +762,7 @@
             m.level++; m.recalc();
             m.leveledInBattle = true;
             if (active) { yield* ui.refresh(); if (G.sfx) G.sfx('levelup'); }
-            yield* ui.msg(m.name + ' grew to level ' + m.level + '!');
+            yield* ui.msg(G.T('{0} grew to level {1}!', m.name, m.level));
             yield* ui.levelStats(m, old);
             for (const mv of m.movesAtLevel(m.level)) yield* this.learnMove(m, mv);
           }
@@ -776,14 +776,14 @@
 
     *tryRun(afterFaint) {
       const ui = this.ui;
-      if (!this.wild) { yield* ui.msg("No! There's no running from a trainer battle!"); return false; }
-      if (this.o.noRun) { yield* ui.msg("Can't escape!"); return false; }
+      if (!this.wild) { yield* ui.msg(G.T("No! There's no running from a trainer battle!")); return false; }
+      if (this.o.noRun) { yield* ui.msg(G.T("Can't escape!")); return false; }
       this.runAttempts++;
       const ps = this.mon(this.p).spd, es = Math.floor(this.mon(this.e).spd / 4) % 256;
       let ok = true;
       if (es !== 0) { const f = Math.floor(ps * 32 / es) + 30 * this.runAttempts; ok = f > 255 || rnd(256) < f; }
-      if (ok) { if (G.sfx) G.sfx('run'); yield* ui.msg('Got away safely!'); return true; }
-      yield* ui.msg("Can't escape!");
+      if (ok) { if (G.sfx) G.sfx('run'); yield* ui.msg(G.T('Got away safely!')); return true; }
+      yield* ui.msg(G.T("Can't escape!"));
       return false;
     }
 
@@ -791,8 +791,8 @@
     *useItem(item, target) {
       const ui = this.ui;
       if (/BALL$/.test(item)) {
-        if (!this.wild) { yield* ui.msg("The trainer blocked the BALL!"); yield* ui.msg("Don't be a thief!"); G.bag.remove(item, 1); return 'used'; }
-        if (this.o.noCatch) { yield* ui.msg("It dodged the thrown BALL!\fThis POKéMON can't be caught!"); G.bag.remove(item, 1); return 'used'; }
+        if (!this.wild) { yield* ui.msg(G.T("The trainer blocked the BALL!")); yield* ui.msg(G.T("Don't be a thief!")); G.bag.remove(item, 1); return 'used'; }
+        if (this.o.noCatch) { yield* ui.msg(G.T("It dodged the thrown BALL!\fThis POKéMON can't be caught!")); G.bag.remove(item, 1); return 'used'; }
         G.bag.remove(item, 1);
         return yield* this.throwBall(item);
       }
@@ -801,7 +801,7 @@
     }
     *throwBall(item) {
       const ui = this.ui, E = this.mon(this.e);
-      yield* ui.msg(G.state.name + ' used ' + G.itemName(item) + '!');
+      yield* ui.msg(G.T('{0} used {1}!', G.state.name, G.itemName(item)));
       let caught = false, shakes = 0;
       if (item === 'MASTER_BALL') caught = true;
       else {
@@ -825,21 +825,21 @@
       if (caught) shakes = 3;
       yield* ui.ballThrow(item, shakes, caught);
       if (!caught) {
-        yield* ui.msg(['You missed the POKéMON!', 'Darn! The POKéMON broke free!', 'Aww! It appeared to be caught!', 'Shoot! It was so close too!'][shakes]);
+        yield* ui.msg([G.T('You missed the POKéMON!'), G.T('Darn! The POKéMON broke free!'), G.T('Aww! It appeared to be caught!'), G.T('Shoot! It was so close too!')][shakes]);
         return 'used';
       }
-      yield* ui.msg('All right! ' + E.sp.name + ' was caught!');
+      yield* ui.msg(G.T('All right! {0} was caught!', E.sp.name));
       const isNew = !G.state.dex.caught[E.species];
       G.dexCaught && G.dexCaught(E.species);
-      if (isNew) { yield* ui.msg('New POKéDEX data will be added for ' + E.sp.name + '!'); yield* ui.dexEntry(E.species); }
+      if (isNew) { yield* ui.msg(G.T('New POKéDEX data will be added for {0}!', E.sp.name)); yield* ui.dexEntry(E.species); }
       E.status = E.status; E.ot = G.state.name; E.otId = G.state.trainerId || 0;
       yield* G.receiveMon(E, ui);
       return 'caught';
     }
     *enemyUseItem(item) {
       const ui = this.ui, M = this.mon(this.e);
-      const tn = this.trainer.displayName || 'Enemy';
-      yield* ui.msg(tn + ' used ' + G.itemName(item) + '!');
+      const tn = this.trainer.displayName || G.T('Enemy');
+      yield* ui.msg(G.T('{0} used {1}!', tn, G.itemName(item)));
       if (/POTION|FULL_RESTORE/.test(item)) {
         const heal = item === 'POTION' ? 20 : item === 'SUPER_POTION' ? 50 : item === 'HYPER_POTION' ? 200 : M.maxhp;
         M.hp = Math.min(M.maxhp, M.hp + heal); if (item === 'FULL_RESTORE') M.status = null;
@@ -849,7 +849,7 @@
       else if (item === 'X_DEFEND') yield* this.statChange(this.e, 'def', 1);
       else if (item === 'X_SPEED') yield* this.statChange(this.e, 'spd', 1);
       else if (item === 'X_SPECIAL') yield* this.statChange(this.e, 'spc', 1);
-      else if (item === 'GUARD_SPEC') { this.e.v.mist = true; yield* ui.msg(this.label(this.e) + "'s covered by a veil!"); }
+      else if (item === 'GUARD_SPEC') { this.e.v.mist = true; yield* ui.msg(G.T("{0}'s covered by a veil!", this.label(this.e))); }
       else if (item === 'DIRE_HIT') { this.e.v.focus = true; }
     }
     *safariAction(what) {
@@ -859,18 +859,18 @@
         G.state.safariBalls--;
         const r = yield* this.throwBall('SAFARI_BALL');
         if (r === 'caught') return 'caught';
-        if (G.state.safariBalls <= 0) { yield* ui.msg('PA: Ding-dong!\fYou are out of SAFARI BALLs!'); this.result = 'safari_out'; return 'fled'; }
-      } else if (what === 'bait') { yield* ui.msg(G.state.name + ' threw some BAIT.'); this.safariBait = 1 + rnd(5); this.safariRock = 0; yield* ui.msg(this.label(this.e) + ' is eating!'); }
-      else if (what === 'rock') { yield* ui.msg(G.state.name + ' threw a ROCK.'); this.safariRock = 1 + rnd(5); this.safariBait = 0; yield* ui.anim('ROCK_THROW_SAFARI', this.p); yield* ui.msg(this.label(this.e) + ' is angry!'); }
-      else if (what === 'run') { yield* ui.msg('Got away safely!'); return 'fled'; }
+        if (G.state.safariBalls <= 0) { yield* ui.msg(G.T('PA: Ding-dong!\fYou are out of SAFARI BALLs!')); this.result = 'safari_out'; return 'fled'; }
+      } else if (what === 'bait') { yield* ui.msg(G.T('{0} threw some BAIT.', G.state.name)); this.safariBait = 1 + rnd(5); this.safariRock = 0; yield* ui.msg(G.T('{0} is eating!', this.label(this.e))); }
+      else if (what === 'rock') { yield* ui.msg(G.T('{0} threw a ROCK.', G.state.name)); this.safariRock = 1 + rnd(5); this.safariBait = 0; yield* ui.anim('ROCK_THROW_SAFARI', this.p); yield* ui.msg(G.T('{0} is angry!', this.label(this.e))); }
+      else if (what === 'run') { yield* ui.msg(G.T('Got away safely!')); return 'fled'; }
       // does it flee?
       let fleeChance = Math.min(255, E.spd * 2) / 256;
       if (this.safariBait) { fleeChance /= 4; this.safariBait--; }
       if (this.safariRock) { fleeChance *= 2; this.safariRock--; }
-      if (chance(fleeChance * 0.35)) { yield* ui.msg(this.label(this.e) + ' ran away!'); yield* ui.flee(this.e); return 'fled'; }
-      if (this.safariBait) yield* ui.msg(this.label(this.e) + ' is eating!');
-      else if (this.safariRock) yield* ui.msg(this.label(this.e) + ' is angry!');
-      else yield* ui.msg(this.label(this.e) + ' is watching carefully!');
+      if (chance(fleeChance * 0.35)) { yield* ui.msg(G.T('{0} ran away!', this.label(this.e))); yield* ui.flee(this.e); return 'fled'; }
+      if (this.safariBait) yield* ui.msg(G.T('{0} is eating!', this.label(this.e)));
+      else if (this.safariRock) yield* ui.msg(G.T('{0} is angry!', this.label(this.e)));
+      else yield* ui.msg(G.T('{0} is watching carefully!', this.label(this.e)));
       return null;
     }
   }

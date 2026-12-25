@@ -108,7 +108,7 @@ class Family(unittest.TestCase):
         code, r = self.api('scoreboard'); self.assertEqual(code, 200, 'no login needed')
         rows = {p['name']: p for p in r['players']}; z = rows['Zoé']
         self.assertEqual([p['name'] for p in r['players']][:2], ['Zoé', 'Tom']); self.assertEqual((z['rank'], rows['Tom']['rank']), (1, 2))
-        self.assertEqual((z['badges'], z['caught'], z['seen'], z['top'], z['minutes'], z['champion']), ([True, True] + [False] * 6, 1, 2, {'species': 'MR.MIME', 'level': 31}, 90, True))
+        self.assertEqual((z['badges'], z['caught'], z['seen'], z['top'], z['minutes'], z['champion']), ([True, True] + [False] * 6, 1, 2, {'species': 'PANTIMOS', 'level': 31}, 90, True))
         self.assertIsNone(rows['Neu']['top']); self.assertEqual(rows['Neu']['rank'], rows['Kaputt0']['rank'], 'a tie shares the place')
         self.assertEqual(rows['Kaputt1']['top'], {'species': 'ABRA', 'level': 100}, 'levels are capped')
         self.assertEqual(set(z), {'name', 'trainer', 'badges', 'champion', 'caught', 'seen', 'top', 'minutes', 'savedAt', 'rank'}, 'nothing else leaves the server')

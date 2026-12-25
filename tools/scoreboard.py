@@ -3,12 +3,12 @@
 A save is whatever a browser sent, so nothing in it is trusted: every value is checked, clipped and counted again here.
 POKéMON made with EXTRAS > GET POKéMON carry extra: true; the game keeps them out of the Pokédex, and top() skips them.
 """
-import json, re
+import json
 from pathlib import Path
 
 BADGES = ['BOULDERBADGE', 'CASCADEBADGE', 'THUNDERBADGE', 'RAINBOWBADGE', 'SOULBADGE', 'MARSHBADGE', 'VOLCANOBADGE', 'EARTHBADGE']  # in gym order
-# the 151 real species, id -> name. Glitch POKéMON are made by src/game/glitches.js and aren't in this file, so they never count
-SPECIES = dict(re.findall(r'"(\w+)":\{"id":"\1","name":"([^"]*)","hp":', (Path(__file__).resolve().parent.parent / 'src/data/pokedata.js').read_text('utf-8')))
+# the 151 real species, id -> name as the game shows it. Glitch POKéMON aren't in this file, so they never count
+SPECIES = {k: v['name'] for k, v in json.loads((Path(__file__).resolve().parent.parent / 'src/data/lang/de_names.js').read_text('utf-8').split('G.NAMES =\n', 1)[1].rsplit(';', 1)[0])['species'].items()}
 STEPS_PER_MINUTE = 3600  # the game counts 60 steps a second
 
 as_dict = lambda v: v if isinstance(v, dict) else {}

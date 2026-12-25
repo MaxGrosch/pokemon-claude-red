@@ -21,15 +21,15 @@
 
   G.receiveMon = function* (m, ui) {
     const say = t => ui && ui.msg ? ui.msg(t) : G.say(t);
-    const q = 'Do you want to give a nickname to ' + m.sp.name + '?';
+    const q = G.T('Do you want to give a nickname to {0}?', m.sp.name);
     let nick = false;
     if (ui && ui.askYesNo) nick = yield* ui.askYesNo(q); else nick = yield* G.ask(q);
-    if (nick) { const n = yield* G.nameEntry(m.sp.name + "'s nickname?", m.sp.name, 10); if (n && n !== m.sp.name) m.nick = n; }
+    if (nick) { const n = yield* G.nameEntry(G.T("{0}'s nickname?", m.sp.name), m.sp.name, 10); if (n && n !== m.sp.name) m.nick = n; }
     if (G.state.party.length < 6) { G.state.party.push(m); return 'party'; }
     const box = G.currentBox();
-    if (box.length >= 20) { yield* say('The POKéMON BOX is full! It can\'t accept any more POKéMON!'); return 'full'; }
+    if (box.length >= 20) { yield* say(G.T('The POKéMON BOX is full! It can\'t accept any more POKéMON!')); return 'full'; }
     box.push(m);
-    yield* say(m.name + ' was transferred to ' + (G.flag('EVENT_MET_BILL') ? "BILL's PC" : "someone's PC") + '!');
+    yield* say(G.T('{0} was transferred to {1}!', m.name, G.flag('EVENT_MET_BILL') ? G.T("BILL's PC") : G.T("someone's PC")));
     return 'box';
   };
 
@@ -39,24 +39,24 @@
     const ask = q => ui && ui.askYesNo ? ui.askYesNo(q) : G.ask(q);
     if (m.moves.find(x => x.id === mv)) return false;
     const mn = G.moveName(mv);
-    if (m.moves.length < 4) { m.addMove(mv); G.sfx && G.sfx('learn'); yield* say(m.name + ' learned ' + mn + '!'); return true; }
+    if (m.moves.length < 4) { m.addMove(mv); G.sfx && G.sfx('learn'); yield* say(G.T('{0} learned {1}!', m.name, mn)); return true; }
     for (;;) {
-      yield* say(m.name + ' is trying to learn ' + mn + '!\fBut, ' + m.name + " can't learn more than 4 moves!");
-      if (yield* ask('Delete an older move to make room for ' + mn + '?')) {
-        yield* say('Which move should be forgotten?');
+      yield* say(G.T("{0} is trying to learn {1}!\fBut, {2} can't learn more than 4 moves!", m.name, mn, m.name));
+      if (yield* ask(G.T('Delete an older move to make room for {0}?', mn))) {
+        yield* say(G.T('Which move should be forgotten?'));
         const r = yield* G.choose(m.moves.map(x => G.moveName(x.id)), { x: 180, y: 40 });
         if (r >= 0) {
           const hm = G.DATA.hmMoves.includes(m.moves[r].id);
-          if (hm) { yield* say('HM techniques can\'t be deleted!'); continue; }
+          if (hm) { yield* say(G.T('HM techniques can\'t be deleted!')); continue; }
           const old = G.moveName(m.moves[r].id);
           m.replaceMove(r, mv, opts && opts.keepPP);
-          yield* say('1, 2 and... Poof!\f' + m.name + ' forgot ' + old + '!\fAnd...');
+          yield* say(G.T('1, 2 and... Poof!\f{0} forgot {1}!\fAnd...', m.name, old));
           G.sfx && G.sfx('learn');
-          yield* say(m.name + ' learned ' + mn + '!');
+          yield* say(G.T('{0} learned {1}!', m.name, mn));
           return true;
         }
       }
-      if (yield* ask('Abandon learning ' + mn + '?')) { yield* say(m.name + ' did not learn ' + mn + '!'); return false; }
+      if (yield* ask(G.T('Abandon learning {0}?', mn))) { yield* say(G.T('{0} did not learn {1}!', m.name, mn)); return false; }
     }
   };
 
@@ -89,7 +89,7 @@
     G.engine.push(sc);
     const say = function* (t) { sc.box = G.fmt(t); yield; while (!G.input.pressed.a && !G.input.pressed.b) yield; sc.box = null; };
     G.music && G.music('evolution');
-    yield* say('What? ' + m.name + ' is evolving!');
+    yield* say(G.T('What? {0} is evolving!', m.name));
     let cancelled = false;
     sc.sil = 1;
     let period = 50;
@@ -105,7 +105,7 @@
     }
     if (cancelled) {
       sc.show = 'from'; sc.sil = 0;
-      yield* say('Huh? ' + m.name + ' stopped evolving!');
+      yield* say(G.T('Huh? {0} stopped evolving!', m.name));
       G.engine.pop(sc); return false;
     }
     sc.show = 'to'; sc.flash = 1; sc.sil = 0;
@@ -114,7 +114,7 @@
     const oldName = m.name;
     m.evolveTo(to);
     G.dexOwn(m);
-    yield* say('Congratulations! Your ' + oldName + ' evolved into ' + G.speciesName(to) + '!');
+    yield* say(G.T('Congratulations! Your {0} evolved into {1}!', oldName, G.speciesName(to)));
     for (const mv of m.movesAtLevel(m.level)) yield* G.learnMoveFlow(m, mv, { msg: say, askYesNo: q => G.ask(q) });
     G.engine.pop(sc);
     return true;
@@ -204,7 +204,7 @@
     catch (e) { console.error(e); result = 'win'; }
     if (G.glitch) G.glitch.afterBattle(b, opts); // the last enemy's stats stay in RAM (src/game/glitches.js)
     // pay day
-    if (b.payDay && (result === 'win' || result === 'caught')) { G.state.money += b.payDay; yield* sc.msg(G.state.name + ' picked up $' + b.payDay + '!'); }
+    if (b.payDay && (result === 'win' || result === 'caught')) { G.state.money += b.payDay; yield* sc.msg(G.T('{0} picked up ${1}!', G.state.name, b.payDay)); }
     yield* G.fadeOut(12);
     G.engine.pop(sc);
     // reset battle-only state
@@ -276,7 +276,7 @@
     opts = opts || {};
     const tc = G.DATA.trainerClasses[cls] || { name: cls, money: 1000 };
     const isRival = /^RIVAL/.test(cls);
-    const displayName = opts.displayName || (isRival ? G.state.rival : LEADERS[cls] || tc.name);
+    const displayName = opts.displayName || (isRival ? G.state.rival : LEADERS[cls] ? G.T(LEADERS[cls]) : tc.name);
     const party = G.makeTrainerParty(cls, n);
     const boss = !!LEADERS[cls] || isRival || cls === 'GIOVANNI';
     return yield* runBattle(Object.assign({
@@ -291,7 +291,7 @@
       const w = G.DATA.wild[map.d.cnst];
       if (!w) return false;
       const S = G.state;
-      if (S.repel > 0) { S.repel--; if (S.repel === 0) { G.spawnScript(G.say('REPEL\'s effect wore off.')); return true; } }
+      if (S.repel > 0) { S.repel--; if (S.repel === 0) { G.spawnScript(G.say(G.T('REPEL\'s effect wore off.'))); return true; } }
       let table = null;
       const onWater = map.isWater(x, y);
       if (onWater && surfing) table = w.water;
