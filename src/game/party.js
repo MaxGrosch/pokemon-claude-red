@@ -65,6 +65,7 @@
     *choose(i) {
       const m = this.party[i];
       try {
+        if (m.isEgg && !this.o.eggs && (this.o.pick || this.o.battle)) { yield* this.say(G.T("That doesn't work with an EGG!")); return; } // only screens that ask for eggs get them
         if (this.o.pick) { // item target / move tutor style selection
           const r = yield* this.o.pick(m, i, this);
           if (r !== undefined && r !== false) { this.result = i; this.done = true; }
@@ -112,7 +113,7 @@
       const m = this.party[i], sel = i === this.sel, swap = i === this.swapFrom;
       let x, y, w, h;
       if (i === 0) { x = 6; y = 18; w = 112; h = 58; } else { x = 124; y = 6 + (i - 1) * 28; w = 192; h = 26; }
-      const fainted = m.hp <= 0;
+      const egg = m.isEgg, fainted = m.hp <= 0 && !egg;
       const base = fainted ? hex('#c86a6a') : swap ? hex('#e8a840') : sel ? hex('#f8b060') : hex('#3a6ab8');
       // plate
       for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) {
@@ -121,19 +122,21 @@
         if ((j === 0 || j === h - 1) && (k === 0 || k === w - 1)) continue;
         s.pset(x + k, y + j, c);
       }
-      const icon = G.pokeSprite(m.species, 'front', 32);
+      const icon = G.pokeSprite(egg ? '_EGG' : m.species, 'front', 32);
       const bob = sel && !fainted ? (Math.floor(this.t / 8) % 2) * -2 : 0;
       const tc = P.white, sh = shade(base, -0.45);
       if (i === 0) {
         s.blit(icon, x + 2, y + 2 + bob);
         F.draw(s, m.name, x + 38, y + 8, tc, sh);
+        if (egg) return;
         F.drawSmall(s, G.T('Lv{0}', m.level), x + 38, y + 22, tc, sh);
         if (m.status || fainted) statusTag(s, x + 70, y + 21, fainted ? 'FNT' : m.status);
         hpBar(s, x + 38, y + 36, 66, m.hp / m.maxhp);
         const t = m.hp + '/' + m.maxhp; F.drawSmall(s, t, x + w - 8 - F.measureSmall(t), y + 44, tc, sh);
       } else {
         s.blit(icon, x - 2, y - 5 + bob, { sh: 30 });
-        F.draw(s, m.name, x + 32, y + 4, tc, sh);
+        F.draw(s, m.name, x + 32, y + (egg ? 9 : 4), tc, sh);
+        if (egg) return;
         F.drawSmall(s, G.T('Lv{0}', m.level), x + 32, y + 16, tc, sh);
         if (m.status || fainted) statusTag(s, x + 58, y + 15, fainted ? 'FNT' : m.status);
         hpBar(s, x + 108, y + 8, 60, m.hp / m.maxhp);
@@ -154,6 +157,7 @@
     update(f) {
       this.t++; if (!f) return;
       const I = G.input;
+      if (this.m.isEgg) I.pressed.left = I.pressed.right = false; // an egg has one page
       if (I.pressed.left) this.page = (this.page + 2) % 3;
       if (I.pressed.right) this.page = (this.page + 1) % 3;
       if (I.pressed.up && this.page === 2) this.msel = Math.max(0, this.msel - 1);
@@ -165,6 +169,7 @@
     draw(s) {
       const m = this.m, sp = m.sp;
       menuBg(s, '#e8e0c8', '#dcd2b8', this.t);
+      if (m.isEgg) { this.drawEgg(s, m); return; }
       // header tabs
       const tabs = ['INFO', 'STATS', 'MOVES'];
       tabs.forEach((tb, i) => { const x = 170 + i * 50; G.ui.frame(s, x, 2, 48, 20, i === this.page ? 'red' : 'gray'); G.ui.text(s, G.T(tb), x + 24 - F.measure(G.T(tb)) / 2, 8); });
@@ -207,6 +212,15 @@
         const lines = F.wrap(txt, 290).slice(0, 3);
         lines.forEach((l, i) => G.ui.text(s, l, 14, 131 + i * 13));
       }
+    }
+    drawEgg(s, m) {
+      G.ui.frame(s, 4, 4, 160, 118, 'blue');
+      G.ui.text(s, m.name, 84 - (F.measure(m.name) >> 1), 12);
+      s.blit(G.pokeSprite('_EGG', 'front'), 52 + (m.egg <= 640 ? Math.round(Math.sin(this.t / 3) * (this.t % 90 < 24)) : 0), 34);
+      G.ui.frame(s, 170, 26, 146, 96);
+      F.wrap(G.T('Carry it in your party. Every step brings it closer to hatching.'), 126).slice(0, 5).forEach((l, i) => G.ui.text(s, l, 180, 35 + i * 15));
+      G.ui.frame(s, 4, 124, 312, 52, 'gray');
+      F.wrap(G.breeding.hint(m), 290).slice(0, 2).forEach((l, i) => G.ui.text(s, l, 14, 134 + i * 15));
     }
     typeTag(s, x, y, t, small) {
       const c = hex(G.TYPE_COL[t] || '#888');

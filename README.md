@@ -135,6 +135,7 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
   - a bag with four pockets and no slot limit (left/right to switch), and machines that never wear out;
   - a key item such as the BICYCLE on SELECT (choose it in the bag);
   - rematches: beaten trainers and gym leaders fight again when you talk to them, grown to about your level.
+- **Breeding and eggs**, after Gold/Silver (`src/game/breeding.js`): once you have the CASCADEBADGE, leave a POKéMON with the breeder in CERULEAN CITY, in the green house beside the MART. Her DITTO do the rest, so one is enough. After 500 steps there's an egg (¥500); carry it in your party for 640 to 5,120 steps, depending on the species, and its base form hatches at level 5 with the parent's DEFENSE and SPECIAL DVs. Legendary POKéMON and DITTO lay none.
 - **Two editions, Red and Blue**: SWITCH EDITION on the title screen. Blue has its own wild POKéMON, GAME CORNER prizes and title screen; every player has a save for each, and both trade and battle with each other. How it works: [Editions](#editions).
 - **German names and menus**: POKéMON, moves, items, places, trainers, menus and battle messages as in the German Red (GLURAK, FLAMMENWURF, MARMORIA CITY). People still speak English, with the German names in their sentences. How it works: [Language](#language).
 - **Battle rules changed from the original** (`src/game/rules.js`): Ghost is super effective against Psychic, three more type matchups follow Gold/Silver, DREAM EATER is a Ghost move, and critical hits land 10% of the time (25% for SLASH and its kind) whatever the Speed.
@@ -224,11 +225,12 @@ drivers are built on top of it:
 
 | Tool | What it does |
 | --- | --- |
-| `node tools/talkfuzz.js` | Visits all 224 maps, talks to every NPC and reads every sign (1,000+ conversations), playing out any battles. |
+| `node tools/talkfuzz.js` | Visits all 225 maps, talks to every NPC and reads every sign (1,000+ conversations), playing out any battles. |
 | `node tools/fuzzbattle.js` | Random battles with random species, levels and movesets; reports exceptions and stuck battles. |
 | `node tools/pvpfuzz.js` | Two copies of the game fight random link battles through their picks alone; every turn must match in both. |
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
 | `node tools/komforttest.js` | House rules and comfort features: type changes, critical hits, EXP SHARE, move hints, bag pockets, machines, the SELECT item, the move reminder, rematches. |
+| `node tools/breedtest.js` | Breeding: every species' egg, saves, everything an egg must stay out of (battles, items, trades, healing), the breeder and hatching by button. |
 | `node tools/controlstest.js` | CONTROLS: rules for keys, the input layer, the screens, and syncing with an account (offline, late answers, changing players). |
 | `node tools/extrastest.js` | The EXTRAS menu as it ships, and the switched-off GET POKéMON and GET ITEM: every item, all 151 POKéMON and their moves, full boxes, the screens by button, double speed. |
 | `node tools/langtest.js` | The German layer: every name and sentence translated, no value lost, nothing English left over, all characters in the font, rows that fit. |

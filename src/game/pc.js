@@ -61,6 +61,7 @@
       else yield* G.say(G.T('The HALL OF FAME records are stored here.'));
     }
   };
+  const boxRow = m => m.isEgg ? m.name : m.name + '  Lv' + m.level;
   function* billsPC() {
     G.sfx && G.sfx('pc_access');
     yield* G.say(G.T(G.flag('EVENT_MET_BILL') ? "Accessed BILL's PC.\fAccessed POKéMON Storage System." : "Accessed someone's PC.\fAccessed POKéMON Storage System."));
@@ -72,21 +73,25 @@
       if (r === 0) {
         if (!box.length) { yield* G.say(G.T("What? There are no POKéMON here!")); continue; }
         if (S.party.length >= 6) { yield* G.say(G.T("You can't take any more POKéMON.\fDeposit POKéMON first.")); continue; }
-        const i = yield* G.choose(box.map(m => m.name + '  Lv' + m.level), { x: 100, y: 4, w: 214 });
+        const i = yield* G.choose(box.map(boxRow), { x: 100, y: 4, w: 214 });
         if (i < 0) continue;
         const m = box.splice(i, 1)[0]; S.party.push(m);
         yield* G.say(G.T('{0} is taken out.\fGot {1}.', m.name, m.name));
       } else if (r === 1) {
         if (S.party.length <= 1) { yield* G.say(G.T("You can't deposit the last POKéMON!")); continue; }
         if (box.length >= 20) { yield* G.say(G.T("Oops! This box is full of POKéMON.")); continue; }
-        const i = yield* G.partyScreen({ msg: G.T('Deposit which POKéMON?'), pick: function* () { return true; } });
+        const i = yield* G.partyScreen({ msg: G.T('Deposit which POKéMON?'), eggs: true, pick: function* (m, i, ps) {
+          if (G.canPartWith(m)) return true;
+          yield* ps.say(G.T("That's your last POKéMON!")); return false;
+        } });
         if (i < 0) continue;
         const m = S.party.splice(i, 1)[0]; box.push(m);
         yield* G.say(G.T('{0} was stored in Box {1}.', m.name, S.box + 1));
       } else if (r === 2) {
         if (!box.length) { yield* G.say(G.T("What? There are no POKéMON here!")); continue; }
-        const i = yield* G.choose(box.map(m => m.name + '  Lv' + m.level), { x: 100, y: 4, w: 214 });
+        const i = yield* G.choose(box.map(boxRow), { x: 100, y: 4, w: 214 });
         if (i < 0) continue;
+        if (box[i].isEgg) { yield* G.say(G.T("You can't release an EGG!")); continue; }
         if (yield* G.ask(G.T('Once released, {0} is gone forever. OK?', box[i].name))) { const m = box.splice(i, 1)[0]; yield* G.say(G.T('{0} was released outside.\fBye {1}!', m.name, m.name)); }
       } else if (r === 3) {
         const i = yield* G.choose(Array.from({ length: 12 }, (_, k) => 'BOX ' + (k + 1) + ((S.boxes[k] || []).length ? ' (' + S.boxes[k].length + ')' : '')), { x: 180, y: 2, w: 134 });

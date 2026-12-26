@@ -1,7 +1,7 @@
 """The family scoreboard: turns the saves on the server into one row per player and edition.
 
 A save is whatever a browser sent, so nothing in it is trusted: every value is checked, clipped and counted again here.
-POKéMON made with EXTRAS > GET POKéMON carry extra: true; the game keeps them out of the Pokédex, and top() skips them.
+POKéMON made with EXTRAS > GET POKéMON carry extra: true; the game keeps them out of the Pokédex, and top() skips them. It skips eggs, too.
 """
 import json
 from pathlib import Path
@@ -25,7 +25,7 @@ def top(save):
     best = None
     for group in [save.get('party'), *as_list(save.get('boxes'))]:
         for m in as_list(group):
-            if not isinstance(m, dict) or m.get('extra') or not isinstance(m.get('species'), str) or m['species'] not in SPECIES: continue
+            if not isinstance(m, dict) or m.get('extra') or m.get('egg') is not None or not isinstance(m.get('species'), str) or m['species'] not in SPECIES: continue
             level = whole(m.get('level'), 0, 100)
             if level and (best is None or level > best['level']): best = {'species': SPECIES[m['species']], 'level': level}
     return best

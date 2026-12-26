@@ -34,7 +34,7 @@
           return;
         }
         if (!(yield* S.ask('DaycareGentlemanIntroText'))) { yield* S.say('DaycareGentlemanAllRightThenText'); yield* S.say('DaycareGentlemanComeAgainText'); return; }
-        if (G.state.party.length <= 1) { yield* S.say('DaycareGentlemanOnlyHaveOneMonText'); return; }
+        if (G.hatched().length <= 1) { yield* S.say('DaycareGentlemanOnlyHaveOneMonText'); return; }
         yield* S.say('DaycareGentlemanWhichMonText');
         const i = yield* G.partyScreen({ msg: G.T('Leave which POKéMON?'), pick: function* () { return true; } });
         if (i < 0) { yield* S.say('DaycareGentlemanAllRightThenText'); yield* S.say('DaycareGentlemanComeAgainText'); return; }

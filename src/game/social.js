@@ -276,8 +276,8 @@
   // ---------------- battles (level 50, no EXP / items / blackout; your real party is untouched) ----------------
   const lv50 = m => { const c = G.Mon.from(Object.assign({}, m.toJSON(), { level: 50 })); c.recalc(true); c.healFull(); return c; };
   function* pickTeam(n, msg) {
-    const party = G.state.party;
-    if (party.length <= n) return party.slice();
+    const party = G.state.party, able = G.hatched(); // eggs neither battle nor travel; the party screen turns them down, too
+    if (able.length <= n) return able;
     const picked = [];
     while (picked.length < n) {
       const i = yield* G.partyScreen({ msg: msg + ' ' + (picked.length + 1) + '/' + n, pick: function* (m, k, ps) {
@@ -495,7 +495,7 @@
       const opts = ['OFFER A TRADE', 'ACCEPT AN OFFER' + (s.offers.length ? ' (' + s.offers.length + ')' : ''), 'COMPLETE A TRADE' + (s.replies.length ? ' (' + s.replies.length + ')' : ''), 'MY OFFERS (' + s.outgoing.length + ')', 'CANCEL'];
       const r = yield* G.choose(opts, { x: 150, y: 4, w: 164 });
       if (r === 0) {
-        if (G.state.party.length < 2) { yield* say(G.T("You can't trade away your only POKéMON!")); continue; }
+        if (G.hatched().length < 2) { yield* say(G.T("You can't trade away your only POKéMON!")); continue; }
         const pick = yield* pickTeam(1, 'Offer which POKéMON?'); if (!pick) continue;
         const m = pick[0];
         if (!(yield* ask(G.T('Offer {0}? It waits here safely until the trade is completed or cancelled.', m.name)))) continue;

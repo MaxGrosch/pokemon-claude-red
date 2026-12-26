@@ -2,8 +2,13 @@
 
 **Zielgruppe:** Coding Agent · **Basis:** `9d2042f` (`main`) · **Branch:** `feature/pokemon-zuechter`
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`)
-**Status:** geplant
+**Status:** umgesetzt
 **Merge:** nach Freigabe per Squash, also ein Commit auf `main`
+
+Abweichungen bei der Umsetzung:
+- Aus dem Züchter wurde eine Züchterin (Figur `middle_aged_woman`), im Haus leben zwei DITTO.
+- Eier schlüpfen nicht im TREFFPUNKT und nicht, solange das Skript eines entkommenen Trainers wartet. Sie schlüpfen beim nächsten freien Schritt danach.
+- Beim Schlüpfen fragt dieselbe Funktion nach dem Spitznamen wie beim Fangen (`G.offerNickname`).
 
 ## 1. Ziel
 

@@ -14,15 +14,16 @@
     if (s.edition !== undefined && !G.edition.known(s.edition)) return false;
     if (!G.MAPDATA.maps[s.map]) return false;
     const lvOk = m => G.DATA.species[m.species].glitch ? m.level >= 0 && m.level <= 255 : m.level >= 1 && m.level <= 100; // MISSINGNO. can be Lv0 or Lv132
-    const monOk = m => m && G.DATA.species[m.species] && lvOk(m) && Array.isArray(m.moves) && m.moves.length >= 1 && m.moves.length <= 4 && m.moves.every(x => x && G.DATA.moves[x.id]);
+    const monOk = m => m && G.DATA.species[m.species] && lvOk(m) && Array.isArray(m.moves) && m.moves.length >= 1 && m.moves.length <= 4 && m.moves.every(x => x && G.DATA.moves[x.id]) && G.breeding.validEgg(m);
     if (!Array.isArray(s.party) || s.party.length > 6 || !s.party.every(monOk)) return false;
     if (s.boxes && (!Array.isArray(s.boxes) || !s.boxes.every(b => b === null || (Array.isArray(b) && b.every(monOk))))) return false; // null: an empty box gap, repaired on load
+    if (!G.breeding.validBreeder(s.breeder, monOk)) return false;
     if (s.badges && (!Array.isArray(s.badges) || !s.badges.every(b => G.BADGES.includes(b)))) return false;
     return true;
   }
   // lines for the confirm screen; the party wraps over up to two lines of width w
   function summary(s, w) {
-    const mons = s.party.map(m => (m.nick || G.speciesName(m.species)) + ' Lv' + m.level), party = [];
+    const mons = s.party.map(m => m.egg !== undefined ? G.T('EGG') : (m.nick || G.speciesName(m.species)) + ' Lv' + m.level), party = [];
     let line = '';
     for (let i = 0; i < mons.length; i++) {
       const t = line ? line + ', ' + mons[i] : mons[i];
