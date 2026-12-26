@@ -1032,7 +1032,7 @@
     S.music('hall_of_fame');
     const team = [];
     sc.mode = 'hof';
-    for (const m of G.state.party) {
+    for (const m of G.hatched()) {
       team.push({ species: m.species, level: m.level, name: m.name });
       sc.pic = G.pokeSprite(m.species, 'front'); sc.info = [];
       for (let i = 30; i >= 0; i--) { sc.monX = i * 6; yield; }

@@ -56,6 +56,22 @@ Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
 
 `POKéMON ERHALTEN` und `ITEM ERHALTEN` sind bis auf Weiteres abgeschaltet. Bereits Erhaltenes bleibt in den Spielständen. Zum Einschalten in `src/game/extras.js` `giveaways: false` auf `true` setzen, den Server neu starten und das Spiel auf allen Geräten neu laden.
 
+## Pokémon-Züchterin
+
+Ab dem Quellorden in AZURIA CITY, im grünen Haus neben dem Supermarkt. Sie hat eigene DITTO, ein Pokémon genügt also.
+
+1. Pokémon abgeben und 500 Schritte laufen. Wer es früher holt, bekommt es ohne Ei zurück.
+2. Pokémon (kostenlos) und Ei (500 ¥) abholen, zusammen oder einzeln.
+3. Das Ei im Team tragen. Je nach Art schlüpft es nach 640 bis 5.120 Schritten als Grundform auf Level 5, die Starter nach 2.560.
+
+- VERTEIDIGUNG und SPEZIAL werden als Anlage vererbt, Attacken nicht.
+- Keine Eier gibt es von ARKTOS, ZAPDOS, LAVADOS, MEWTU, MEW und DITTO.
+- In der PC-Box brütet ein Ei nicht. Tauschen und freilassen kann man es nicht, das geschlüpfte Pokémon schon.
+- Geschlüpfte Pokémon zählen für POKéDEX und Bestenliste, Eier nicht.
+- **Nach dem Update das Spiel auf jedem Gerät neu laden.** Ältere Versionen kennen keine Eier und würden daraus besiegte Pokémon machen.
+
+Alle Werte stehen oben in `src/game/breeding.js`.
+
 ## Steuerung anpassen
 
 Im Titel- oder START-Menü `OPTION` → `STEUERUNG`:

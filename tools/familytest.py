@@ -138,7 +138,7 @@ class Family(unittest.TestCase):
         mon = lambda sp, lv, **more: {'species': sp, 'level': lv, 'moves': [], **more}
         play('Zoé', {'name': 'RED', 'badges': ['CASCADEBADGE', 'BOULDERBADGE', 'BOULDERBADGE', 'FAKE'], 'playTime': 3600 * 90, 'money': 4711, 'hallOfFame': [{}],
                      'dex': {'seen': {'PIKACHU': True, 'ABRA': True}, 'caught': {'PIKACHU': True, 'MISSINGNO': True, 'ABRA': False}},
-                     'party': [mon('PIKACHU', 20), mon('MEWTWO', 100, extra=True)], 'boxes': [[], [mon('MR_MIME', 31), mon('MISSINGNO', 255)]]})
+                     'party': [mon('PIKACHU', 20), mon('MEWTWO', 100, extra=True), mon('SNORLAX', 99, egg=0)], 'boxes': [[], [mon('MR_MIME', 31), mon('MISSINGNO', 255)]]})
         t = play('Tom', {'name': 'TOM', 'badges': ['BOULDERBADGE'], 'party': [mon('ABRA', 50)]})
         play('Neu', {'name': 'NEU', 'party': []})
         for junk in ([], 'x', None): self.assertEqual(self.api('save', {'save': junk}, t, 'PUT')[0], 400)

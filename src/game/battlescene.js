@@ -151,7 +151,7 @@
       const stat = m => m.hp <= 0 ? 'fnt' : m.status ? 'bad' : 'ok';
       const ep = this.b.e.party;
       for (let i = 0; i < 6; i++) { const x = 18 + i * 8, y = 50; if (i < ep.length) mini(x, y, stat(ep[i])); else { s.circle(x, y, 2, hex('#8a8aa0')); } }
-      if (this.menuBallsP || !this.boxes.p) { const pp = G.state.party; for (let i = 0; i < 6; i++) { const x = 262 + i * 8, y = 132 - 6; if (i < pp.length) mini(x, y, stat(pp[i])); } }
+      if (this.menuBallsP || !this.boxes.p) { const pp = G.state.party; for (let i = 0; i < 6; i++) { const x = 262 + i * 8, y = 132 - 6; if (i < pp.length && !pp[i].isEgg) mini(x, y, stat(pp[i])); } }
     }
     hpBox(s, x, y, w, h, k) {
       // base plate with angled edge

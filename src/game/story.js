@@ -182,7 +182,7 @@
   S.shake = n => { G.ow.shake = n || 6; };
   S.hasBadge = b => G.state.badges.includes(b);
   S.badgeCount = () => G.state.badges.length;
-  S.partyHas = sp => G.state.party.some(m => m.species === sp);
+  S.partyHas = sp => G.hatched().some(m => m.species === sp);
 
   // ---------------- dispatch hooks used by the overworld ----------------
   G.scripts = {

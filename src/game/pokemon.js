@@ -42,7 +42,8 @@
       else this.defaultMoves();
     }
     get sp() { return D().species[this.species]; }
-    get name() { return this.nick || this.sp.name; }
+    get isEgg() { return this.egg !== undefined; } // see src/game/breeding.js
+    get name() { return this.isEgg ? G.T('EGG') : this.nick || this.sp.name; } // an egg never says what's inside
     get types() { return this.sp.types; }
     recalc(init) {
       const sp = this.sp, L = this.level, dv = this.dv, se = this.sexp;
@@ -86,11 +87,11 @@
       this.recalc();
       return nicked;
     }
-    healFull() { this.hp = this.maxhp; this.status = null; this.sleep = 0; for (const m of this.moves) m.pp = m.max; }
+    healFull() { if (this.isEgg) return; this.hp = this.maxhp; this.status = null; this.sleep = 0; for (const m of this.moves) m.pp = m.max; }
     get fainted() { return this.hp <= 0; }
     canLearnTM(move) { return this.sp.tmhm.includes(move); }
     toJSON() {
-      return { species: this.species, level: this.level, nick: this.nick, dv: this.dv, sexp: this.sexp, exp: this.exp, hp: this.hp, status: this.status, sleep: this.sleep, moves: this.moves, ot: this.ot, otId: this.otId, extra: this.extra };
+      return { species: this.species, level: this.level, nick: this.nick, dv: this.dv, sexp: this.sexp, exp: this.exp, hp: this.hp, status: this.status, sleep: this.sleep, moves: this.moves, ot: this.ot, otId: this.otId, extra: this.extra, egg: this.egg };
     }
     static from(o) {
       const m = Object.create(Mon.prototype);

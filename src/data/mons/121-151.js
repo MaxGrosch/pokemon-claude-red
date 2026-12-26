@@ -779,6 +779,17 @@
     { t: 'p', pts: [36, 29, 39, 21, 43, 19, 48, 14, 50, 20, 47, 25, 41, 27], c: 'fireY', g: 'wingF', z: 1.9, flat: true, line: false },
   ] });
 
+  // an egg, whatever is inside (src/game/breeding.js)
+  G.defMon('_EGG', { pal: { shell: '#f6efdc', dots: '#7cc48a' }, parts: [
+    { t: 'e', x: 32, y: 38, rx: 16, ry: 19, c: 'shell', g: 'egg' },
+    { t: 'e', x: 32, y: 29, rx: 12.5, ry: 17, c: 'shell', g: 'egg' },
+    { t: 'spot', x: 25, y: 25, rx: 4, ry: 4.5, c: 'dots', on: 'egg' },
+    { t: 'spot', x: 39, y: 33, rx: 5, ry: 5.5, c: 'dots', on: 'egg' },
+    { t: 'spot', x: 24, y: 44, rx: 5, ry: 4.5, c: 'dots', on: 'egg' },
+    { t: 'spot', x: 38, y: 51, rx: 4, ry: 3, c: 'dots', on: 'egg' },
+    { t: 'spot', x: 36, y: 17, rx: 3, ry: 2.5, c: 'dots', on: 'egg' },
+  ] });
+
   G.defMon('_SUBSTITUTE', { pal: { plush: '#f4e6cc', stitch: '#b89468', cheek: '#f0b0a0' }, parts: [
     // legs and far arm
     { t: 'e', x: 38, y: 56, rx: 5, ry: 3.5, c: 'plush', g: 'legB', z: -1 },

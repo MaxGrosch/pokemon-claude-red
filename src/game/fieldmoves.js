@@ -18,7 +18,7 @@
 
   // ---------- helpers ----------
   function front() { const p = G.ow.player, [dx, dy] = G.DIRS[p.dir]; return [p.x + dx, p.y + dy]; }
-  function partyWith(mv) { return G.state.party.find(m => m.hp > 0 && m.moves.some(x => x.id === mv)) || G.state.party.find(m => m.moves.some(x => x.id === mv)); }
+  function partyWith(mv) { return G.state.party.find(m => m.hp > 0 && m.moves.some(x => x.id === mv)) || G.hatched().find(m => m.moves.some(x => x.id === mv)); }
   G.ow_rerender = function () {
     const ow = G.ow; delete G.mapRender.cache[ow.map.name];
     ow.render = G.mapRender.get(ow.map);
@@ -34,6 +34,7 @@
   // ---------- field move list for the party menu ----------
   G.fieldMovesFor = function (m) {
     const out = [];
+    if (m.isEgg) return out;
     for (const mv of m.moves) {
       const f = FIELD[mv.id];
       if (f) out.push({ name: G.moveName(mv.id), use: (mon, ps) => f(mon, ps) });

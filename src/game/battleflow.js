@@ -19,12 +19,15 @@
   // ---------------- naming ----------------
   G.nameEntry = function* (prompt, def, max) { return G.namingScreen ? (yield* G.namingScreen(prompt, def, max || 10)) : def; };
 
-  G.receiveMon = function* (m, ui) {
-    const say = t => ui && ui.msg ? ui.msg(t) : G.say(t);
+  G.offerNickname = function* (m, ui) {
     const q = G.T('Do you want to give a nickname to {0}?', m.sp.name);
     let nick = false;
     if (ui && ui.askYesNo) nick = yield* ui.askYesNo(q); else nick = yield* G.ask(q);
     if (nick) { const n = yield* G.nameEntry(G.T("{0}'s nickname?", m.sp.name), m.sp.name, 10); if (n && n !== m.sp.name) m.nick = n; }
+  };
+  G.receiveMon = function* (m, ui) {
+    const say = t => ui && ui.msg ? ui.msg(t) : G.say(t);
+    yield* G.offerNickname(m, ui);
     if (G.state.party.length < 6) { G.state.party.push(m); return 'party'; }
     const box = G.currentBox();
     if (box.length >= 20) { yield* say(G.T('The POKéMON BOX is full! It can\'t accept any more POKéMON!')); return 'full'; }
