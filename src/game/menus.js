@@ -1,4 +1,4 @@
-// Start menu, Pokédex, trainer card, options, save/load and the naming keyboard.
+// Start menu, trainer card, options, save/load and the naming keyboard.
 (function (G) {
   'use strict';
   const { hex, shade, mix } = G.gfx;
@@ -163,68 +163,5 @@
     try { yield* G.engine.run(scene); } finally { if (G.input.setTextMode) G.input.setTextMode(false); }
     G.lastNameBuf = nb ? nb.bytes() : null;
     return name.trim() || def;
-  };
-
-  // ---------------- Pokédex ----------------
-  G.pokedex = function* () {
-    const D = G.DATA, S = G.state;
-    let sel = 0, top = 0;
-    const scene = { opaque: true, t: 0, done: false, update(f) {
-      this.t++; if (!f) return;
-      const I = G.input, Pt = G.pointer;
-      if (Pt && (Pt.moved || Pt.pressed) && Pt.inside) { // hover/tap an entry (click opens it as A); the wheel scrolls
-        let hit = -1;
-        for (let i = 0; i < 8 && top + i < 151; i++) if (Pt.in(9, 9 + i * 20, 170, 20)) hit = top + i;
-        if (hit >= 0) sel = hit; else if (Pt.pressed) Pt.consume();
-      }
-      if (I.repeat('up')) sel = Math.max(0, sel - 1); if (I.repeat('down')) sel = Math.min(150, sel + 1);
-      if (I.repeat('left')) sel = Math.max(0, sel - 7); if (I.repeat('right')) sel = Math.min(150, sel + 7);
-      if (sel < top) top = sel; if (sel > top + 7) top = sel - 7;
-      if (I.pressed.b) this.done = true;
-      if (I.pressed.a) { const sp = D.dexOrder[sel + 1]; if (S.dex.seen[sp]) { this.open = sp; } }
-    }, draw(s) {
-      G.menuBg(s, '#d84848', '#c83838', 0);
-      G.ui.frame(s, 4, 4, 180, 172, 'red');
-      for (let i = 0; i < 8; i++) {
-        const n = top + i + 1; if (n > 151) break;
-        const sp = D.dexOrder[n], seen = S.dex.seen[sp], caught = S.dex.caught[sp], y = 12 + i * 20;
-        if (n - 1 === sel) s.rect(9, y - 3, 170, 18, hex('#f8e0c0'));
-        F.drawSmall(s, String(n).padStart(3, '0'), 24, y + 3, INK);
-        if (caught) G.drawBall(s, 46, y + 5, 'POKE_BALL', 0);
-        G.ui.text(s, seen ? D.species[sp].name : '----------', 56, y);
-      }
-      const sp = D.dexOrder[sel + 1];
-      G.ui.frame(s, 188, 4, 128, 110);
-      if (S.dex.seen[sp]) s.blit(G.pokeSprite(sp, 'front'), 220, 20 + Math.round(Math.sin(this.t / 20))); else G.ui.text(s, '?', 250, 50);
-      G.ui.frame(s, 188, 116, 128, 60);
-      G.ui.text(s, G.T('SEEN  {0}', Object.keys(S.dex.seen).length), 200, 126);
-      G.ui.text(s, G.T('OWN   {0}', Object.keys(S.dex.caught).length), 200, 144);
-    } };
-    G.engine.push(scene);
-    while (!scene.done) {
-      if (scene.open) { const sp = scene.open; scene.open = null; yield* G.dexPage(sp); }
-      yield;
-    }
-    G.engine.pop(scene);
-  };
-  G.dexPage = function* (sp, fromCatch) {
-    const d = G.DATA.species[sp], caught = G.state.dex.caught[sp];
-    const scene = { opaque: true, t: 0, done: false, update(f) { this.t++; if (f && this.t > 10 && (G.input.pressed.a || G.input.pressed.b)) this.done = true; }, draw(s) {
-      G.menuBg(s, '#e8e0c8', '#dcd2b8', this.t);
-      G.ui.frame(s, 4, 4, 312, 100, 'red');
-      s.blit(G.pokeSprite(sp, 'front'), 16, 22);
-      G.ui.text(s, G.T('No.{0}  {1}', String(d.dex).padStart(3, '0'), d.name), 100, 16);
-      G.ui.text(s, G.T('{0} POKéMON', d.cat || '???'), 100, 34);
-      if (caught) {
-        const [h, w] = d.metric || [0, 0], dec = n => (n / 10).toFixed(1).replace('.', ','); // metric: src/core/i18n.js
-        G.ui.text(s, d.metric ? G.T('HT  {0} m', dec(h)) : `HT  ${d.ht[0]}'${String(d.ht[1]).padStart(2, '0')}"`, 100, 54);
-        G.ui.text(s, d.metric ? G.T('WT  {0} kg', dec(w)) : `WT  ${(d.wt / 10).toFixed(1)} lb`, 100, 70);
-      }
-      d.types.forEach((t, i) => { const c = hex(G.TYPE_COL[t]); s.rect(220 + i * 46, 54, 42, 12, P.outline); s.rect(221 + i * 46, 55, 40, 10, c); F.draw(s, G.typeName(t), 223 + i * 46, 56, P.white, shade(c, -0.4)); });
-      G.ui.frame(s, 4, 106, 312, 70);
-      const txt = caught ? ((G.DEX_TEXT && G.DEX_TEXT[sp]) || '') : G.T('No further data. Catch this POKéMON to learn more.');
-      F.wrap(txt, 290).slice(0, 4).forEach((l, i) => G.ui.text(s, l, 14, 114 + i * 14));
-    } };
-    yield* G.engine.run(scene);
   };
 })(window.G);

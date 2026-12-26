@@ -65,6 +65,14 @@ Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
 - **Felsen:** A drücken, dann fragt das Spiel nach STÄRKE.
 - **TM, VM und Steine:** Das Team zeigt vor dem Einsatz, wer sie nutzen kann.
 
+## POKéDEX
+
+- **FUNDORT:** Im Eintrag nach rechts drücken oder den Reiter antippen. Die Karte zeigt die Orte, die Liste daneben Begegnungsart, Level und Häufigkeit. Mit HOCH und RUNTER geht es durch die Orte.
+- **Häufigkeit:** Sie gilt je Begegnung dieser Art. „GRAS 25%“ heißt: Jedes vierte wilde Pokémon im Gras dort. Eine Spanne wie 10-25% steht für verschiedene Etagen.
+- **Kein wilder Fundort?** Dann steht dort Geschenk, Tausch, Spielhalle, Entwicklung oder die andere Edition.
+- **NACH GEBIET:** SELECT oder der Knopf unten rechts. Zeigt je Gebiet, wie viele Arten ihr schon habt. Einmalige Pokémon wie ZAPDOS zählen nicht mit.
+- **Ruf:** beim Öffnen und mit A.
+
 ## Pokémon-Züchterin
 
 Ab dem Quellorden in AZURIA CITY, im grünen Haus neben dem Supermarkt. Sie hat eigene DITTO, ein Pokémon genügt also.

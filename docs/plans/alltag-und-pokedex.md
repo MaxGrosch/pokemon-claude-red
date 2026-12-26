@@ -3,7 +3,7 @@
 **Zielgruppe:** Coding Agent · **Basis:** `8518bcc` (`main`)
 **Branches:** A = `feature/alltag`, danach B = `feature/pokedex-fundorte` vom neuen `main`
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`)
-**Status:** Teil A umgesetzt auf `feature/alltag`, Teil B geplant
+**Status:** Teil A in `main`, Teil B umgesetzt auf `feature/pokedex-fundorte`
 **Merge:** je Teil nach Freigabe per Squash, also zwei Commits auf `main`
 
 ## 1. Ziel und Regeln
@@ -146,7 +146,7 @@ Einmal je Edition berechnet und gemerkt, erst beim ersten Öffnen des Pokédex.
 | Quelle | Ergebnis |
 |---|---|
 | `G.EDITIONS[ed].wild[map] \|\| G.DATA.wild[map]` | Gras oder Höhle, Wasser. Häufigkeit = Summe der `slotChances` je Art ÷ 256 |
-| `G.DATA.superRod` | SUPERANGEL je Karte |
+| `G.DATA.superRod` | SUPERANGEL je Karte, aber nur mit Wasser (AZURIA-HÖHLE 2F hat Daten, aber keins) |
 | `goodRod`, KARPADOR | „überall am Wasser“, ohne Kartenmarken |
 | `obj.mon` in den Karten | feste Pokémon: MEWTU, ARKTOS, ZAPDOS, LAVADOS, VOLTOBAL, LEKTROBAL |
 | `species.evos` | „entwickelt sich aus …“ mit Level, Stein oder Tausch |
@@ -163,7 +163,10 @@ Einmal je Edition berechnet und gemerkt, erst beim ersten Öffnen des Pokédex.
 ### 5.2 Kartenansicht: `townmap.js` aufteilen
 `G.townMap = { size(), draw(s, x, y, t, { marks }) }` herauslösen. TOWN MAP, FLIEGEN und Fundort zeichnen damit dieselbe Karte. Für TOWN MAP und FLIEGEN darf sich kein Pixel ändern (Bildvergleich vor und nach dem Umbau).
 
-### 5.3 Pokédex-Bildschirme (`menus.js`)
+### 5.3 Pokédex-Bildschirme (`pokedex.js`)
+
+**Umgesetzt (abweichend):** Der Pokédex ist aus `menus.js` in eine eigene Datei gezogen. Im Reiter FUNDORT blättern HOCH/RUNTER durch die Orte statt durch die Einträge, der gewählte Ort leuchtet auf der Karte. Der Ruf wartet beim Blättern einen Moment. Einmalige Pokémon stehen im Eintrag, zählen aber nicht zum Gebiet.
+
 | Bildschirm | Bedienung |
 |---|---|
 | Liste nach Nummer | wie heute, SELECT oder Tippen auf den Reiter wechselt zu NACH GEBIET |
