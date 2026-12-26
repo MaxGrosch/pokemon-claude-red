@@ -67,7 +67,7 @@ const wild = (sp, o) => { // a wild battle without a screen
   const b = wild('MEWTWO'); eq(run(b.useItem('MASTER_BALL')), 'caught', 'caught with a full active box');
   eq([S.box, S.boxes[1].map(m => m.species), S.bag[0].n], [1, ['MEWTWO'], 1], 'it waits in BOX 2, which is active now'); ok(b.msgs.includes(G.T('The BOX was full. Switched to BOX {0}.', 2)), 'and the player is told');
   fill(S); const all = total(S), c = wild('MEWTWO');
-  eq([run(c.useItem('MASTER_BALL')), S.bag[0].n, total(S), c.msgs.length], ['cancel', 1, all, 1], '246 POKéMON: neither the BALL nor the turn is spent');
+  eq([run(c.useItem('MASTER_BALL')), G.bag.count('MASTER_BALL'), total(S), c.msgs.length], ['cancel', 1, all, 1], '246 POKéMON: neither the BALL nor the turn is spent');
   ok(!run(wild('MEW').useItem('MASTER_BALL')).includes('caught') && !S.dex.caught.MEW, 'and the POKéDEX stays as it was');
   const t = wild('MEW', { type: 'trainer', trainer: { displayName: 'X' } }); eq(run(t.useItem('MASTER_BALL')), 'used', 'a trainer still blocks the BALL first');
   // the SAFARI ZONE lends its balls out of a counter
