@@ -38,6 +38,18 @@ function pickRow(fn, what) {
 }
 const open = () => { const t = G.spawnScript(X.menu(), 'extras'); until(isMenu, 'EXTRAS'); return t; };
 
+// ---------------- the menu as it ships: nothing to give away ----------------
+{
+  const rows = () => top().items.map(r => String(r).split(':')[0]), SHIPPED = ['REMIND MOVE', 'EXP SHARE', 'SPEED ×2', 'CANCEL'];
+  eq(X.giveaways, false, 'giveaways are off by default');
+  const S = fresh(), had = JSON.stringify([S.party, S.boxes, S.bag, S.pc, S.dex]);
+  press('start'); pickMenu('EXTRAS'); until(() => isMenu() && rows()[0] === 'REMIND MOVE', 'EXTRAS from START'); eq(rows(), SHIPPED, 'only the harmless rows'); shot('extras-off');
+  pickMenu('SPEED'); until(isMenu, 'still open'); ok(S.options.turbo && String(top().items[top().sel]).startsWith('SPEED'), 'speed on, cursor stays'); pickMenu('SPEED'); eq(S.options.turbo, false, 'speed off');
+  pickMenu('EXP SHARE'); eq(S.options.expShare, false, 'EXP SHARE off'); pickMenu('EXP SHARE'); eq(S.options.expShare, true, 'EXP SHARE on');
+  pickMenu('REMIND'); until(() => top().constructor.name === 'PartyScreen', 'party for the reminder'); press('b'); until(isMenu, 'back'); eq(rows(), SHIPPED, 'back in the same menu');
+  eq(JSON.stringify([S.party, S.boxes, S.bag, S.pc, S.dex]), had, 'nothing was handed out');
+}
+X.giveaways = true; // the rest keeps the switched-off functions working, for the day they come back
 // ---------------- items ----------------
 {
   const S = fresh(), l = X.itemList();

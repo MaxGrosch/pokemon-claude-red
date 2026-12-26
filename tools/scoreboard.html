@@ -90,7 +90,7 @@ async function load() {
     const r = await fetch('/api/scoreboard', { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); if (!r.ok) throw new Error(r.status);
     const { players } = await r.json();
     body.replaceChildren(...players.map(line)); $('board').hidden = !players.length; $('empty').hidden = !!players.length;
-    $('note').className = ''; $('note').textContent = 'Zeigt den letzten gespeicherten Stand. Pokémon aus POKéMON ERHALTEN zählen nicht.';
+    $('note').className = ''; $('note').textContent = 'Zeigt den letzten gespeicherten Stand. Mit EXTRAS erzeugte Pokémon zählen nicht.';
   } catch (e) { $('note').className = 'bad'; $('note').textContent = 'Der Server antwortet gerade nicht. Neuer Versuch in 10 Sekunden.'; }
   if (!document.hidden) timer = setTimeout(load, EVERY);
 }

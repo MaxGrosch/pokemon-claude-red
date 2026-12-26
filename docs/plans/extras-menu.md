@@ -3,6 +3,8 @@
 **Zielgruppe:** Coding Agent · **Branch:** `feature/extras-menu` · **Basis:** `5aedbfe`
 **Nutzung:** privat, im Familienkreis, lokal gestartet
 
+**Nachtrag:** GET POKéMON und GET ITEM sind seit Dezember 2026 abgeschaltet (`G.extras.giveaways`).
+
 **Status:** umgesetzt. Abweichungen vom Plan:
 - Die Engine hat eine eigene Funktion `tick()` (Schritt plus Zusatzschritt), damit die Tests dieselbe Schleife prüfen wie der Browser.
 - `ListPicker` kennt zusätzlich `checked(row)` für Kästchen und `onPick`, um beim Umschalten offen zu bleiben.

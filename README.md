@@ -126,11 +126,10 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
   - battles and trades with friends through shareable links, and a two-player versus mode on one screen.
 - **Who's That Pokémon?** A daily and endless silhouette quiz.
 - **EXTRAS** in the START menu (once you have your first Pokémon):
-  - **GET POKéMON**: any of the 151 at any level, with up to four of the moves it could know by then. A full party sends it to the PC. These don't count for the Pokédex or the family scoreboard, even evolved or traded.
-  - **GET ITEM**: any usable item. What doesn't fit in the bag goes to the PC. Story items ask first, as they can skip events.
   - **REMIND MOVE**: teaches a POKéMON again what it, or its earlier forms, could have learned by now.
   - **EXP SHARE**: on by default. Everyone who fought gets full EXP., the rest of the party a quarter. Off brings back the original rules.
   - **SPEED ×2**: walking, dialogue and battles at double speed, available from the start. Menus and online play keep normal speed.
+  - *Switched off for now:* GET POKéMON (any of the 151) and GET ITEM. `giveaways: true` in `src/game/extras.js` brings them back. POKéMON made with them stay in the saves, but never count for the Pokédex or the family scoreboard, even evolved or traded.
 - **Comfort from later generations:**
   - ▲ / ▼ / × beside each move shows whether it's super effective, not very effective or useless against the foe;
   - a bag with four pockets and no slot limit (left/right to switch), and machines that never wear out;
@@ -231,7 +230,7 @@ drivers are built on top of it:
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
 | `node tools/komforttest.js` | House rules and comfort features: type changes, critical hits, EXP SHARE, move hints, bag pockets, machines, the SELECT item, the move reminder, rematches. |
 | `node tools/controlstest.js` | CONTROLS: rules for keys, the input layer, the screens, and syncing with an account (offline, late answers, changing players). |
-| `node tools/extrastest.js` | The EXTRAS menu: every item, all 151 POKéMON and their moves, full boxes, the screens by button, double speed. |
+| `node tools/extrastest.js` | The EXTRAS menu as it ships, and the switched-off GET POKéMON and GET ITEM: every item, all 151 POKéMON and their moves, full boxes, the screens by button, double speed. |
 | `node tools/langtest.js` | The German layer: every name and sentence translated, no value lost, nothing English left over, all characters in the font, rows that fit. |
 | `node tools/editiontest.js` | Red and Blue: the data, separate saves, older saves and links, trades between the two. |
 | `node tools/editionsync.js` | The same in a browser (needs Playwright): logging in and out, several players and devices, a server that's away. |
