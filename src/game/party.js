@@ -26,8 +26,14 @@
     s.rect(x, y, 19, 7, P.outline); s.rect(x + 1, y + 1, 17, 5, hex(col)); F.drawSmall(s, G.T(st), x + 2, y + 1, P.white);
   }
   G.statusTag = statusTag;
+  function noteTag(s, x, y, w, note) { // a word in place of the HP
+    s.rect(x - 1, y, w + 2, 11, P.outline); s.rect(x, y + 1, w, 9, hex(note.color));
+    F.drawSmall(s, note.text, x + ((w - F.measureSmall(note.text)) >> 1), y + 3, P.white);
+  }
 
   // ---------------- party screen ----------------
+  // options: pick (what A does), battle, forced, eggs (they may be picked), msg, sel, and
+  // note: m => ({ text, color }) or null, shown on each POKéMON's plate instead of its HP
   class PartyScreen {
     constructor(o) {
       this.o = o || {}; this.opaque = true; this.t = 0;
@@ -124,13 +130,14 @@
       }
       const icon = G.pokeSprite(egg ? '_EGG' : m.species, 'front', 32);
       const bob = sel && !fainted ? (Math.floor(this.t / 8) % 2) * -2 : 0;
-      const tc = P.white, sh = shade(base, -0.45);
+      const tc = P.white, sh = shade(base, -0.45), note = this.o.note ? this.o.note(m) : null;
       if (i === 0) {
         s.blit(icon, x + 2, y + 2 + bob);
         F.draw(s, m.name, x + 38, y + 8, tc, sh);
         if (egg) return;
         F.drawSmall(s, G.T('Lv{0}', m.level), x + 38, y + 22, tc, sh);
         if (m.status || fainted) statusTag(s, x + 70, y + 21, fainted ? 'FNT' : m.status);
+        if (note) { noteTag(s, x + 38, y + 38, 66, note); return; }
         hpBar(s, x + 38, y + 36, 66, m.hp / m.maxhp);
         const t = m.hp + '/' + m.maxhp; F.drawSmall(s, t, x + w - 8 - F.measureSmall(t), y + 44, tc, sh);
       } else {
@@ -139,6 +146,7 @@
         if (egg) return;
         F.drawSmall(s, G.T('Lv{0}', m.level), x + 32, y + 16, tc, sh);
         if (m.status || fainted) statusTag(s, x + 58, y + 15, fainted ? 'FNT' : m.status);
+        if (note) { noteTag(s, x + 108, y + 8, 66, note); return; }
         hpBar(s, x + 108, y + 8, 60, m.hp / m.maxhp);
         const t = m.hp + '/' + m.maxhp; F.drawSmall(s, t, x + 168 - F.measureSmall(t), y + 15, tc, sh);
       }

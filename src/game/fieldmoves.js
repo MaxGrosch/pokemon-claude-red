@@ -60,9 +60,8 @@
     },
     STRENGTH: function* (m, ps) {
       if (!hasBadge('RAINBOWBADGE')) { yield* ps.say(G.T('No! A new BADGE is required.')); return; }
-      G.ow.strength = true;
       ps.done = true; ps.result = -2;
-      yield* G.say(G.T('{0} used STRENGTH.', m.name)); yield* G.say(G.T('{0} can move boulders.', m.name));
+      yield* doStrength(m);
       return 'close';
     },
     FLASH: function* (m, ps) {
@@ -112,6 +111,10 @@
     }
     S.setCell(fx, fy, 'grass', true);
     yield* G.engine.wait(20);
+  }
+  function* doStrength(m) { // lasts until the player is back outdoors
+    G.ow.strength = true;
+    yield* G.say(G.T('{0} used STRENGTH.', m.name)); yield* G.say(G.T('{0} can move boulders.', m.name));
   }
   function* doSurf(m) {
     const ow = G.ow, p = ow.player;
@@ -169,6 +172,14 @@
     return null;
   };
 
+  // talking to a boulder: those are actors, not map tiles (src/game/story.js)
+  G.boulderInteract = function* () {
+    const text = G.TEXT.BoulderText || G.T('Moving this will take STRENGTH!'), mon = partyWith('STRENGTH');
+    if (G.ow.strength) yield* G.say(G.T('The boulders can be moved now.'));
+    else if (!mon || !hasBadge(BADGE_FOR.STRENGTH)) yield* G.say(text);
+    else if (yield* G.ask(G.T('{0}\fWould you like to use STRENGTH?', text))) yield* doStrength(mon);
+  };
+
   // IsBikeRidingAllowed: outdoor, forest, cave, underground-path and dock tilesets, plus Route 23 and Indigo Plateau
   const BIKE_TILESETS = new Set(['Overworld', 'Forest', 'Underground', 'ShipPort', 'Cavern']);
   G.bikeAllowed = map => BIKE_TILESETS.has(map.tsName) || map.name === 'Route23' || map.name === 'IndigoPlateau';
@@ -191,9 +202,9 @@
       if (G.ow.map.outdoor || !/Cave|Moon|Tunnel|Forest|Seafoam|Victory|Mansion|Tower|Hideout|SilphCo|PowerPlant|Diglett|SafariZone/.test(G.ow.map.name)) { yield* scr.say(G.T("Can't use that here.")); return; }
       G.bag.remove('ESCAPE_ROPE', 1); scr.done = true; G.closeMenus = true; yield* escapeTo();
     },
-    REPEL: function* (scr) { G.bag.remove('REPEL', 1); G.state.repel = 100; yield* scr.say(G.T('REPEL\'s effect lingers around you.')); },
-    SUPER_REPEL: function* (scr) { G.bag.remove('SUPER_REPEL', 1); G.state.repel = 200; yield* scr.say(G.T('REPEL\'s effect lingers around you.')); },
-    MAX_REPEL: function* (scr) { G.bag.remove('MAX_REPEL', 1); G.state.repel = 250; yield* scr.say(G.T('REPEL\'s effect lingers around you.')); },
+    REPEL: scr => G.repel.fromBag('REPEL', scr),
+    SUPER_REPEL: scr => G.repel.fromBag('SUPER_REPEL', scr),
+    MAX_REPEL: scr => G.repel.fromBag('MAX_REPEL', scr),
     TOWN_MAP: function* () { if (G.townMapScreen) yield* G.townMapScreen({}); },
     POKE_FLUTE: function* (scr) {
       scr.done = true; G.closeMenus = true;

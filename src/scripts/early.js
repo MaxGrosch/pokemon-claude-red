@@ -219,14 +219,7 @@
   })();
 
   // Mt. Moon B2F: no wild battles in the fossil area once the Super Nerd is beaten (BIT_NO_BATTLES)
-  if (G.encounters && !G.encounters._earlyWrapped) {
-    const orig = G.encounters.check;
-    G.encounters.check = function (map, x, y, surfing) {
-      if (map.name === 'MtMoonB2F' && G.flag('EVENT_BEAT_MT_MOON_EXIT_SUPER_NERD') && x >= 11 && x <= 14 && y >= 5 && y <= 8) return false;
-      return orig.call(this, map, x, y, surfing);
-    };
-    G.encounters._earlyWrapped = true;
-  }
+  G.encounters.noBattlesAt((map, x, y) => map.name === 'MtMoonB2F' && G.flag('EVENT_BEAT_MT_MOON_EXIT_SUPER_NERD') && x >= 11 && x <= 14 && y >= 5 && y <= 8);
 
   // ======================================================================
   // Route 2

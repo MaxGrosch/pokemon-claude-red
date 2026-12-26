@@ -89,4 +89,89 @@ const wild = (sp, o) => { // a wild battle without a screen
   E.scenes.length = 1; E.tasks.length = 0; G.scriptRunning = 0; S.boxes[4].pop(); S.box = 0; open('MY OFFERS', 1); pickMenu(G.speciesName('ABRA')); pickMenu('TAKE BACK'); until(() => !so.outgoing.length, 'taken back', 'a'); eq([S.box, S.boxes[4][19].species], [4, 'ABRA'], 'back in the box with room');
 }
 
+// ---------------- poison ----------------
+{
+  const S = fresh(), walk = n => { for (let i = 0; i < n && !G.scriptRunning; i++) G.ow.onPlayerStep(); }, sick = (sp, hp) => { const m = mk(sp, 20); m.status = 'PSN'; m.hp = hp; return m; };
+  S.party = [sick('PIKACHU', 3), sick('PIDGEY', 2), mk('EEVEE', 20), sick('RATTATA', 0)]; const hp = () => S.party.map(m => m.hp), full = S.party[2].hp;
+  walk(3); eq(hp(), [3, 2, full, 0], 'nothing before the fourth step'); walk(1); eq(hp(), [2, 1, full, 0], '1 HP on the fourth');
+  eq(S.party.map(m => m.status), ['PSN', null, null, 'PSN'], 'over at 1 HP; a fainted one is left alone'); until(isText, 'a message'); ok(words().includes(G.speciesName('PIDGEY')), 'and says so'); quiet('a');
+  walk(4); eq([S.party[0].hp, S.party[0].status], [1, null], 'the next one three steps later'); quiet('a'); walk(40); eq(hp(), [1, 1, full, 0], 'and that was it');
+  S.party = [sick('PIKACHU', 1), sick('PIDGEY', 2)]; S.steps = 3; walk(1); eq([hp(), S.party.map(m => m.status)], [[1, 1], [null, null]], 'two at once, one of them out of battle with 1 HP'); quiet('a'); ok(S.money === 3000 && G.ow.map.name === 'PalletTown', 'nobody blacks out');
+  S.party = [sick('PIKACHU', 2)]; S.steps = 3; G.ow.player.scripted = true; walk(1); eq([S.party[0].hp, G.scriptRunning], [2, 0], 'a scene that moves the player is not interrupted'); G.ow.player.scripted = false;
+}
+{ // the message on a doorstep must not swallow the door
+  const S = fresh('PalletTown', 5, 6, 'up'), w = G.ow.map.warps.find(w => w.to === 'RedsHouse1F'); G.ow.load('PalletTown', w.x, w.y + 1, 'up'); S.steps = 3; S.party[0].hp = 2; S.party[0].status = 'PSN';
+  H.hold(G, ['up'], 14); until(isText, 'the message at the door'); until(() => G.ow.map.name === 'RedsHouse1F', 'inside', 'a'); quiet('a');
+}
+
+// ---------------- REPEL ----------------
+{
+  const S = fresh('Route1', 10, 20), R = G.repel, spot = [10, 20]; S.bag = [{ id: 'REPEL', n: 3 }, { id: 'MAX_REPEL', n: 1 }];
+  const step = () => G.encounters.check(G.ow.map, ...spot, false), scr = { say: function* (t) { scr.t = t; } };
+  run(G.useItemField('REPEL', scr)); eq([S.repel, S.repelItem, G.bag.count('REPEL')], [100, 'REPEL', 2], 'REPEL: 100 steps');
+  for (let i = 0; i < 60; i++) step(); run(G.useItemField('MAX_REPEL', scr)); eq([S.repel, S.repelItem, G.bag.count('MAX_REPEL')], [40, 'REPEL', 1], 'a second one is refused and kept'); ok(scr.t.includes('40'), 'with the steps left: ' + scr.t);
+  for (let i = 0; i < 39; i++) ok(!step(), 'still working'); eq(step(), true, 'step 100 ends it'); until(isText, 'worn off');
+  until(isMenu, 'another?', 'a'); ok(top().sel === 0, 'YES is preselected'); shot('repel'); press('a'); quiet('a'); eq([S.repel, S.repelItem, G.bag.count('REPEL')], [100, 'REPEL', 1], 'YES uses the same kind');
+  S.repel = 1; step(); until(isMenu, 'another?', 'a'); press('b'); quiet('b'); eq([S.repel, S.repelItem, G.bag.count('REPEL')], [0, null, 1], 'NO keeps it');
+  const last = plain(true, function* () { S.repel = 0; S.bag = [{ id: 'MAX_REPEL', n: 1 }]; R.use('MAX_REPEL'); eq(S.repel, 250, 'MAX REPEL'); S.repel = 0; yield* R.wornOff(); }); eq(last.said.length, 1, 'none left of that kind: no question');
+  S.repel = 1; delete S.repelItem; S.bag = [{ id: 'REPEL', n: 1 }]; ok(R.tick() && plain(true, R.wornOff).said.length === 1 && G.bag.has('REPEL'), 'a save from before: just the message');
+  ok(!R.tick() && S.repel === 0, 'and it stays at 0');
+  S.bag = [{ id: 'SUPER_REPEL', n: 1 }]; R.use('SUPER_REPEL'); G.saveGame(); const l = G.loadSave(); eq([l.repel, l.repelItem], [200, 'SUPER_REPEL'], 'saved and loaded');
+  const link = (o) => { const p = JSON.parse(G.slots.get(S.edition, 'save')); Object.assign(p, o); return R.valid(p); };
+  eq([link({}), link({ repel: undefined, repelItem: undefined }), link({ repel: 9999 }), link({ repel: -1 }), link({ repel: 1.5 }), link({ repel: '5' }), link({ repelItem: 'MASTER_BALL' }), link({ repelItem: 'toString' })], [true, true, false, false, false, false, false, false], 'imported saves are checked');
+}
+{ // places without wild POKéMON, asked through the check the game really uses
+  const S = fresh(), spawn = G.spawnScript; let hits = 0; G.noEncounters = false; G.spawnScript = g => { hits++; g.return(); };
+  const roll = (map, x, y, n) => { hits = 0; const m = G.maps.getMap(map); for (let i = 0; i < n; i++) G.encounters.check(m, x, y, false); return hits; };
+  try {
+    ok(roll('MtMoonB2F', 12, 6, 2000) > 0, 'MT.MOON before the fossils'); S.flags.EVENT_BEAT_MT_MOON_EXIT_SUPER_NERD = true; eq(roll('MtMoonB2F', 12, 6, 2000), 0, 'quiet at the fossils after the SUPER NERD'); ok(roll('MtMoonB2F', 20, 20, 2000) > 0, 'but not elsewhere');
+    eq(roll('PokemonTower5F', 10, 8, 2000), 0, 'the purified zone is quiet'); ok(roll('PokemonTower5F', 5, 8, 2000) > 0, 'the rest of the floor is not');
+    S.repel = 10; roll('MtMoonB2F', 12, 6, 5); eq(S.repel, 10, 'and REPEL does not run down there'); S.repel = 0;
+  } finally { G.spawnScript = spawn; G.noEncounters = true; }
+}
+
+// ---------------- replacing HM moves ----------------
+{
+  const HMS = { CUT: 'HM_CUT', FLY: 'HM_FLY', SURF: 'HM_SURF', STRENGTH: 'HM_STRENGTH', FLASH: 'HM_FLASH' }; eq(Object.keys(HMS).sort(), D.hmMoves.slice().sort(), 'five of them');
+  const knows = (m, id) => m.moves.some(x => x.id === id), fits = id => D.dexOrder.find(sp => sp && D.species[sp].tmhm.includes(id) && D.species[sp].tmhm.includes('REST'));
+  for (const id in HMS) {
+    const S = fresh(), m = mk(fits(id), 30); m.moves = []; [id, 'TACKLE', 'GROWL', 'TAIL_WHIP'].forEach(x => m.addMove(x)); m.moves[0].pp = 2; S.party = [m];
+    const teach = mv => plain(true, function* () { // YES to everything; the first move is chosen once, then B
+      let first = true; G.choose = function* () { if (first) { first = false; return 0; } return -1; }; return yield* G.learnMoveFlow(m, mv, null, { keepPP: true }); });
+    S.pc = [{ id: HMS[id], n: 1 }]; let r = teach('REST'); ok(knows(m, id) && !knows(m, 'REST') && r.said.some(t => t.includes(G.moveName(id)) && t.includes(G.T('BAG'))), id + ' stays while its HM is in the PC');
+    S.pc = []; S.bag = [{ id: HMS[id], n: 1 }]; r = teach('REST'); eq([r.result, knows(m, id), knows(m, 'REST'), m.moves[0].pp], [true, false, true, 2], id + ' can go with the HM in the BAG');
+    teach(id); eq([knows(m, id), m.moves[0].pp], [true, 2], id + ' comes back, without fresh PP');
+  }
+  const S = fresh(), odd = mk('RATTATA', 30); S.bag = [{ id: 'HM_SURF', n: 1 }]; odd.moves = [{ id: 'SURF', pp: 5, max: 15, ups: 0 }]; ok(!G.canForget(odd, 'SURF') && G.canForget(odd, 'TACKLE'), 'one that could never relearn it keeps it');
+}
+
+// ---------------- STRENGTH at the boulder ----------------
+{
+  const isRock = a => a.sprite === 'boulder' && !a.hidden, map = 'VictoryRoad1F';
+  const at = () => { // next to a boulder with room behind it
+    const S = fresh(map, 8, 17, 'up'), ow = G.ow, free = (x, y) => ow.map.inside(x, y) && ow.map.passable(x, y) && !ow.actorAt(x, y);
+    for (const b of ow.actors.filter(isRock)) for (const d of ['up', 'down', 'left', 'right']) { const [dx, dy] = G.DIRS[d]; if (free(b.x - dx, b.y - dy) && free(b.x + dx, b.y + dy)) { Object.assign(ow.player, { x: b.x - dx, y: b.y - dy, dir: d }); H.runFrames(G, 10); return { S, b, d, x: b.x, y: b.y }; } }
+    ok(false, 'a boulder to push'); return null;
+  };
+  let p = at(); press('a'); until(isText, 'text'); eq(words(), G.TEXT.BoulderText, 'without STRENGTH: the old text'); quiet('b');
+  const strong = () => { const m = mk('MACHOP', 40); m.moves = []; m.addMove('STRENGTH'); return m; };
+  p = at(); p.S.party = [strong()]; press('a'); until(isText, 'text'); eq(words(), G.TEXT.BoulderText, 'without the badge, too'); quiet('b');
+  p.S.badges = ['RAINBOWBADGE']; press('a'); until(isMenu, 'question', 'a'); shot('boulder'); press('b'); quiet('b'); ok(!G.ow.strength, 'NO changes nothing');
+  press('a'); until(isMenu, 'question', 'a'); press('a'); quiet('a'); ok(G.ow.strength, 'YES'); H.runFrames(G, 10);
+  press('a'); until(isText, 'text'); eq(words(), G.T('The boulders can be moved now.'), 'told only once'); quiet('b');
+  H.hold(G, [p.d], 30); H.runFrames(G, 40); ok(p.b.x !== p.x || p.b.y !== p.y, 'and it moves');
+}
+
+// ---------------- who can use it ----------------
+{
+  const S = fresh(), fit = G.bag.fit; S.party = [mk('PIKACHU', 50), mk('CATERPIE', 5), mk('EEVEE', 20), mk('GYARADOS', 40), Object.assign(mk('ODDISH', 25), { hp: 0 }), mk('ABRA', 10)];
+  S.party[5].egg = 500; S.party[5].hp = 0; S.party[3].addMove('SURF') || S.party[3].replaceMove(0, 'SURF');
+  eq(S.party.map(m => fit('HM_SURF', m)), ['cannot', 'cannot', 'cannot', 'knows', 'cannot', null], 'SURF');
+  eq(S.party.map(m => fit('THUNDER_STONE', m)), ['can', 'cannot', 'can', 'cannot', 'cannot', null], 'THUNDER STONE');
+  eq([fit('POTION', S.party[0]), fit('RARE_CANDY', S.party[0])], [null, null], 'nothing to say about other items');
+  let wrong = 0; for (const id in D.items) if (/^(TM|HM)_/.test(id) && D.items[id].move) for (const sp of D.dexOrder) if (sp) { const m = mk(sp, 5); if ((fit(id, m) === 'cannot') !== (!m.canLearnTM(D.items[id].move) && !m.moves.some(x => x.id === D.items[id].move))) wrong++; } eq(wrong, 0, 'every machine with every species');
+  for (const [id, name] of [['HM_SURF', 'machine'], ['THUNDER_STONE', 'stone'], ['POTION', 'potion']]) { S.bag = [{ id, n: 1 }]; G.spawnScript(G.useItemField(id, null), 'use'); until(() => top().constructor.name === 'PartyScreen', 'party screen'); H.runFrames(G, 5); ok(!!(top().o.note(S.party[0])) === (name !== 'potion'), name + ' note'); shot('party-' + name); press('b'); quiet('b'); }
+  const F = G.font; for (const lang of ['ABLE', 'NOT ABLE', 'KNOWS IT']) for (const w of [lang, G.T(lang)]) ok(F.measureSmall(w) <= 62, w + ' fits the tag');
+}
+
 console.log(`${count} checks, ${bad} failed`); process.exit(bad ? 1 : 0);

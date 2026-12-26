@@ -116,8 +116,8 @@ const save = () => { ok(G.saveGame(), 'saved'); return G.loadSave(); };
   G.spawnScript(G.usePC()); pick("SOMEONE's PC"); pick('WITHDRAW'); until(() => isMenu() && top().items[0] === G.T('EGG'), 'box list', 'a'); press('a'); settle(); ok(S.party[1].isEgg, 'and taken out again');
   // black out
   S = fresh([mon('PIKACHU'), egg('EEVEE', 9)]); S.party[0].hp = 0; G.spawnScript(G.blackout()); H.runFrames(G, 200); settle(); eq([S.party[0].hp > 0, S.party[1].hp, S.party[1].isEgg], [true, 0, true], 'after blacking out');
-  // the first POKéMON is poisoned and falls: an egg doesn't count as able
-  S = fresh([mon('PIKACHU'), egg('EEVEE')]); S.party[0].status = 'PSN'; S.party[0].hp = 1; S.steps = 3; walk(1); ok(G.scriptRunning > 0, 'poison ends the walk'); H.runFrames(G, 300); settle(); ok(S.party[0].hp === S.party[0].maxhp && S.money === 1500, 'nothing but an egg left: blacked out');
+  // walking poisoned next to an egg: the poison ends at 1 HP, so there is nothing to black out from
+  S = fresh([mon('PIKACHU'), egg('EEVEE')]); S.party[0].status = 'PSN'; S.party[0].hp = 2; S.steps = 3; walk(1); ok(G.scriptRunning > 0, 'getting over the poison ends the walk'); H.runFrames(G, 30); settle(); eq([S.party[0].hp, S.party[0].status, S.party[1].hp, S.party[1].isEgg, S.money], [1, null, 0, true, 3000], 'nobody faints, the egg is untouched');
 }
 // ---------------- the house ----------------
 {

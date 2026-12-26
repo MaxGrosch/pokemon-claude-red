@@ -3,7 +3,7 @@
 **Zielgruppe:** Coding Agent · **Basis:** `8518bcc` (`main`)
 **Branches:** A = `feature/alltag`, danach B = `feature/pokedex-fundorte` vom neuen `main`
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`)
-**Status:** geplant
+**Status:** Teil A umgesetzt auf `feature/alltag`, Teil B geplant
 **Merge:** je Teil nach Freigabe per Squash, also zwei Commits auf `main`
 
 ## 1. Ziel und Regeln
@@ -68,7 +68,7 @@ G.storage = { BOXES: 12, BOX_SIZE: 20, PARTY_SIZE: 6,
   store(m)  // legt ab → { where: 'party' | 'box' | 'full', box, switched }
 }
 ```
-- `room()` ist das heutige `findMonRoom` aus `extras.js`, dorthin verschoben. `G.extras.findMonRoom` bleibt als Verweis, damit `extrastest` gültig bleibt.
+- `room()` ist das heutige `findMonRoom` aus `extras.js`, dorthin verschoben. `extrastest` prüft sie jetzt dort.
 - `store()` ist die **einzige** Stelle, die neue Pokémon in Team oder Box schreibt. Aufrufer:
 
 | Aufrufer | Änderung |
@@ -94,6 +94,8 @@ G.repel = { STEPS: { REPEL: 100, SUPER_REPEL: 200, MAX_REPEL: 250 },
 - `savetransfer.js`: `repelItem` muss fehlen, `null` sein oder in `STEPS` stehen, `repel` eine ganze Zahl von 0 bis 250.
 - **Verbotszonen:** `G.encounters.blocked(map, x, y)` als gemeinsame Regel. `early.js` und `mid.js` tragen ihre Zonen dort ein, statt `check` zu umwickeln. `glitches.js` fragt sie ab. So kann ein späteres Ersetzen sie nicht mehr verlieren. Der Schutz zählt in diesen Zonen wie bisher nicht herunter.
 
+**Umgesetzt (genauer als geplant):** `G.encounters.check` ist jetzt der feste Rahmen (Zonen, Schutz) und ruft `G.encounters.roll` auf. `glitches.js` ersetzt nur noch `roll`. Die Zonen melden sich mit `noBattlesAt(test)` an.
+
 ### 4.3 Gift: `G.rules.poisonStep(party)`
 Reine Funktion, liefert die geheilten Pokémon:
 ```js
@@ -101,6 +103,8 @@ m.hp = Math.max(1, m.hp - 1);
 if (m.hp === 1) { m.status = null; recovered.push(m); }
 ```
 `onPlayerStep` zeigt je Pokémon eine Meldung. Der Zweig „kampfunfähig“ und der Blackout durch Gift entfallen, weil sie nicht mehr eintreten können. Eier und Besiegte (`hp <= 0`) bleiben unberührt. Im Kampf ändert sich nichts.
+
+**Umgesetzt (zusätzlich):** Was das Feld auslöst, steht in `landOnTile()` und läuft nach der Meldung weiter. Sonst hätte sie auf einer Türschwelle die Tür verschluckt. Während eine Szene die Figur bewegt, wirkt Gift nicht, wie im Original.
 
 ### 4.4 VM ersetzen: `G.canForget(m, move)`
 ```js

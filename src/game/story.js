@@ -206,6 +206,7 @@
         yield* G.say(G.TEXT.CableClubNPCPleaseComeAgainText || G.T('Please come again!'));
       })();
       if (a.obj && a.obj.mon) return G.staticEncounter(a);
+      if (a.obj && a.obj.sprite === 'boulder') return G.boulderInteract();
       if (a.obj && a.obj.sprite === 'clerk' && G.martFor(map, a)) return G.mart(G.martFor(map, a));
       return null;
     },

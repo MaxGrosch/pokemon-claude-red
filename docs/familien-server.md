@@ -56,6 +56,15 @@ Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
 
 `POKéMON ERHALTEN` und `ITEM ERHALTEN` sind bis auf Weiteres abgeschaltet. Bereits Erhaltenes bleibt in den Spielständen. Zum Einschalten in `src/game/extras.js` `giveaways: false` auf `true` setzen, den Server neu starten und das Spiel auf allen Geräten neu laden.
 
+## Alltag
+
+- **Boxen:** Ist die aktive BOX voll, kommt ein neues Pokémon in die nächste freie, und die ist danach aktiv. Sind alle 12 voll, wird kein Ball geworfen.
+- **SCHUTZ:** Läuft er ab, fragt das Spiel nach dem nächsten derselben Sorte. Ein zweiter lässt sich nicht einsetzen, solange der erste wirkt.
+- **Gift:** Unterwegs endet die Vergiftung bei 1 KP. Im Kampf gilt sie wie bisher.
+- **VM-Attacken:** Sie lassen sich durch andere ersetzen, wenn die VM im Beutel liegt. Mit ihr bringt man sie jederzeit wieder bei.
+- **Felsen:** A drücken, dann fragt das Spiel nach STÄRKE.
+- **TM, VM und Steine:** Das Team zeigt vor dem Einsatz, wer sie nutzen kann.
+
 ## Pokémon-Züchterin
 
 Ab dem Quellorden in AZURIA CITY, im grünen Haus neben dem Supermarkt. Sie hat eigene DITTO, ein Pokémon genügt also.
