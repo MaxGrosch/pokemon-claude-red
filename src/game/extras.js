@@ -1,4 +1,5 @@
-// EXTRAS menu: pick any POKéMON (species, level, moves) or item, and a double-speed switch.
+// EXTRAS menu: a move reminder, EXP SHARE and double speed. GET POKéMON (any species, level, moves) and GET ITEM are
+// switched off for now: G.extras.giveaways, at the end of this file.
 // The functions that read or change the save (itemList, giveItem, moveOptions, findMonRoom) hold no dialogue, so
 // tools/extrastest.js can check them without the screens. Plan and reasoning: docs/plans/extras-menu.md
 (function (G) {
@@ -244,7 +245,7 @@
     let sel = 0;
     for (;;) {
       const O = G.state.options;
-      const rows = [['GET POKéMON', getMon], ['GET ITEM', getItem], ['REMIND MOVE', remind],
+      const rows = [...(G.extras.giveaways ? [['GET POKéMON', getMon], ['GET ITEM', getItem]] : []), ['REMIND MOVE', remind],
         ['EXP SHARE: ' + (O.expShare !== false ? 'ON' : 'OFF'), () => { O.expShare = O.expShare === false; }, 'switch'],
         ['SPEED ×2: ' + (O.turbo ? 'ON' : 'OFF'), () => { O.turbo = !O.turbo; }, 'switch'], ['CANCEL']];
       const r = yield* G.choose(rows.map(x => x[0]), { x: 190, y: 20, w: 124, sel });
@@ -274,5 +275,7 @@
     if (prevPost) prevPost(s);
   };
 
-  G.extras = { itemList, giveItem, moveOptions, remindOptions, findMonRoom, ListPicker, menu, getItem, getMon };
+  // giveaways: true brings GET POKéMON and GET ITEM back into the menu. What was made with them stays in the saves, and
+  // POKéMON keep their mark (Mon.extra), so they never start to count for the POKéDEX or the scoreboard
+  G.extras = { giveaways: false, itemList, giveItem, moveOptions, remindOptions, findMonRoom, ListPicker, menu, getItem, getMon };
 })(window.G);

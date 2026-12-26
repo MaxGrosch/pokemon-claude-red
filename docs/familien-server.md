@@ -50,6 +50,12 @@ Im Titelmenü wechselt `EDITIONSWECHSEL` zwischen der Roten und der Blauen Editi
 
 Pokémon, Attacken, Items, Orte, Menüs und Kampfmeldungen sind deutsch, mit den Namen der Roten Edition. Die Dialoge bleiben englisch, darin stehen aber die deutschen Namen. Alte Spielstände, Tauschangebote und Links funktionieren weiter. Umlaute sind in Namen erlaubt.
 
+## Extras
+
+Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
+
+`POKéMON ERHALTEN` und `ITEM ERHALTEN` sind bis auf Weiteres abgeschaltet. Bereits Erhaltenes bleibt in den Spielständen. Zum Einschalten in `src/game/extras.js` `giveaways: false` auf `true` setzen, den Server neu starten und das Spiel auf allen Geräten neu laden.
+
 ## Steuerung anpassen
 
 Im Titel- oder START-Menü `OPTION` → `STEUERUNG`:
@@ -67,7 +73,7 @@ Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängi
 - Wer beide Editionen spielt, hat zwei Zeilen: ROT und BLAU.
 - Es zählt der letzte mit SICHERN gespeicherte Stand **im Account**.
 - Reihenfolge: Orden, Champ, gefangene Pokémon, höchstes Level. Bei Gleichstand teilen sich Spieler den Platz.
-- Pokémon aus `POKéMON ERHALTEN` zählen nicht, auch nicht nach Entwicklung oder Tausch. Glitch-Pokémon ebenso wenig.
+- Pokémon, die früher mit `POKéMON ERHALTEN` erzeugt wurden, zählen nicht, auch nicht nach Entwicklung oder Tausch. Glitch-Pokémon ebenso wenig.
 - Die Daten gibt es als JSON unter `/api/scoreboard`.
 
 ## Verwalten
