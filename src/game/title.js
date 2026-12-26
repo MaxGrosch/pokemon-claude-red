@@ -4,7 +4,6 @@
   const { Surface, hex, mix, shade, bayer } = G.gfx;
   const P = G.PAL, F = G.font;
   const T = (l, f) => G.TEXT[l] || f;
-  const TITLE_MONS = ['CHARMANDER', 'SQUIRTLE', 'BULBASAUR', 'WEEDLE', 'NIDORAN_M', 'SCYTHER', 'PIKACHU', 'CLEFAIRY', 'RHYDON', 'ABRA', 'GASTLY', 'DITTO', 'PIDGEOTTO', 'ONIX', 'PONYTA', 'MAGIKARP'];
 
   // Big logo text: 5x7 glyphs scaled 3x with gradient fill and double outline
   function logo(s, str, cx, y, scale, fillTop, fillBot, out1, out2) {
@@ -29,7 +28,7 @@
     constructor() { this.opaque = true; this.t = 0; this.done = false; this.mon = 0; this.monX = 0; }
     update(f) { this.t++; if (f && this.t > 30 && (G.input.pressed.start || G.input.pressed.a)) this.done = true; }
     draw(s) {
-      const t = this.t;
+      const t = this.t, edition = G.edition.selected(), { cover, mons } = G.edition.info(edition);
       // sky
       for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) {
         const k = y / 180;
@@ -49,18 +48,18 @@
       for (let y = 150; y < 180; y++) for (let x = 0; x < 320; x++) s.pset(x, y, (x + y) % 7 === 0 ? hex('#2a4a3a') : hex('#1a2e28'));
       // logo
       const bob = Math.round(Math.sin(t / 30) * 2);
-      const L = G.titleLogo();
+      const L = G.titleLogo(edition);
       s.blit(L.big, 160 - (L.big.w >> 1), 12 + bob);
-      s.blit(L.red, 160 - (L.red.w >> 1), 44 + bob);
-      // Charizard
-      const cz = G.pokeSprite('CHARIZARD', 'front', 128);
+      s.blit(L.sub, 160 - (L.sub.w >> 1), 44 + bob);
+      // Charizard or Blastoise
+      const cz = G.pokeSprite(cover, 'front', 128);
       s.blit(cz, 188, 60 + Math.round(Math.sin(t / 25) * 2));
       // Red + cycling pokemon
       const red = G.castPortrait('red'); // native 64x64 portrait (bottom-centre anchored)
       s.blit(red, 54 - (red.w >> 1), 168 - red.h);
-      const cyc = Math.floor(t / 180) % TITLE_MONS.length, phase = t % 180;
+      const cyc = Math.floor(t / 180) % mons.length, phase = t % 180;
       const slide = phase < 16 ? 1 - phase / 16 : phase > 164 ? (phase - 164) / 16 : 0;
-      const mon = G.pokeSprite(TITLE_MONS[cyc], 'front');
+      const mon = G.pokeSprite(mons[cyc], 'front');
       s.blit(mon, 86 + Math.round(slide * -120), 108);
       if (!G.hideHints && Math.floor(t / 30) % 2 === 0) { const tx = G.T('PRESS START'); F.drawOutlined(s, tx, 160 - F.measure(tx) / 2, 164, hex('#fff8e0'), hex('#301818')); }
       F.drawSmall(s, G.T('VIBE CODED WITH CLAUDE OPUS 5.5'), 4, 174, hex('#e8a080'), hex('#101a18'));
@@ -91,11 +90,22 @@
   }
 
   const cloudLabel = () => G.cloudLabel ? G.cloudLabel() : 'CLOUD SAVE';
+  // SWITCH EDITION: both editions belong to every player, each with its own save (src/core/edition.js, src/core/slots.js)
+  const switchLabel = () => G.T(G.edition.selected() === 'blue' ? 'SWITCH EDITION: BLUE' : 'SWITCH EDITION: RED');
+  const savedLook = () => { const saved = G.hasSave() && G.loadSave(); if (G.applyLook) G.applyLook(saved && saved.look); };
+  G.editionMenu = function* () {
+    const { IDS, info, select, selected } = G.edition, was = selected();
+    const row = ed => { const s = G.hasSave(ed) && G.loadSave(ed), n = s && (s.badges || []).length; return G.T(info(ed).title) + ': ' + (s ? s.name + ', ' + G.T(n === 1 ? '{0} BADGE' : '{0} BADGES', n) : G.T('NO GAME YET')); };
+    const r = yield* G.choose(IDS.map(row).concat(['CANCEL']), { x: 6, y: 6, sel: IDS.indexOf(was) });
+    if (!IDS[r] || IDS[r] === was) return;
+    select(IDS[r]); savedLook();
+    if (G.cloudEditionChanged && (yield* G.cloudEditionChanged()) === 'full') select(was); // somebody else's save is in the way
+    savedLook();
+  };
   G.titleScreen = function () {
     G.spawnScript((function* () {
       // the title shows the saved trainer's look
-      const saved = G.hasSave() && G.loadSave();
-      if (G.applyLook) G.applyLook(saved && saved.look);
+      savedLook();
       const title = new Title();
       G.music && G.music('title');
       yield* G.engine.run(title);
@@ -103,9 +113,10 @@
       let opts = [], r;
       G.engine.push(title); title.done = false;
       for (;;) {
-        opts = (G.hasSave() ? ['CONTINUE'] : []).concat(['NEW GAME', "WHO'S THAT POKéMON?"], G.cloudMenu ? [cloudLabel()] : [], ['SAVE TRANSFER'], G.scoreboard ? ['SCOREBOARD'] : [], ['OPTION']);
+        opts = (G.hasSave() ? ['CONTINUE'] : []).concat(['NEW GAME', switchLabel(), "WHO'S THAT POKéMON?"], G.cloudMenu ? [cloudLabel()] : [], ['SAVE TRANSFER'], G.scoreboard ? ['SCOREBOARD'] : [], ['OPTION']);
         r = yield* G.choose(opts, { x: 6, y: 6, w: 150, noCancel: true });
         if (G.cloudMenu && opts[r] === cloudLabel()) { yield* G.cloudMenu(); continue; }
+        if (opts[r] === switchLabel()) { yield* G.editionMenu(); continue; }
         if (opts[r] === 'SCOREBOARD') { G.scoreboard(); continue; }
         if (opts[r] === 'SAVE TRANSFER') { yield* G.saveTransferMenu(); continue; }
         if (opts[r] === 'OPTION') { G.state = G.state || G.newState(); yield* G.optionsMenu(); continue; }
@@ -145,8 +156,9 @@
     sc.who = 'red'; sc.x = 200;
     for (let i = 0; i <= 10; i++) { sc.alpha = i / 10; sc.x = 200 - i * 4; yield; }
     yield* G.say(T('IntroducePlayerText', 'First, what is your name?'), { noWait: true });
-    let r = yield* G.choose(['NEW NAME', 'RED', 'ASH', 'JACK'], { x: 6, y: 6, w: 100, noCancel: true });
-    G.state.name = r === 0 ? (yield* G.namingScreen(G.T('YOUR NAME?'), 'RED', 7)) : ['', 'RED', 'ASH', 'JACK'][r];
+    const { names, rivals } = G.edition.info();
+    let r = yield* G.choose(['NEW NAME', ...names], { x: 6, y: 6, w: 100, noCancel: true });
+    G.state.name = r === 0 ? (yield* G.namingScreen(G.T('YOUR NAME?'), names[0], 7)) : names[r - 1];
     // typed names keep the naming screen's byte buffer; list picks are rebuilt from the ROM list (src/game/glitches.js)
     if (r === 0 && G.lastNameBuf) { G.state.nameBuf = G.lastNameBuf; G.state.nameBufFor = G.state.name; }
     yield* G.say(T('YourNameIsText', 'Right! So your name is {PLAYER}!'));
@@ -156,8 +168,8 @@
     sc.who = 'blue'; sc.x = 160;
     for (let i = 0; i <= 10; i++) { sc.alpha = i / 10; yield; }
     yield* G.say(T('IntroduceRivalText', "This is my grandson. He's been your rival since you were a baby.\f...Erm, what is his name again?"), { noWait: true });
-    r = yield* G.choose(['NEW NAME', 'BLUE', 'GARY', 'JOHN'], { x: 6, y: 6, w: 100, noCancel: true });
-    G.state.rival = r === 0 ? (yield* G.namingScreen(G.T("RIVAL's NAME?"), 'BLUE', 7)) : ['', 'BLUE', 'GARY', 'JOHN'][r];
+    r = yield* G.choose(['NEW NAME', ...rivals], { x: 6, y: 6, w: 100, noCancel: true });
+    G.state.rival = r === 0 ? (yield* G.namingScreen(G.T("RIVAL's NAME?"), rivals[0], 7)) : rivals[r - 1];
     yield* G.say(T('HisNameIsText', "That's right! I remember now! His name is {RIVAL}!"));
     for (let i = 10; i >= 0; i--) { sc.alpha = i / 10; yield; }
     sc.who = 'red'; sc.x = 160;

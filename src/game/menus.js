@@ -6,7 +6,7 @@
   const INK = hex('#3a3a4c');
 
   // ---------------- save / load ----------------
-  const SAVE_KEY = 'pkmn_pixel_red_save';
+  // every edition has its own save (src/core/slots.js); a running game always goes to the slot of its own edition
   // the PC's boxes as a list with no gaps: CHANGE BOX used to jump straight to, say, BOX 5, leaving empty slots that
   // crashed every new POKéMON registration and saved as nulls the game couldn't load back (repaired here on load too)
   G.fixBoxes = function (S) {
@@ -19,18 +19,19 @@
   G.currentBox = () => G.fixBoxes(G.state).boxes[G.state.box];
   G.saveGame = function () {
     const S = G.fixBoxes(G.state);
-    const data = Object.assign({}, S, { party: S.party.map(m => m.toJSON()), boxes: S.boxes.map(b => b.map(m => m.toJSON())), savedAt: Date.now() });
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+    const data = Object.assign({}, S, { edition: G.edition.of(S), party: S.party.map(m => m.toJSON()), boxes: S.boxes.map(b => b.map(m => m.toJSON())), savedAt: Date.now() });
+    return G.slots.set(data.edition, 'save', JSON.stringify(data));
   };
-  G.loadSave = function () {
+  G.loadSave = function (ed) {
     try {
-      const raw = localStorage.getItem(SAVE_KEY); if (!raw) return null;
+      ed = ed || G.edition.selected();
+      const raw = G.slots.get(ed, 'save'); if (!raw) return null;
       const d = JSON.parse(raw);
       d.party = (d.party || []).filter(Boolean).map(G.Mon.from); d.boxes = (d.boxes || [[]]).map(b => (b || []).filter(Boolean).map(G.Mon.from));
-      return G.fixBoxes(Object.assign(G.newState(), d));
+      return G.fixBoxes(Object.assign(G.newState(), d, { edition: ed }));
     } catch (e) { return null; }
   };
-  G.hasSave = () => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } };
+  G.hasSave = ed => !!G.slots.get(ed || G.edition.selected(), 'save');
 
   // ---------------- start menu ----------------
   G.openStartMenu = function () { G.spawnScript(G.startMenu(), 'startmenu'); };
@@ -86,7 +87,9 @@
       G.menuBg(s, '#d8b060', '#cca050', this.t);
       G.ui.frame(s, 12, 8, 296, 164, 'red', hex('#fff8e8'));
       const S = G.state;
+      const ed = G.edition.info();
       G.ui.text(s, G.T('TRAINER CARD'), 26, 18, hex('#c04040'));
+      F.drawSmall(s, G.T(ed.title), 180 - F.measureSmall(G.T(ed.title)), 20, hex(ed.ink));
       const rows = [['NAME', S.name], ['ID No.', String(S.trainerId || 0).padStart(5, '0')], ['MONEY', '$' + S.money], ['POKéDEX', Object.keys(S.dex.caught).length + ''], ['TIME', Math.floor(S.playTime / 216000) + ':' + String(Math.floor(S.playTime / 3600) % 60).padStart(2, '0')]];
       rows.forEach(([a, b], i) => { G.ui.text(s, G.T(a), 26, 38 + i * 15, hex('#8a7a60')); G.ui.text(s, b, 180 - F.measure(b), 38 + i * 15); });
       const pic = G.castPortrait ? G.castPortrait('red') : G.trainerPicPx ? G.trainerPicPx(G.CAST.red) : G.scale3x(G.chars.makeCharacter(G.CAST.red).down[0]);

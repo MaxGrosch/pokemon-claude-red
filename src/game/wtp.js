@@ -5,9 +5,9 @@
   'use strict';
   const { Surface, hex, mix, shade, bayer } = G.gfx;
   const F = G.font;
-  const STORE = 'claudered_wtp', ROUNDS = 10, TIME = 600, EPOCH = new Date(2026, 8, 25);
-  const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { return {}; } };
-  const save = v => { try { localStorage.setItem(STORE, JSON.stringify(v)); } catch (e) {} };
+  const ROUNDS = 10, TIME = 600, EPOCH = new Date(2026, 8, 25);
+  const load = () => { try { return JSON.parse(G.slots.get(G.edition.current(), 'wtp') || '{}') || {}; } catch (e) { return {}; } };
+  const save = v => { G.slots.set(G.edition.current(), 'wtp', JSON.stringify(v)); }; // part of the edition's save
   const all = () => Object.keys(G.DATA.species).filter(sp => G.DATA.species[sp].dex >= 1 && G.DATA.species[sp].dex <= 151);
   const nameOf = sp => G.speciesName(sp);
   const dayNumber = d => Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 86400000) + 1;

@@ -288,7 +288,7 @@
   // ---------------- wild encounters ----------------
   G.encounters = {
     check(map, x, y, surfing) {
-      const w = G.DATA.wild[map.d.cnst];
+      const w = G.edition.wild(map.d.cnst);
       if (!w) return false;
       const S = G.state;
       if (S.repel > 0) { S.repel--; if (S.repel === 0) { G.spawnScript(G.say(G.T('REPEL\'s effect wore off.'))); return true; } }

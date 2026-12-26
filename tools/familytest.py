@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 """Checks tools/family.py + tools/serve.py against a throwaway database:  uv run tools/familytest.py"""
-import json, os, signal, socket, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
+import json, os, signal, socket, sqlite3, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -80,6 +80,44 @@ class Family(unittest.TestCase):
         for path in ('data/test.db', '../data/test.db', '..%2fdata%2ftest.db', 'tools/serve.py'):
             with self.assertRaises(urllib.error.HTTPError): open_url(f'http://127.0.0.1:{self.port}/{path}')
 
+    def test_each_edition_has_its_own_save(self):
+        t = self.signup('Zwei')[1]['token']; red, blue = {'name': 'R'}, {'name': 'B', 'edition': 'blue'}
+        put = lambda ed, save, **more: self.api('save' + ed, {'save': save, **more}, t, 'PUT')
+        r1 = put('', red)[1]['updatedAt']; b1 = put('?edition=blue', blue)[1]['updatedAt']
+        self.assertEqual(self.api('save', token=t)[1]['save']['save'], red, 'no edition: RED, for pages still in a cache')
+        self.assertEqual(self.api('save?edition=red', token=t)[1], self.api('save', token=t)[1])
+        self.assertEqual(self.api('save?edition=blue', token=t)[1]['save']['save'], blue)
+        self.assertEqual(put('?edition=blue', blue, base=r1)[0], 409, "the other edition's stamp doesn't count")
+        b2 = put('?edition=blue', {**blue, 'n': 2}, base=b1); self.assertEqual(b2[0], 200)
+        self.assertEqual(self.api('save', token=t)[1]['updatedAt'], r1, 'RED is untouched')
+        for path, save in (('?edition=blue', red), ('', blue), ('?edition=red', blue), ('?edition=blue', {'edition': 'red'}), ('?edition=blue', {'edition': None}), ('?edition=yellow', {'edition': 'yellow'}), ('?edition=', red)):
+            self.assertEqual(put(path, save, force=True)[0], 400, (path, save))
+        self.assertEqual(self.api('save?edition=yellow', token=t)[0], 400)
+        login = self.api('account/login', {'email': 'zwei', 'password': 'geheim123'})[1]
+        self.assertEqual((login['saves'], login['saveAt']), ({'red': r1, 'blue': b2[1]['updatedAt']}, r1))
+        rows = [p for p in self.api('scoreboard')[1]['players'] if p['name'] == 'Zwei']; self.assertEqual([(p['edition'], p['trainer']) for p in rows], [('red', 'R'), ('blue', 'B')])
+        self.assertRegex(self.cli('accounts').stdout, r'zwei .*red: 20.* UTC   blue: 20.* UTC')
+
+    def test_a_database_from_before_the_editions(self):
+        def old(name, rows):
+            path = Path(self.tmp.name) / name / 'old.db'; path.parent.mkdir(); db = sqlite3.connect(path)
+            db.executescript('CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw TEXT NOT NULL, created_at TEXT NOT NULL, source TEXT); CREATE TABLE saves (account INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);')
+            for i in range(rows): db.execute('INSERT INTO accounts VALUES (?, ?, ?, ?, ?)', (i, f'p{i}', 'x', '2026-01-01T00:00:00', None)); db.execute('INSERT INTO saves VALUES (?, ?, ?)', (i, f'{{"save": {{"n": {i}}}}}', f'2026-01-0{i + 1}T00:00:00'))
+            db.commit(); db.close(); return path
+        def read(path, sql='SELECT * FROM saves ORDER BY account'):
+            db = sqlite3.connect(path)
+            try: return db.execute(sql).fetchall()
+            finally: db.close()
+        run = lambda path: subprocess.run([sys.executable, TOOLS / 'family.py', 'accounts'], env={**self.env, 'CLAUDERED_DB': str(path)}, capture_output=True, text=True)
+        path = old('full', 5); before = read(path); self.assertEqual(run(path).returncode, 0)
+        self.assertEqual(read(path), [(a, 'red', d, at) for a, d, at in before], 'every save is there, as RED')
+        kept = path.parent / 'backups' / 'before-editions-old.db'; self.assertEqual(read(kept), before); self.assertEqual(kept.stat().st_mode & 0o077, 0)
+        stamp = kept.stat().st_mtime_ns; self.assertEqual(run(path).returncode, 0); self.assertEqual(kept.stat().st_mtime_ns, stamp, 'the second start changes nothing'); self.assertEqual(len(read(path)), 5)
+        path = old('empty', 0); self.assertEqual(run(path).returncode, 0); self.assertEqual(read(path), [])
+        # something goes wrong half way: a view that needs the old table makes the rename fail
+        path = old('broken', 3); before = read(path); db = sqlite3.connect(path); db.execute('CREATE VIEW v AS SELECT nowhere FROM saves'); db.commit(); db.close()
+        r = run(path); self.assertNotEqual(r.returncode, 0); self.assertIn('Nothing was changed', r.stderr); self.assertEqual(read(path), before, 'nothing is lost'); self.assertEqual(read(path, "SELECT name FROM sqlite_master WHERE name = 'saves_new'"), [])
+
     def test_settings_follow_the_account(self):
         t = self.signup('Tasten')[1]['token']
         self.assertEqual(self.api('settings', token=t), (200, {'ok': True, 'settings': None}))
@@ -111,7 +149,7 @@ class Family(unittest.TestCase):
         self.assertEqual((z['badges'], z['caught'], z['seen'], z['top'], z['minutes'], z['champion']), ([True, True] + [False] * 6, 1, 2, {'species': 'PANTIMOS', 'level': 31}, 90, True))
         self.assertIsNone(rows['Neu']['top']); self.assertEqual(rows['Neu']['rank'], rows['Kaputt0']['rank'], 'a tie shares the place')
         self.assertEqual(rows['Kaputt1']['top'], {'species': 'ABRA', 'level': 100}, 'levels are capped')
-        self.assertEqual(set(z), {'name', 'trainer', 'badges', 'champion', 'caught', 'seen', 'top', 'minutes', 'savedAt', 'rank'}, 'nothing else leaves the server')
+        self.assertEqual(set(z), {'name', 'edition', 'trainer', 'badges', 'champion', 'caught', 'seen', 'top', 'minutes', 'savedAt', 'rank'}, 'nothing else leaves the server')
         self.assertEqual(self.api('save', {'save': {'name': 'TOM', 'badges': ['BOULDERBADGE'] * 9, 'dex': {'caught': {'ABRA': 1}}}, 'force': True}, t, 'PUT')[0], 200)
         self.assertEqual(next(p for p in self.api('scoreboard')[1]['players'] if p['name'] == 'Tom')['caught'], 1, 'a new save shows at once')
         with open_url(f'http://127.0.0.1:{self.port}/scoreboard') as page: self.assertIn('BESTENLISTE', page.read().decode()); self.assertIn('text/html', page.headers['Content-Type'])

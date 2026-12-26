@@ -16,6 +16,7 @@ for (const [en, de] of [['species', 'species'], ['moves', 'moves'], ['items', 'i
   none(Object.keys(N[de]).filter(id => !EN.DATA[en][id]), 'German names for unknown ' + en);
 }
 ok(G.speciesName('CHARIZARD') === 'GLURAK' && G.moveName('FLAMETHROWER') === 'FLAMMENWURF' && G.itemName('POTION') === 'TRANK', 'names reach the game');
+none(G.edition.IDS.flatMap(ed => [G.edition.info(ed).title, 'SWITCH EDITION: ' + G.edition.info(ed).label]).filter(t => G.T(t) === t), 'editions without a German name');
 ok(JSON.stringify(Object.keys(EN.DATA.species)) === JSON.stringify(Object.keys(G.DATA.species)), 'ids are the same in both languages');
 
 // ---- the sentences in the source

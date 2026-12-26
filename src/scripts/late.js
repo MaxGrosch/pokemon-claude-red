@@ -973,7 +973,7 @@
 
   // Hall of Fame + credits screens (AnimateHallOfFame, Credits), then save and restart at PALLET TOWN.
   const CREDITS = [
-    ['POKéMON', 'RED VERSION STAFF', 'M'], ['DIRECTOR', 'SATOSHI TAJIRI', 'M'], ['PROGRAMMERS', 'TAKENORI OOTA', 'SHIGEKI MORIMOTO', 'F'],
+    ['POKéMON', 'EDITION', 'M'], ['DIRECTOR', 'SATOSHI TAJIRI', 'M'], ['PROGRAMMERS', 'TAKENORI OOTA', 'SHIGEKI MORIMOTO', 'F'],
     ['PROGRAMMERS', 'TETSUYA WATANABE', 'JUNICHI MASUDA', 'SOUSUKE TAMADA', 'M'], ['CHARACTER DESIGN', 'KEN SUGIMORI', 'ATSUKO NISHIDA', 'M'],
     ['MUSIC', 'JUNICHI MASUDA', 'F'], ['SOUND EFFECTS', 'JUNICHI MASUDA', 'M'], ['GAME DESIGN', 'SATOSHI TAJIRI', 'M'],
     ['MONSTER DESIGN', 'KEN SUGIMORI', 'ATSUKO NISHIDA', 'MOTOFUMI FUZIWARA', 'F'], ['MONSTER DESIGN', 'SHIGEKI MORIMOTO', 'SATOSHI OOTA', 'RENA YOSHIKAWA', 'M'],
@@ -1057,7 +1057,7 @@
     S.music('credits');
     let mi = 0;
     for (const g of CREDITS) {
-      const cmd = g[g.length - 1], lines = g.slice(0, -1);
+      const cmd = g[g.length - 1], lines = g.slice(0, -1).map(l => l === 'EDITION' ? G.edition.info().staff : l);
       if (cmd === 'M' && mi < CREDITS_MONS.length) {
         // a Pokémon runs across the screen before the next names
         sc.lines = []; sc.pic = G.pokeSprite(CREDITS_MONS[mi++], 'front');

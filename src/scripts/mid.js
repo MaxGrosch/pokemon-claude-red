@@ -1032,16 +1032,11 @@
   };
   G.SlotScene = SlotScene;
 
-  // ---------------- prize exchange (engine/events/prize_menu.asm, Red prices/levels) ----------------
-  const PRIZES = [
-    [['ABRA', 180, 9], ['CLEFAIRY', 500, 8], ['NIDORINA', 1200, 17]],
-    [['DRATINI', 2800, 18], ['SCYTHER', 5500, 25], ['PORYGON', 9999, 26]],
-    [['TM_DRAGON_RAGE', 3300], ['TM_HYPER_BEAM', 5500], ['TM_SUBSTITUTE', 7700]],
-  ];
+  // ---------------- prize exchange (engine/events/prize_menu.asm; prices and levels: src/data/editions.js) ----------------
   G.prizeMenu = function* (which) {
     if (!G.bag.has('COIN_CASE')) { yield* S.say('RequireCoinCaseText'); return; }
     yield* S.say('ExchangeCoinsForPrizesText');
-    const list = PRIZES[which], isTM = which === 2;
+    const list = G.edition.prizes(which), isTM = which === 2;
     const nameOf = id => isTM ? G.itemName(id) : G.speciesName(id);
     const box = infoBox(() => [coinStr()]);
     try {

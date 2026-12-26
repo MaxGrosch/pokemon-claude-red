@@ -1,4 +1,4 @@
-"""The family scoreboard: turns the saves on the server into one row per player.
+"""The family scoreboard: turns the saves on the server into one row per player and edition.
 
 A save is whatever a browser sent, so nothing in it is trusted: every value is checked, clipped and counted again here.
 POKéMON made with EXTRAS > GET POKéMON carry extra: true; the game keeps them out of the Pokédex, and top() skips them.
@@ -31,14 +31,14 @@ def top(save):
     return best
 
 
-def row(name, data, saved_at):
-    """one account's line, or None when its save can't be read"""
+def row(name, edition, data, saved_at):
+    """one save's line, or None when its save can't be read"""
     try: save = json.loads(data).get('save')
     except (ValueError, AttributeError, RecursionError): return None
     if not isinstance(save, dict): return None
     dex, have = as_dict(save.get('dex')), as_list(save.get('badges'))
     caught, seen = (sum(1 for sp, v in as_dict(dex.get(k)).items() if v and sp in SPECIES) for k in ('caught', 'seen'))
-    return {'name': name, 'trainer': str(save.get('name') or '')[:12], 'badges': [b in have for b in BADGES],
+    return {'name': name, 'edition': edition, 'trainer': str(save.get('name') or '')[:12], 'badges': [b in have for b in BADGES],
             'champion': bool(as_list(save.get('hallOfFame'))), 'caught': caught, 'seen': max(seen, caught),
             'top': top(save), 'minutes': whole(save.get('playTime'), 0, 10 ** 9) // STEPS_PER_MINUTE, 'savedAt': saved_at[:20]}
 
@@ -52,13 +52,13 @@ class Scoreboard:
 
     def rows(self, db):
         """call with the database lock held"""
-        versions = db.execute('SELECT a.id, COALESCE(a.name, a.email), s.updated_at FROM accounts a JOIN saves s ON s.account = a.id').fetchall()
+        versions = db.execute('SELECT a.id, s.edition, COALESCE(a.name, a.email), s.updated_at FROM accounts a JOIN saves s ON s.account = a.id').fetchall()
         fresh = {}
-        for acc, name, at in versions:
-            old = self.known.get(acc)
-            fresh[acc] = old if old and old[0] == (name, at) else ((name, at), row(name, db.execute('SELECT data FROM saves WHERE account = ?', (acc,)).fetchone()[0], at))
+        for acc, edition, name, at in versions:
+            old = self.known.get((acc, edition))
+            fresh[acc, edition] = old if old and old[0] == (name, at) else ((name, at), row(name, edition, db.execute('SELECT data FROM saves WHERE account = ? AND edition = ?', (acc, edition)).fetchone()[0], at))
         self.known = fresh
-        out = sorted((dict(r) for _, r in fresh.values() if r), key=lambda r: r['name'].casefold())
+        out = sorted((dict(r) for _, r in fresh.values() if r), key=lambda r: (r['name'].casefold(), r['edition'] != 'red'))
         out.sort(key=merit, reverse=True)
         for i, r in enumerate(out): r['rank'] = out[i - 1]['rank'] if i and merit(out[i - 1]) == merit(r) else i + 1  # a tie shares the place
         return out
