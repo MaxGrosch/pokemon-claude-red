@@ -28,15 +28,22 @@
   G.receiveMon = function* (m, ui) {
     const say = t => ui && ui.msg ? ui.msg(t) : G.say(t);
     yield* G.offerNickname(m, ui);
-    if (G.state.party.length < 6) { G.state.party.push(m); return 'party'; }
-    const box = G.currentBox();
-    if (box.length >= 20) { yield* say(G.T('The POKéMON BOX is full! It can\'t accept any more POKéMON!')); return 'full'; }
-    box.push(m);
-    yield* say(G.T('{0} was transferred to {1}!', m.name, G.flag('EVENT_MET_BILL') ? G.T("BILL's PC") : G.T("someone's PC")));
-    return 'box';
+    const { where } = yield* G.storeMon(m, say);
+    if (where === 'full') yield* say(G.T('The POKéMON BOX is full! It can\'t accept any more POKéMON!')); // callers ask G.storage.room() first
+    if (where === 'box') yield* say(G.T('{0} was transferred to {1}!', m.name, G.flag('EVENT_MET_BILL') ? G.T("BILL's PC") : G.T("someone's PC")));
+    return where;
+  };
+  // puts a new POKéMON away and tells when that changed the active box
+  G.storeMon = function* (m, say) {
+    const r = G.storage.store(m);
+    if (r.switched) yield* say(G.T('The BOX was full. Switched to BOX {0}.', r.box + 1));
+    return r;
   };
 
   // ---------------- move learning ----------------
+  // an HM move can make way as long as its HM is in the BAG to teach it again: nobody gets stuck on an island without SURF
+  const machineFor = mv => Object.keys(G.DATA.items).find(id => G.DATA.items[id].hm && G.DATA.items[id].move === mv);
+  G.canForget = (m, mv) => !G.DATA.hmMoves.includes(mv) || (m.canLearnTM(mv) && G.bag.has(machineFor(mv)));
   G.learnMoveFlow = function* (m, mv, ui, opts) {
     const say = t => ui && ui.msg ? ui.msg(t) : G.say(t);
     const ask = q => ui && ui.askYesNo ? ui.askYesNo(q) : G.ask(q);
@@ -49,9 +56,11 @@
         yield* say(G.T('Which move should be forgotten?'));
         const r = yield* G.choose(m.moves.map(x => G.moveName(x.id)), { x: 180, y: 40 });
         if (r >= 0) {
-          const hm = G.DATA.hmMoves.includes(m.moves[r].id);
-          if (hm) { yield* say(G.T('HM techniques can\'t be deleted!')); continue; }
           const old = G.moveName(m.moves[r].id);
+          if (!G.canForget(m, m.moves[r].id)) {
+            yield* say(m.canLearnTM(m.moves[r].id) ? G.T('{0} is an HM move!\fWithout that HM in your BAG, {1} could not learn it again.', old, m.name) : G.T('HM techniques can\'t be deleted!'));
+            continue;
+          }
           m.replaceMove(r, mv, opts && opts.keepPP);
           yield* say(G.T('1, 2 and... Poof!\f{0} forgot {1}!\fAnd...', m.name, old));
           G.sfx && G.sfx('learn');
@@ -289,12 +298,19 @@
   };
 
   // ---------------- wild encounters ----------------
+  // check() is the frame every step goes through; the roll inside it is replaced by glitches.js, the zones can't get lost
+  const quietZones = []; // (map, x, y) → true where no wild POKéMON appear (BIT_NO_BATTLES in the original)
   G.encounters = {
+    noBattlesAt(test) { quietZones.push(test); },
+    blocked: (map, x, y) => quietZones.some(test => test(map, x, y)),
     check(map, x, y, surfing) {
       const w = G.edition.wild(map.d.cnst);
-      if (!w) return false;
+      if (!w || G.encounters.blocked(map, x, y)) return false;
+      if (G.repel.tick()) { G.spawnScript(G.repel.wornOff(), 'repel'); return true; }
+      return G.encounters.roll(map, x, y, surfing, w);
+    },
+    roll(map, x, y, surfing, w) {
       const S = G.state;
-      if (S.repel > 0) { S.repel--; if (S.repel === 0) { G.spawnScript(G.say(G.T('REPEL\'s effect wore off.'))); return true; } }
       let table = null;
       const onWater = map.isWater(x, y);
       if (onWater && surfing) table = w.water;

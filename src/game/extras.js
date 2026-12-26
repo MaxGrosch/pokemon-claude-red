@@ -1,13 +1,12 @@
 // EXTRAS menu: a move reminder, EXP SHARE and double speed. GET POKéMON (any species, level, moves) and GET ITEM are
 // switched off for now: G.extras.giveaways, at the end of this file.
-// The functions that read or change the save (itemList, giveItem, moveOptions, findMonRoom) hold no dialogue, so
+// The functions that read or change the save (itemList, giveItem, moveOptions) hold no dialogue, so
 // tools/extrastest.js can check them without the screens. Plan and reasoning: docs/plans/extras-menu.md
 (function (G) {
   'use strict';
   const { hex, shade } = G.gfx;
   const P = G.PAL, F = G.font;
   const RED = hex('#c04040'), DIM = hex('#8a7a60'), HILITE = hex('#f8e0c0');
-  const BOXES = 12, BOX_SIZE = 20, PARTY_SIZE = 6;
 
   // ---------------- items ----------------
   // rows of the item table that aren't things you can carry (badges, elevator floors, table padding), and four that
@@ -55,13 +54,6 @@
       for (const { from, evo } of preEvosOf(id)) visit(from, evo.type === 'level' ? Math.min(cap, evo.level) : cap);
     })(sp, lv);
     return out;
-  }
-  // where the next POKéMON goes: 'party', a box index, or -1 when all is full. Changes nothing
-  function findMonRoom() {
-    const S = G.state;
-    if (S.party.length < PARTY_SIZE) return 'party';
-    for (let k = 0; k < BOXES; k++) { const i = (S.box + k) % BOXES; if ((S.boxes[i] || []).length < BOX_SIZE) return i; }
-    return -1;
   }
 
   // ---------------- screens ----------------
@@ -176,7 +168,7 @@
   }
   // species → level → moves; B goes one step back
   function* getMon() {
-    if (findMonRoom() === -1) { yield* G.say(G.T("There's no more room for POKéMON!\fEvery BOX on the PC is full.")); return; }
+    if (G.storage.room() === -1) { yield* G.say(G.T("There's no more room for POKéMON!\fEvery BOX on the PC is full.")); return; }
     let sel = 0, lv = 5;
     for (;;) {
       sel = yield* pickSpecies(sel); if (sel < 0) return;
@@ -186,11 +178,9 @@
         lv = l;
         const moves = yield* pickMoves(sp, lv); if (!moves) continue;
         if (!(yield* G.ask(G.T("Get {0} at Lv {1}? It won't count for the POKéDEX or the scoreboard.", G.speciesName(sp), lv)))) continue;
-        const S = G.fixBoxes(G.state), room = findMonRoom();
-        if (typeof room === 'number' && room !== S.box) { S.box = room; G.fixBoxes(S); yield* G.say(G.T('The BOX was full. Switched to BOX {0}.', room + 1)); }
         const m = new G.Mon(sp, lv, { moves, extra: true });
         if (G.sfx) G.sfx('get_mon');
-        yield* G.say(G.T('{0} got {1}!', S.name, G.speciesName(sp)));
+        yield* G.say(G.T('{0} got {1}!', G.state.name, G.speciesName(sp)));
         yield* G.receiveMon(m, null); // nickname, then the party or the PC, as after a catch, but not the POKéDEX
         return;
       }
@@ -277,5 +267,5 @@
 
   // giveaways: true brings GET POKéMON and GET ITEM back into the menu. What was made with them stays in the saves, and
   // POKéMON keep their mark (Mon.extra), so they never start to count for the POKéDEX or the scoreboard
-  G.extras = { giveaways: false, itemList, giveItem, moveOptions, remindOptions, findMonRoom, ListPicker, menu, getItem, getMon };
+  G.extras = { giveaways: false, itemList, giveItem, moveOptions, remindOptions, ListPicker, menu, getItem, getMon };
 })(window.G);

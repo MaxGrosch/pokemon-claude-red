@@ -135,6 +135,12 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
   - a bag with four pockets and no slot limit (left/right to switch), and machines that never wear out;
   - a key item such as the BICYCLE on SELECT (choose it in the bag);
   - rematches: beaten trainers and gym leaders fight again when you talk to them, grown to about your level.
+- **Everyday comforts:**
+  - a caught POKéMON always finds a place: a full box makes the next one with room the active one, and with all 12 full the BALL isn't thrown;
+  - when a REPEL wears off, the game offers the next one, and a second one isn't wasted while the first still works;
+  - poison ends at 1 HP while walking, so nobody faints from it outside battle;
+  - an HM move can be replaced while its HM is in the bag, and A on a boulder offers STRENGTH;
+  - the party shows who can use a TM, HM or evolution stone before you pick.
 - **Breeding and eggs**, after Gold/Silver (`src/game/breeding.js`): once you have the CASCADEBADGE, leave a POKéMON with the breeder in CERULEAN CITY, in the green house beside the MART. Her DITTO do the rest, so one is enough. After 500 steps there's an egg (¥500); carry it in your party for 640 to 5,120 steps, depending on the species, and its base form hatches at level 5 with the parent's DEFENSE and SPECIAL DVs. Legendary POKéMON and DITTO lay none.
 - **Two editions, Red and Blue**: SWITCH EDITION on the title screen. Blue has its own wild POKéMON, GAME CORNER prizes and title screen; every player has a save for each, and both trade and battle with each other. How it works: [Editions](#editions).
 - **German names and menus**: POKéMON, moves, items, places, trainers, menus and battle messages as in the German Red (GLURAK, FLAMMENWURF, MARMORIA CITY). People still speak English, with the German names in their sentences. How it works: [Language](#language).
@@ -230,6 +236,7 @@ drivers are built on top of it:
 | `node tools/pvpfuzz.js` | Two copies of the game fight random link battles through their picks alone; every turn must match in both. |
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
 | `node tools/komforttest.js` | House rules and comfort features: type changes, critical hits, EXP SHARE, move hints, bag pockets, machines, the SELECT item, the move reminder, rematches. |
+| `node tools/alltagtest.js` | Everyday comforts: boxes that never lose a POKéMON, REPEL, poison while walking, replacing HM moves, STRENGTH at the boulder, who can use a machine or stone. |
 | `node tools/breedtest.js` | Breeding: every species' egg, saves, everything an egg must stay out of (battles, items, trades, healing), the breeder and hatching by button. |
 | `node tools/controlstest.js` | CONTROLS: rules for keys, the input layer, the screens, and syncing with an account (offline, late answers, changing players). |
 | `node tools/extrastest.js` | The EXTRAS menu as it ships, and the switched-off GET POKéMON and GET ITEM: every item, all 151 POKéMON and their moves, full boxes, the screens by button, double speed. |

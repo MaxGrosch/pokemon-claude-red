@@ -77,12 +77,12 @@ X.giveaways = true; // the rest keeps the switched-off functions working, for th
   const ag = D.species.PIKACHU.learn.find(l => l[1] === 'AGILITY')[0];
   ok(has('RAICHU', ag, 'AGILITY') && !has('RAICHU', ag - 1, 'AGILITY'), 'moves of the earlier form');
   const S = fresh(), mk = () => new G.Mon('RATTATA', 3);
-  eq(X.findMonRoom(), 'party', 'room in the party');
+  eq(G.storage.room(), 'party', 'room in the party');
   while (S.party.length < 6) S.party.push(mk());
-  eq(X.findMonRoom(), 0, 'party full → current box');
-  S.boxes = [Array.from({ length: 20 }, mk)]; eq(X.findMonRoom(), 1, 'box full → next box'); eq(S.box, 0, 'looking changes nothing');
-  S.box = 11; S.boxes = Array.from({ length: 12 }, (_, i) => i === 3 ? [] : Array.from({ length: 20 }, mk)); eq(X.findMonRoom(), 3, 'wraps past BOX 12');
-  S.boxes[3] = Array.from({ length: 20 }, mk); eq(X.findMonRoom(), -1, 'everything full');
+  eq(G.storage.room(), 0, 'party full → current box');
+  S.boxes = [Array.from({ length: 20 }, mk)]; eq(G.storage.room(), 1, 'box full → next box'); eq(S.box, 0, 'looking changes nothing');
+  S.box = 11; S.boxes = Array.from({ length: 12 }, (_, i) => i === 3 ? [] : Array.from({ length: 20 }, mk)); eq(G.storage.room(), 3, 'wraps past BOX 12');
+  S.boxes[3] = Array.from({ length: 20 }, mk); eq(G.storage.room(), -1, 'everything full');
 }
 // ---------------- list screen ----------------
 for (const n of [0, 1, 8, 151]) {

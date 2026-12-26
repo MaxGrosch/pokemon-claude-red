@@ -10,7 +10,7 @@
   // the PC's boxes as a list with no gaps: CHANGE BOX used to jump straight to, say, BOX 5, leaving empty slots that
   // crashed every new POKéMON registration and saved as nulls the game couldn't load back (repaired here on load too)
   G.fixBoxes = function (S) {
-    S.box = Math.max(0, Math.min(11, S.box | 0));
+    S.box = Math.max(0, Math.min(G.storage.BOXES - 1, S.box | 0));
     const old = Array.isArray(S.boxes) ? S.boxes : [];
     S.boxes = Array.from({ length: Math.max(old.length, S.box + 1) }, (_, i) => Array.isArray(old[i]) ? old[i].filter(Boolean) : []);
     S.party = (S.party || []).filter(Boolean);

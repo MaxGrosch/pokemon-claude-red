@@ -334,11 +334,7 @@
 
   // Pokémon Tower 5F purified zone: no wild battles there (BIT_NO_BATTLES)
   const PURIFIED = new Set(['10,8', '11,8', '10,9', '11,9']);
-  const oEnc = G.encounters.check;
-  G.encounters.check = function (map, x, y, surfing) {
-    if (map.name === 'PokemonTower5F' && PURIFIED.has(x + ',' + y)) return false;
-    return oEnc.call(this, map, x, y, surfing);
-  };
+  G.encounters.noBattlesAt((map, x, y) => map.name === 'PokemonTower5F' && PURIFIED.has(x + ',' + y));
 
   // ======================================================================
   //  Saffron gate guards (shared by Route 5/6/7/8 gates; one flag for all)

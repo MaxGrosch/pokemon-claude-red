@@ -478,10 +478,14 @@
   // ---------------- trades by link ----------------
   function* receive(m) {
     G.dexOwn(m);
-    if (G.state.party.length < 6) G.state.party.push(m);
-    else { const box = G.currentBox(); box.push(m); yield* say(G.T('{0} was sent to the PC!', m.name)); }
+    if ((yield* G.storeMon(m, say)).where === 'box') yield* say(G.T('{0} was sent to the PC!', m.name));
     const to = m.evoByTrade && m.evoByTrade();
     if (to) yield* G.evolve(m, to);
+  }
+  // asked before an offer or a reply is used up, so a POKéMON with nowhere to go stays in it
+  function* roomForOne() {
+    if (G.storage.room() !== -1) return true;
+    yield* say(G.T("There's no more room for POKéMON!\fEvery BOX on the PC is full.")); return false;
   }
   function tradeLink(key, id, m) {
     const st = G.state;
@@ -533,6 +537,7 @@
         else if (items[k] === 'PASTE A LINK') { const got = yield* pasteLink(); if (got && got.type === 'reply') reply = got.reply; else if (got) { yield* say(absorb(got) || G.T('Saved.')); continue; } }
         if (!reply) continue;
         const out = s.outgoing.find(o => o.id === reply.id);
+        if (out && !(yield* roomForOne())) { if (!s.replies.some(o => o.id === reply.id)) s.replies.push(reply); continue; }
         s.replies = s.replies.filter(o => o.id !== reply.id);
         if (!out) { yield* say(G.T("That reply doesn't match any of your open offers. (Was it already completed?)")); continue; }
         const mine = G.Mon.from(out.mon), theirs = G.Mon.from(reply.mon);
@@ -550,7 +555,7 @@
         const out = s.outgoing[k], m = G.Mon.from(out.mon);
         const a = yield* G.choose(['COPY LINK AGAIN', 'TAKE BACK', 'CANCEL'], { x: 170, y: 60, w: 144 });
         if (a === 0) yield* copyLink(tradeLink('trade', out.id, m), 'trade offer');
-        else if (a === 1) { s.outgoing.splice(k, 1); if (G.state.party.length < 6) G.state.party.push(m); else G.currentBox().push(m); yield* say(G.T('{0} came back to you!', m.name)); }
+        else if (a === 1 && (yield* roomForOne())) { s.outgoing.splice(k, 1); yield* G.storeMon(m, say); yield* say(G.T('{0} came back to you!', m.name)); }
       } else { yield* say(G.T('Happy trading!')); return; }
     }
   }

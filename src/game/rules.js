@@ -47,5 +47,14 @@
   }
   const expMode = () => G.state.options.expShare !== false ? 'modern' : G.bag.has('EXP_ALL') ? 'expall' : 'classic';
 
-  G.rules = { TYPE_FIXES, GHOST_MOVES, isPhysical, CRIT, critChance, BENCH, expShares, expMode };
+  // ---------------- poison while walking ----------------
+  // after Diamond/Pearl: it costs 1 HP every four steps, but ends at 1 HP instead of knocking anyone out.
+  // Not a battle rule, so link battles don't care. → the POKéMON that just got over it
+  function poisonStep(party) {
+    const over = party.filter(m => m.status === 'PSN' && m.hp > 0 && (m.hp = Math.max(1, m.hp - 1)) === 1);
+    for (const m of over) m.status = null;
+    return over;
+  }
+
+  G.rules = { TYPE_FIXES, GHOST_MOVES, isPhysical, CRIT, critChance, BENCH, expShares, expMode, poisonStep };
 })(window.G);

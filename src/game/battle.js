@@ -153,6 +153,7 @@
         if (act.type === 'run') return act;
         if (act.type === 'safari') {
           const r = yield* this.safariAction(act.what);
+          if (r === 'cancel') continue;
           if (r) return { type: r };
           return { type: 'safari' };
         }
@@ -793,11 +794,18 @@
       if (/BALL$/.test(item)) {
         if (!this.wild) { yield* ui.msg(G.T("The trainer blocked the BALL!")); yield* ui.msg(G.T("Don't be a thief!")); G.bag.remove(item, 1); return 'used'; }
         if (this.o.noCatch) { yield* ui.msg(G.T("It dodged the thrown BALL!\fThis POKéMON can't be caught!")); G.bag.remove(item, 1); return 'used'; }
+        if (!(yield* this.roomToCatch())) return 'cancel';
         G.bag.remove(item, 1);
         return yield* this.throwBall(item);
       }
       const r = yield* G.useItemInBattle(item, target, this, ui);
       return r;
+    }
+    // asked before a BALL leaves the bag: with nowhere to put the POKéMON, neither the BALL nor the turn is spent
+    *roomToCatch() {
+      if (G.storage.room() !== -1) return true;
+      yield* this.ui.msg(G.T("Your party and every BOX on the PC are full!\fThere's no room for another POKéMON."));
+      return false;
     }
     *throwBall(item) {
       const ui = this.ui, E = this.mon(this.e);
@@ -856,6 +864,7 @@
       const ui = this.ui, E = this.mon(this.e);
       if (what === 'ball') {
         if (!G.state.safariBalls) { return 'fled'; }
+        if (!(yield* this.roomToCatch())) return 'cancel';
         G.state.safariBalls--;
         const r = yield* this.throwBall('SAFARI_BALL');
         if (r === 'caught') return 'caught';

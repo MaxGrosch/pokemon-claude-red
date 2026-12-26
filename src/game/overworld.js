@@ -19,7 +19,7 @@
       edition, map: 'RedsHouse2F', x: 3, y: 6, dir: 'up', lastOutdoor: 'PalletTown', lastOutdoorPos: null,
       flags: {}, toggles: {}, name: names[0], rival: rivals[0], money: 3000, party: [], boxes: [[]], box: 0,
       bag: [], bagPocket: 0, registered: null, rematch: {}, pc: [{ id: 'POTION', n: 1 }], dex: { seen: {}, caught: {} }, badges: [], steps: 0, playTime: 0,
-      options: { textSpeed: 2, battleAnim: true, battleStyle: 'shift', expShare: true }, coins: 0, lastHeal: null, breeder: null,
+      options: { textSpeed: 2, battleAnim: true, battleStyle: 'shift', expShare: true }, coins: 0, lastHeal: null, breeder: null, repel: 0, repelItem: null,
     };
   }
   G.newState = newState;
@@ -335,19 +335,23 @@
       if (this.pendingLand) { this.pendingLand = false; this.surfing = false; p.setSprite('red'); if (G.music && G.mapMusic) G.music(G.mapMusic(this.map)); }
       S.x = p.x; S.y = p.y; S.dir = p.dir;
       if (G.afterStep && G.afterStep(this)) return;
-      // poison hurts party Pokémon every 4 steps outside battle
-      if (S.steps % 4 === 0 && S.party.some(m => m.status === 'PSN' && m.hp > 0)) {
+      // poison hurts party Pokémon every 4 steps outside battle, but not while a scene moves the player (as in Red)
+      if (S.steps % 4 === 0 && !p.scripted && S.party.some(m => m.status === 'PSN' && m.hp > 0)) {
         this.poisonFlash = 6;
-        const fainted = [];
-        for (const m of S.party) if (m.status === 'PSN' && m.hp > 0) { m.hp--; if (m.hp <= 0) { m.status = null; fainted.push(m); } }
-        if (fainted.length) {
-          G.spawnScript((function* () {
-            for (const m of fainted) yield* G.say(G.T('{0} fainted!', m.name));
-            if (!S.party.some(m => m.hp > 0)) { yield* G.say(G.T('{0} is out of usable POKéMON!\f{1} blacked out!', S.name, S.name)); yield* G.blackout(); }
-          })(), 'poison');
+        const over = G.rules.poisonStep(S.party);
+        if (over.length) { // the message first, then whatever this tile does: a door still opens
+          G.spawnScript((function* (ow) {
+            for (const m of over) yield* G.say(G.T('{0} survived the poisoning.\fThe poison faded away!', m.name));
+            ow.landOnTile();
+          })(this), 'poison');
           return;
         }
       }
+      this.landOnTile();
+    }
+    // what the tile under the player sets off: warps, map scripts, trainers, wild POKéMON
+    landOnTile() {
+      const p = this.player;
       // warps
       const wi = this.map.warpAt(p.x, p.y);
       if (wi >= 0 && (this.map.isWarpTile(p.x, p.y) || this.map.isDoorTile(p.x, p.y))) { this.doWarp(wi); return; }

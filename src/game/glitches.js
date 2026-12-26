@@ -166,11 +166,8 @@
     return g.grass;
   }
   const slot = () => { let r = rnd(256); const c = G.DATA.slotChances; for (let i = 0; i < c.length; i++) { r -= c[i]; if (r < 0) return i; } return c.length - 1; };
-  G.encounters.check = function (map, x, y) {
-    const w = G.edition.wild(map.d.cnst);
-    if (!w) return false;
+  G.encounters.roll = function (map, x, y, surfing, w) {
     const S = G.state;
-    if (S.repel > 0) { S.repel--; if (S.repel === 0) { G.spawnScript(G.say(G.T('REPEL\'s effect wore off.'))); return true; } }
     const q = map.quad(x, y) || [], bl = q[2], br = q[3], ov = map.overrides && map.overrides[y * map.w + x];
     // the chance comes from the half-block's bottom-right tile...
     let rate;

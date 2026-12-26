@@ -17,7 +17,7 @@
     const monOk = m => m && G.DATA.species[m.species] && lvOk(m) && Array.isArray(m.moves) && m.moves.length >= 1 && m.moves.length <= 4 && m.moves.every(x => x && G.DATA.moves[x.id]) && G.breeding.validEgg(m);
     if (!Array.isArray(s.party) || s.party.length > 6 || !s.party.every(monOk)) return false;
     if (s.boxes && (!Array.isArray(s.boxes) || !s.boxes.every(b => b === null || (Array.isArray(b) && b.every(monOk))))) return false; // null: an empty box gap, repaired on load
-    if (!G.breeding.validBreeder(s.breeder, monOk)) return false;
+    if (!G.breeding.validBreeder(s.breeder, monOk) || !G.repel.valid(s)) return false;
     if (s.badges && (!Array.isArray(s.badges) || !s.badges.every(b => G.BADGES.includes(b)))) return false;
     return true;
   }

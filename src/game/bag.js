@@ -58,6 +58,12 @@
     },
     // one of a kind: can't be tossed or sold. Machines count, as they last forever
     isKey: id => KEY.has(id) || isMachine(id),
+    // what a machine or a stone would do for a POKéMON: 'can' | 'cannot' | 'knows', or null when the question makes no sense
+    fit(id, m) {
+      if (m.isEgg) return null;
+      if (isMachine(id)) { const mv = G.DATA.items[id].move; return m.moves.some(x => x.id === mv) ? 'knows' : m.canLearnTM(mv) ? 'can' : 'cannot'; }
+      return /_STONE$/.test(id) ? (m.evoByItem(id) ? 'can' : 'cannot') : null;
+    },
     desc: id => {
       if (DESC[id]) return G.T(DESC[id]);
       const it = G.DATA.items[id];
@@ -240,6 +246,9 @@
     s.disc(cx + sway, cy - 4, 2.5, hex('#e8c040'));
   }
 
+  const fitNote = (id, m) => ({
+    can: { text: G.T('ABLE'), color: '#2f8f4e' }, knows: { text: G.T('KNOWS IT'), color: '#a8741a' }, cannot: { text: G.T('NOT ABLE'), color: '#6a6a80' },
+  })[bag.fit(id, m)] || null;
   // field bag (from start menu)
   G.bagScreen = function* () {
     yield* G.engine.run(new BagScreen({
@@ -289,7 +298,7 @@
   G.useItemField = function* (id, scr) {
     const say = t => scr ? scr.say(t) : G.say(t);
     if (needsTarget(id)) {
-      yield* G.partyScreen({ msg: G.T('Use on which POKéMON?'), pick: function* (m, i, ps) {
+      yield* G.partyScreen({ msg: G.T('Use on which POKéMON?'), note: m => fitNote(id, m), pick: function* (m, i, ps) {
         const ok = yield* applyToMon(id, m, t => ps.say(t), null);
         if (ok && !isMachine(id)) bag.remove(id);
         return true;
