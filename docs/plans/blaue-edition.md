@@ -2,8 +2,15 @@
 
 **Zielgruppe:** Coding Agent · **Basis:** `0ed7270` (`main`) · **Branch:** `feature/blaue-edition`
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`)
-**Status:** Entwurf, noch nichts umgesetzt
+**Status:** umgesetzt
 **Merge:** per Squash, also ein Commit auf `main`
+
+Abweichungen bei der Umsetzung:
+- Die Account-Fälle aus Abschnitt 6 laufen in einem echten Browser: `tools/editionsync.js` (braucht Playwright). `tools/editiontest.js` prüft den Rest ohne Browser.
+- Ein im Spiel gesicherter Stand gehört sofort dem eingeloggten Spieler, auch wenn der Server gerade nicht erreichbar ist. Vorher war er bis zum ersten Hochladen herrenlos.
+- Login: Liegt nur in der anderen Edition ein Spielstand, sagt die Meldung das.
+- Abfragen von Spielständen brechen nach 8 Sekunden ab, damit ein schlafender Laptop das Titelmenü nicht blockiert.
+- Zusätzlich korrigiert: Dem kleinen Font fehlte das É („POK DEX“).
 
 ## 1. Ziel
 

@@ -6,14 +6,12 @@
   'use strict';
   const { hex, mix } = G.gfx;
   const F = G.font;
-  const SAVE_KEY = 'pkmn_pixel_red_save', WTP_KEY = 'claudered_wtp';
   const b64u = s => G.b64u(s), unb64u = s => G.unb64u(s);
-  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const set = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 
   // accept only what a real save looks like
   function validSave(s) {
     if (!s || typeof s !== 'object' || typeof s.name !== 'string' || s.name.length > 12) return false;
+    if (s.edition !== undefined && !G.edition.known(s.edition)) return false;
     if (!G.MAPDATA.maps[s.map]) return false;
     const lvOk = m => G.DATA.species[m.species].glitch ? m.level >= 0 && m.level <= 255 : m.level >= 1 && m.level <= 100; // MISSINGNO. can be Lv0 or Lv132
     const monOk = m => m && G.DATA.species[m.species] && lvOk(m) && Array.isArray(m.moves) && m.moves.length >= 1 && m.moves.length <= 4 && m.moves.every(x => x && G.DATA.moves[x.id]);
@@ -36,9 +34,9 @@
     return [s.name + (s.badges && s.badges.length ? '  ' + G.T(s.badges.length === 1 ? '{0} BADGE' : '{0} BADGES', s.badges.length) : '')]
       .concat(party, [G.mapDisplayName ? G.mapDisplayName(G.maps.getMap(s.map)) : s.map]);
   }
-  function payload() {
-    const raw = get(SAVE_KEY); if (!raw) return null;
-    const p = { v: 1, save: JSON.parse(raw) }, w = get(WTP_KEY);
+  function payload() { // the edition chosen on the title screen
+    const ed = G.edition.selected(), raw = G.slots.get(ed, 'save'); if (!raw) return null;
+    const p = { v: 1, save: Object.assign(JSON.parse(raw), { edition: ed }) }, w = G.slots.get(ed, 'wtp');
     if (w) p.wtp = JSON.parse(w);
     return p;
   }
@@ -58,13 +56,13 @@
       if (draw) draw(sf);
     }, update() { this.t++; } };
   }
-  // a confirm screen: shows the save and asks before replacing anything
+  // a confirm screen: shows the save and asks before replacing anything. The save itself says which edition's slot it goes to
   function* confirmImport(p, opt) {
     opt = opt || {};
-    const cur = get(SAVE_KEY), s = p.save;
+    const s = p.save, ed = G.edition.of(s), cur = G.slots.get(ed, 'save'), edition = G.T(G.edition.info(ed).title);
     let look = null;
     if (s.look && G.lookDef) { G.CAST.import_preview = G.lookDef(s.look); look = G.castPortrait('import_preview'); }
-    const tx = look ? 138 : 20, lines = summary(s, 314 - tx), warn = G.T('This replaces the save already in this browser.');
+    const tx = look ? 138 : 20, lines = summary(s, 314 - tx), warn = edition + (cur ? ': ' + G.T('This replaces the save already in this browser.') : '');
     const sc = G.engine.push(backdrop(sf => {
       if (look) sf.blitScaled(look, 6, 40, 128, 128);
       // party lines sit closer together; the map line stays left of the YES/NO box
@@ -73,12 +71,13 @@
         if (i === 1 || i === lines.length - 1) y += 4;
         F.drawOutlined(sf, l, tx, y, hex(i ? '#d8e4ff' : '#ffe070'), hex('#0a0e24')); y += 12;
       });
-      if (cur) F.drawOutlined(sf, warn, 160 - (F.measure(warn) >> 1), 30, hex('#ff9a8a'), hex('#0a0e24'));
+      F.drawOutlined(sf, warn, 160 - (F.measure(warn) >> 1), 30, hex(cur ? '#ff9a8a' : '#d8e4ff'), hex('#0a0e24'));
     }, opt.title));
     const ok = yield* G.ask(cur ? opt.replace || G.T('Replace your current save with this one?') : opt.ask || G.T('Import this save?'));
     if (ok) {
-      set(SAVE_KEY, JSON.stringify(p.save));
-      if (p.wtp) set(WTP_KEY, JSON.stringify(p.wtp));
+      G.slots.set(ed, 'save', JSON.stringify(p.save));
+      if (p.wtp) G.slots.set(ed, 'wtp', JSON.stringify(p.wtp));
+      G.edition.select(ed); // CONTINUE is the imported game
       G.sfx && G.sfx('save');
       yield* G.say(opt.done || G.T('Save imported! Choose CONTINUE to pick up where you left off.'));
     }
@@ -126,7 +125,7 @@
         yield* G.say(ok ? G.T('Save link copied! Open it on the new site to bring your save along.') : G.T("Couldn't reach the clipboard - try DOWNLOAD BACKUP instead."));
       } else {
         const blob = new Blob([JSON.stringify(p)], { type: 'application/json' }), u = URL.createObjectURL(blob), a = document.createElement('a');
-        a.href = u; a.download = 'claude-red-save-' + p.save.name.toLowerCase() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+        a.href = u; a.download = 'claude-' + p.save.edition + '-save-' + p.save.name.toLowerCase() + '.json'; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(u), 4000);
         yield* G.say(G.T('Backup downloaded. Use LOAD BACKUP FILE on any site to restore it.'));
       }

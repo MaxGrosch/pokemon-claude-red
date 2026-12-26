@@ -17,6 +17,7 @@ function loadGame(opts) {
     performance: { now: () => Date.now() }, setTimeout, clearTimeout,
     localStorage: memStorage(), location: { search: opts.search || '' }, HEADLESS: true,
   };
+  if (process.env.EDITION) ctx.localStorage.setItem('claudered_edition', process.env.EDITION); // EDITION=blue node tools/stepfuzz.js
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   const html = fs.readFileSync(path.join(ROOT, process.env.PKHTML || 'index.html'), 'utf8');

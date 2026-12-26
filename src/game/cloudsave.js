@@ -1,97 +1,165 @@
 // Accounts + cloud saves. Browsers inside Instagram, TikTok, X and friends can wipe localStorage, so SAVE offers a
 // free account (email + password) and keeps a copy of the save on the server. CLOUD SAVE on the title screen logs in
 // on any device and loads it. A save made elsewhere is never overwritten without asking: uploads carry the version
-// this browser last synced, and the server refuses a stale one (409). Server side: tools/serve.py.
+// this browser last synced, and the server refuses a stale one (409). Each edition is a save of its own, on both sides.
+// Server side: tools/serve.py.
 (function (G) {
   'use strict';
   if (typeof document === 'undefined' || !document.getElementById || window.HEADLESS) return;
-  const SAVE_KEY = 'pkmn_pixel_red_save', WTP_KEY = 'claudered_wtp', ACCT_KEY = 'claudered_account', SKIP_KEY = 'claudered_acct_skip';
+  const ACCT_KEY = 'claudered_account', SKIP_KEY = 'claudered_acct_skip';
   const box = document.getElementById('acct'); if (!box) return;
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   const base = ((document.querySelector('meta[name="subscribe-endpoint"]') || {}).content || 'api/subscribe').replace(/subscribe$/, '');
   let acct = null; try { acct = JSON.parse(ls.get(ACCT_KEY) || 'null'); } catch (e) {}
+  const cloudSlots = at => Object.fromEntries(G.edition.IDS.map(ed => [ed, { synced: null, cloudAt: at[ed] || null }]));
+  if (acct && !acct.slots) acct.slots = Object.assign(cloudSlots({ red: acct.cloudAt }), { red: { synced: acct.synced || null, cloudAt: acct.cloudAt || null } }); // logged in before there were editions
   // family mode (tools/family.py): accounts go by name, and several people may take turns in one browser
   const FAMILY = !!document.querySelector('meta[name="family"]');
   const keep = () => acct ? ls.set(ACCT_KEY, JSON.stringify(acct)) : ls.del(ACCT_KEY);
 
   async function api(path, method, body) {
     try {
-      const r = await fetch(base + path, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, acct ? { Authorization: 'Bearer ' + acct.token } : {}), body: body ? JSON.stringify(body) : undefined });
+      const signal = method === 'GET' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined; // a laptop that's asleep must not hold up the title screen
+      const r = await fetch(base + path, { method, signal, headers: Object.assign({ 'Content-Type': 'application/json' }, acct ? { Authorization: 'Bearer ' + acct.token } : {}), body: body ? JSON.stringify(body) : undefined });
       const j = await r.json().catch(() => ({ ok: false, error: 'server' }));
       if (r.status === 401 && acct && !/^account\//.test(path)) { acct = null; keep(); } // the session ran out
       return Object.assign({ status: r.status }, j);
     } catch (e) { return { ok: false, status: 0, error: 'network' }; }
   }
-  function upload(force) {
-    const raw = ls.get(SAVE_KEY); if (!raw || !acct) return Promise.resolve({ ok: false, error: 'nothing' });
-    const w = ls.get(WTP_KEY);
-    return api('save', 'PUT', { save: JSON.parse(raw), wtp: w ? JSON.parse(w) : null, base: acct.synced || null, force: !!force })
-      .then(r => { if (r.ok) synced(r.updatedAt); return r; });
+
+  // ---------------- one save for each edition ----------------
+  // The game knows one save per edition and browser. In family mode `own` says whose it is and what the server last had of
+  // it. Switching players swaps the saves; one the server doesn't have yet is parked under its owner's name instead of being
+  // thrown away. Logging in and out always takes care of both editions, not just the one on the screen.
+  const GUEST = '';
+  function saveSlot(ed) {
+    const get = (f, id) => G.slots.get(ed, f, id), put = (f, v, id) => G.slots.set(ed, f, v, id), del = (f, id) => G.slots.del(ed, f, id);
+    const raw = () => get('save');
+    const savedAt = () => { try { return JSON.parse(raw()).savedAt || 0; } catch (e) { return 0; } };
+    let own = null; if (FAMILY) try { own = JSON.parse(get('owner') || 'null'); } catch (e) {}
+    const setOwn = o => { own = o; if (o) put('owner', JSON.stringify(o)); else del('owner'); };
+    const cloud = () => acct.slots[ed]; // { synced, cloudAt }: the account's save this browser last had; what the account held at the login
+    const mine = () => !!(own && acct && own.id === acct.id);
+    const dirty = () => !!raw() && (!own || own.at !== savedAt() || own.wtp !== get('wtp'));
+    function synced(at) { // this browser's save and the account's are now the same
+      cloud().synced = at; keep();
+      if (FAMILY) setOwn({ id: acct.id, synced: at, at: savedAt(), wtp: get('wtp') });
+    }
+    function install(d, at) { put('save', JSON.stringify(d.save)); if (d.wtp) put('wtp', JSON.stringify(d.wtp)); else del('wtp'); synced(at); }
+    function clear() { del('save'); del('wtp'); setOwn(null); }
+    function park(id) { // false when the browser has no room: then the save must stay where it is
+      if (!put('parked', JSON.stringify({ save: raw(), wtp: get('wtp'), own }), id)) return false;
+      clear(); return true;
+    }
+    function unpark(id) {
+      let p = null; try { p = JSON.parse(get('parked', id) || 'null'); } catch (e) {}
+      if (!p || !p.save || !put('save', p.save)) return false;
+      if (p.wtp) put('wtp', p.wtp);
+      setOwn(p.own); del('parked', id); return true;
+    }
+    const fetchSave = () => api('save?edition=' + ed, 'GET');
+    function upload(force) {
+      if (!raw() || !acct) return Promise.resolve({ ok: false, error: 'nothing' });
+      const w = get('wtp'), sent = raw(), who = acct.id;
+      return api('save?edition=' + ed, 'PUT', { save: JSON.parse(sent), wtp: w ? JSON.parse(w) : null, base: cloud().synced || null, force: !!force })
+        .then(r => { if (r.ok && acct && acct.id === who) { if (raw() === sent) synced(r.updatedAt); else { cloud().synced = r.updatedAt; keep(); } } return r; });
+    }
+    // what the account has, unless this browser holds something the account hasn't. True when it brought a save
+    const wanted = () => acct && (!raw() || (FAMILY && mine() && !dirty()));
+    async function pull() {
+      if (!wanted()) return false;
+      const who = acct.id, r = await fetchSave();
+      if (!r.ok || !readable(ed, r.save) || !wanted() || acct.id !== who || (own && own.synced === r.updatedAt) || (G.ow && G.edition.current() === ed)) return false;
+      install(r.save, r.updatedAt); return true;
+    }
+    return { ed, raw, own: () => own, setOwn, cloud, mine, dirty, synced, install, clear, park, unpark, fetchSave, upload, pull, wtp: () => get('wtp') };
   }
-  // ---------------- whose save is in this browser? (family mode) ----------------
-  // The game knows one save per browser. `own` says whose it is and what the server last had of it. Switching players
-  // swaps the save; one the server doesn't have yet is parked under its owner's name instead of being thrown away.
-  const OWNER_KEY = 'claudered_owner', GUEST = '', PARK = id => 'claudered_parked_' + id;
-  let own = null; if (FAMILY) try { own = JSON.parse(ls.get(OWNER_KEY) || 'null'); } catch (e) {}
-  const savedAt = () => { try { return JSON.parse(ls.get(SAVE_KEY)).savedAt || 0; } catch (e) { return 0; } };
-  const mine = () => !!(own && acct && own.id === acct.id);
-  const dirty = () => !!ls.get(SAVE_KEY) && (!own || own.at !== savedAt() || own.wtp !== ls.get(WTP_KEY));
-  function synced(at) { // this browser's save and the account's are now the same
-    acct.synced = at; keep();
-    if (FAMILY) { own = { id: acct.id, synced: at, at: savedAt(), wtp: ls.get(WTP_KEY) }; ls.set(OWNER_KEY, JSON.stringify(own)); }
-  }
-  function install(d, at) { ls.set(SAVE_KEY, JSON.stringify(d.save)); if (d.wtp) ls.set(WTP_KEY, JSON.stringify(d.wtp)); else ls.del(WTP_KEY); synced(at); }
-  function clear() { for (const k of [SAVE_KEY, WTP_KEY, OWNER_KEY]) ls.del(k); own = null; }
-  function park(id) { // false when the browser has no room: then the save must stay where it is
-    const v = JSON.stringify({ save: ls.get(SAVE_KEY), wtp: ls.get(WTP_KEY), own });
-    ls.set(PARK(id), v); if (ls.get(PARK(id)) !== v) return false;
-    clear(); return true;
-  }
-  function unpark(id) {
-    let p = null; try { p = JSON.parse(ls.get(PARK(id)) || 'null'); } catch (e) {}
-    if (!p || !p.save) return false;
-    ls.set(SAVE_KEY, p.save); if (ls.get(SAVE_KEY) !== p.save) return false;
-    if (p.wtp) ls.set(WTP_KEY, p.wtp);
-    own = p.own; if (own) ls.set(OWNER_KEY, JSON.stringify(own));
-    ls.del(PARK(id)); return true;
-  }
-  // the game's own font has no umlauts
+  const readable = (ed, d) => !!(d && d.save && G.saveTransfer && G.saveTransfer.validSave(d.save) && G.edition.of(d.save) === ed);
+  const slots = Object.fromEntries(G.edition.IDS.map(ed => [ed, saveSlot(ed)])), every = Object.values(slots);
+  const here = () => slots[G.edition.current()];
+  const title = s => G.T(G.edition.info(s.ed).title);
+
+  // the game's own font has no accents but these
   const shown = n => String(n).normalize('NFC').replace(/[^äöüÄÖÜ]/g, c => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).toUpperCase();
-  const readable = d => d && d.save && G.saveTransfer && G.saveTransfer.validSave(d.save);
-  // after logging in on the title screen: put this player's game in the browser
+  // puts somebody else's save out of the way: 'free', 'sent' / 'unsent' (it was this player's after all), 'parked' or 'full'
+  function* makeRoom(s) {
+    if (!s.raw() || s.mine()) return 'free';
+    const own = s.own();
+    if (!own && s.cloud().cloudAt === null && (yield* G.ask(G.T('Is the game on this device yours? {0}', describe(JSON.parse(s.raw())))))) {
+      s.setOwn({ id: acct.id, synced: null, at: null, wtp: null });
+      const u = yield* waitFor(() => s.upload(false)); return u && u.ok ? 'sent' : 'unsent';
+    }
+    if (own && !s.dirty()) { s.clear(); return 'free'; }
+    return s.park(own ? own.id : GUEST) ? 'parked' : 'full';
+  }
+  // puts this player's save in the slot: 'loaded', 'newer' (played on without reaching the server: never replaced by an
+  // older copy), 'back' (the same, and it had been parked), 'none', 'broken' or 'offline'
+  function* bringIn(s) {
+    const back = !s.raw() && s.unpark(acct.id);
+    if (s.mine() && s.dirty()) { s.cloud().synced = s.own().synced; keep(); return back ? 'back' : 'newer'; }
+    const r = yield* waitFor(s.fetchSave);
+    if (!r || !r.ok || !acct) return 'offline';
+    if (!r.save) return 'none';
+    if (!readable(s.ed, r.save)) return 'broken';
+    s.install(r.save, r.updatedAt); return 'loaded';
+  }
+  const newer = () => G.T('It is newer than your account. CONTINUE, then SAVE to send it!');
+  const TOLD = { newer, back: () => G.T('Your last game on this device is back. ') + newer(), sent: () => G.T('Your game is saved to your account now!'),
+    unsent: () => G.T("Your account couldn't be reached. SAVE in-game to try again."), broken: () => G.T("The save in your account couldn't be read.") };
+  // after logging in on the title screen: put this player's games in the browser
   function* switchIn() {
-    if (ls.get(SAVE_KEY) && !mine()) {
-      if (!own && acct.cloudAt === null && (yield* G.ask(G.T('Is the game on this device yours? {0}', describe(JSON.parse(ls.get(SAVE_KEY))))))) {
-        const u = yield* waitFor(() => upload(false));
-        yield* G.say(u && u.ok ? G.T('Your game is saved to your account now!') : G.T("Your account couldn't be reached. SAVE in-game to try again.")); return;
+    const was = [], got = {};
+    for (const s of every) {
+      const owner = s.own() ? s.own().id : GUEST, r = yield* makeRoom(s);
+      if (r === 'parked') was.push([s, owner]);
+      if (r === 'full') { // all or nothing: the other edition goes back to where it was
+        for (const [t, id] of was) t.unpark(id);
+        yield* G.say(G.T('This browser has no room to switch players. Log in on another device.')); yield* leave(); return;
       }
-      if (own && !dirty()) clear();
-      else if (!park(own ? own.id : GUEST)) { yield* G.say(G.T('This browser has no room to switch players. Log in on another device.')); yield* leave(); return; }
+      if (r === 'sent' || r === 'unsent') got[s.ed] = r;
     }
-    const back = !ls.get(SAVE_KEY) && unpark(acct.id);
-    if (mine() && dirty()) { // played on without reaching the server: never replace that with an older copy
-      acct.synced = own.synced; keep();
-      yield* G.say(G.T('{0}It is newer than your account. CONTINUE, then SAVE to send it!', back ? G.T('Your last game on this device is back. ') : '')); return;
-    }
-    const r = yield* waitFor(() => api('save', 'GET'));
-    if (!r || !r.ok) { yield* G.say(G.T("Couldn't reach your account. Try again in a moment.")); return; }
-    if (!r.save) { yield* G.say(G.T('Welcome, {0}! Start a NEW GAME, and SAVE to keep it in your account.', shown(acct.email))); return; }
-    if (!readable(r.save)) { yield* G.say(G.T("The save in your account couldn't be read.")); return; }
-    install(r.save, r.updatedAt);
-    yield* G.say(G.T('Welcome back, {0}! Choose CONTINUE.', shown(acct.email)));
+    for (const s of every) if (!got[s.ed]) { if (!acct) break; got[s.ed] = yield* bringIn(s); }
+    if (!acct) { yield* G.say(G.T('Please log in again.')); return; }
+    const all = Object.values(got), told = every.filter(s => TOLD[got[s.ed]]).map(s => title(s) + ': ' + TOLD[got[s.ed]]());
+    if (all.includes('offline')) told.push(G.T("Couldn't reach your account. Try again in a moment."));
+    const now = here(), other = every.find(s => s !== now && s.raw());
+    if (now.raw()) told.unshift(G.T('Welcome back, {0}! Choose CONTINUE.', shown(acct.email)));
+    else if (other) told.unshift(G.T('Welcome back, {0}! Your game is in the {1}: choose SWITCH EDITION.', shown(acct.email), title(other)));
+    else if (!told.length) told.push(G.T('Welcome, {0}! Start a NEW GAME, and SAVE to keep it in your account.', shown(acct.email)));
+    yield* G.say(told.join('\f'));
   }
   function* leave() { yield* waitFor(() => G.controls ? G.controls.flush() : Promise.resolve()); yield* waitFor(() => api('account/logout', 'POST')); acct = null; keep(); playerChanged(); }
   function* switchOut() {
-    const who = acct.email, id = acct.id;
-    let sent = true;
-    if (dirty() && (mine() || !own)) { const r = yield* waitFor(() => upload(false)); sent = !!(r && r.ok); }
-    if (!acct) { yield* G.say(G.T('Please log in again.')); return; } // the session had run out; the save stays, marked as its owner's
-    if (sent) clear();
-    else if (!park(id)) { yield* G.say(G.T("Your game couldn't be sent or set aside, so you're still logged in. Try again in a moment.")); return; }
-    yield* leave(); unpark(GUEST);
-    yield* G.say(G.T('{0} logged out. {1}', shown(who), sent ? G.T('The game is safe in the account.') : G.T('The game had not reached the account: it waits here for the next login.')));
+    const who = acct.email, id = acct.id, unsent = [], parked = [];
+    for (const s of every) {
+      if (!s.dirty()) continue;
+      if (s.own() && !s.mine()) { unsent.push([s, s.own().id]); continue; } // somebody else's: never sent to this account
+      const r = yield* waitFor(() => s.upload(false)); if (!(r && r.ok)) unsent.push([s, id]);
+      if (!acct) { yield* G.say(G.T('Please log in again.')); return; } // the session had run out; the saves stay, marked as their owner's
+    }
+    // nothing is cleared before every save is either in the account or set aside
+    for (const [s, owner] of unsent) {
+      if (s.park(owner)) { parked.push([s, owner]); continue; }
+      for (const [t, o] of parked) t.unpark(o);
+      yield* G.say(G.T("Your game couldn't be sent or set aside, so you're still logged in. Try again in a moment.")); return;
+    }
+    for (const s of every) s.clear();
+    yield* leave(); for (const s of every) s.unpark(GUEST);
+    yield* G.say(G.T('{0} logged out. {1}', shown(who), unsent.some(([, o]) => o === id) ? G.T('The game had not reached the account: it waits here for the next login.') : G.T('The game is safe in the account.')));
   }
+  // title screen, after SWITCH EDITION: the other slot may still hold another player's game, or an older one than the account
+  G.cloudEditionChanged = function* () {
+    if (!acct) return;
+    const s = here();
+    if (!FAMILY) { yield* waitFor(s.pull); return; }
+    let r = yield* makeRoom(s);
+    if (r === 'full') { yield* G.say(G.T('This browser has no room to switch players. Log in on another device.')); return 'full'; }
+    if (r === 'free' || r === 'parked') r = yield* bringIn(s);
+    if (r === 'offline' && s.raw()) return; // the copy on this device will do
+    if (r === 'offline') yield* G.say(G.T("Couldn't reach your account. Try again in a moment."));
+    else if (TOLD[r] && r !== 'newer') yield* G.say(TOLD[r]());
+  };
 
   // a game script waits on a promise frame by frame (the account box can take a while to fill in)
   function* waitFor(fn) { let done = false, val = null; fn().then(v => { val = v; done = true; }, () => { done = true; }); while (!done) yield; return val; }
@@ -153,32 +221,33 @@
       if (r.error === 'exists') { setMode('login'); return fail(FAMILY ? 'There’s already an account with that name. Log in instead.' : 'There’s already an account with that email. Log in instead.'); }
       return fail(r.error === 'wrong' ? (FAMILY ? 'Wrong name or password.' : 'Wrong email or password.') : r.error === 'weak password' ? 'Use at least 8 characters for the password.' : r.status === 429 ? 'Too many tries. Give it a few minutes.' : r.error === 'invalid email' ? BAD_LOGIN : 'Couldn’t reach the server. Try again in a moment.');
     }
-    acct = { token: r.token, id: r.id, email: r.email, synced: null, cloudAt: r.saveAt || null }; keep(); playerChanged(mode === 'signup');
+    acct = { token: r.token, id: r.id, email: r.email, slots: cloudSlots(r.saves || { red: r.saveAt }) }; keep(); playerChanged(mode === 'signup');
     G.track && G.track('account', { mode });
     close('in');
   });
 
   // ---------------- after SAVE in the start menu ----------------
-  function describe(s) { // "RED, 8 BADGES, CINNABAR ISLAND"
+  function describe(s) { // "RED, RED EDITION, 8 BADGES, CINNABAR ISLAND"
     const b = (s.badges || []).length, where = G.mapDisplayName && G.maps ? G.mapDisplayName(G.maps.getMap(s.map)) : s.map;
-    return s.name + ', ' + G.T(b === 1 ? '{0} BADGE' : '{0} BADGES', b) + ', ' + where;
+    return s.name + ', ' + G.T(G.edition.info(G.edition.of(s)).title) + ', ' + G.T(b === 1 ? '{0} BADGE' : '{0} BADGES', b) + ', ' + where;
   }
   G.cloudAfterSave = function* () {
-    let fresh = false;
+    const s = here(); let fresh = false;
     if (!acct) {
       if (ss.get(SKIP_KEY)) return;
       const res = yield* waitFor(() => G.accountBox('signup'));
       if (res !== 'in') { ss.set(SKIP_KEY, '1'); yield* G.say(G.T('No problem! Your game is saved on this device. You can make an account next time you SAVE.')); return; }
       fresh = true;
-      if (FAMILY && own && !mine()) { // the last login ran out, and this is somebody else's name
-        const who = own.id; yield* leave();
+      if (FAMILY && s.own() && !s.mine()) { // the last login ran out, and this is somebody else's name
+        const who = s.own().id; yield* leave();
         yield* G.say(G.T('This game belongs to {0}. Log in with that name to save it, or switch players on the title screen.', shown(who))); return;
       }
-      if (mine()) { acct.synced = own.synced; keep(); }
+      if (s.mine()) { s.cloud().synced = s.own().synced; keep(); }
     }
-    let r = yield* waitFor(() => upload(false));
+    if (FAMILY && !s.own()) s.setOwn({ id: acct.id, synced: s.cloud().synced, at: null, wtp: null }); // it's this player's, even if the server can't be reached now
+    let r = yield* waitFor(() => s.upload(false));
     if (r && r.status === 409 && r.save && r.save.save) { // the account holds a different save (another device)
-      if (yield* G.ask(G.T('Your account already has another save: {0}. Replace it with this game?', describe(r.save.save)))) r = yield* waitFor(() => upload(true));
+      if (yield* G.ask(G.T('Your account already has another save: {0}. Replace it with this game?', describe(r.save.save)))) r = yield* waitFor(() => s.upload(true));
       else { yield* G.say(G.T('Your account keeps that save. This game is saved on this device.')); return; }
     }
     if (r && r.ok) {
@@ -189,15 +258,13 @@
 
   // ---------------- title screen: CLOUD SAVE ----------------
   function* loadCloud() {
-    const r = yield* waitFor(() => api('save', 'GET'));
+    const s = here(), r = yield* waitFor(s.fetchSave);
     if (!r || !r.ok) { yield* G.say(r && r.status === 401 ? G.T('Please log in again.') : G.T("Couldn't reach your account. Try again in a moment.")); return; }
     if (!r.save || !r.save.save) { yield* G.say(G.T('Your account has no save yet. Play and choose SAVE to put one there.')); return; }
+    if (!readable(s.ed, r.save)) { yield* G.say(G.T("The save in your account couldn't be read.")); return; }
     const p = { v: 1, save: r.save.save, wtp: r.save.wtp };
-    const T = G.saveTransfer;
-    if (!T || !T.validSave(p.save)) { yield* G.say(G.T("The save in your account couldn't be read.")); return; }
-    const local = ls.get(SAVE_KEY);
-    if (local && local === JSON.stringify(p.save)) { synced(r.updatedAt); yield* G.say(G.T('Your cloud save is already on this device. Choose CONTINUE!')); return; }
-    if (yield* T.confirmImport(p, { title: G.T('CLOUD SAVE'), ask: G.T('Load your cloud save?'), replace: G.T('Replace the save on this device with your cloud save?'), done: G.T('Cloud save loaded! Choose CONTINUE to pick up where you left off.') })) synced(r.updatedAt);
+    if (s.raw() && s.raw() === JSON.stringify(p.save)) { s.synced(r.updatedAt); yield* G.say(G.T('Your cloud save is already on this device. Choose CONTINUE!')); return; }
+    if (yield* G.saveTransfer.confirmImport(p, { title: G.T('CLOUD SAVE'), ask: G.T('Load your cloud save?'), replace: G.T('Replace the save on this device with your cloud save?'), done: G.T('Cloud save loaded! Choose CONTINUE to pick up where you left off.') })) s.synced(r.updatedAt);
   }
   G.cloudLabel = () => !FAMILY ? 'CLOUD SAVE' : acct ? G.T('PLAYER: {0}', shown(acct.email).slice(0, 12)) : 'LOG IN';
   G.cloudMenu = function* () {
@@ -206,7 +273,8 @@
       if (r !== 0 && r !== 1) return;
       if ((yield* waitFor(() => G.accountBox(r === 0 ? 'login' : 'signup'))) !== 'in') return;
       if (FAMILY) { yield* switchIn(); return; }
-      if (acct.cloudAt) { yield* loadCloud(); return; }
+      yield* waitFor(() => Promise.all(every.filter(s => s !== here()).map(s => s.pull())));
+      if (here().cloud().cloudAt) { yield* loadCloud(); return; }
       yield* G.say(G.T('You’re in as {0}! Your account has no save yet. SAVE in-game to put one there.', acct.email));
       return;
     }
@@ -219,11 +287,7 @@
     }
   };
 
-  // a browser that lost its save but still has the session (or a fresh login elsewhere) gets it back on its own
+  // a browser that lost its saves but still has the session (or a fresh login elsewhere) gets them back on its own
   // (family mode also fetches progress made on another device, unless this browser has something the server hasn't)
-  if (acct && (!ls.get(SAVE_KEY) || (FAMILY && mine() && !dirty()))) api('save', 'GET').then(r => {
-    if (!r.ok || !r.save || !r.save.save || !(G.saveTransfer && G.saveTransfer.validSave(r.save.save))) return;
-    if (FAMILY ? G.ow || !acct || (ls.get(SAVE_KEY) && (!mine() || dirty() || own.synced === r.updatedAt)) : ls.get(SAVE_KEY)) return;
-    install(r.save, r.updatedAt); toast(G.T('☁ Loaded your cloud save'));
-  });
+  if (acct) Promise.all(every.map(s => s.pull())).then(got => { if (got.includes(true)) toast(G.T('☁ Loaded your cloud save')); });
 })(window.G);

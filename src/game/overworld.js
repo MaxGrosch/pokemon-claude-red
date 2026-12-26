@@ -14,9 +14,10 @@
   // ---------------- game state ----------------
   G.state = G.state || null;
   function newState() {
+    const edition = G.edition.selected(), { names, rivals } = G.edition.info(edition);
     return {
-      map: 'RedsHouse2F', x: 3, y: 6, dir: 'up', lastOutdoor: 'PalletTown', lastOutdoorPos: null,
-      flags: {}, toggles: {}, name: 'RED', rival: 'BLUE', money: 3000, party: [], boxes: [[]], box: 0,
+      edition, map: 'RedsHouse2F', x: 3, y: 6, dir: 'up', lastOutdoor: 'PalletTown', lastOutdoorPos: null,
+      flags: {}, toggles: {}, name: names[0], rival: rivals[0], money: 3000, party: [], boxes: [[]], box: 0,
       bag: [], bagPocket: 0, registered: null, rematch: {}, pc: [{ id: 'POTION', n: 1 }], dex: { seen: {}, caught: {} }, badges: [], steps: 0, playTime: 0,
       options: { textSpeed: 2, battleAnim: true, battleStyle: 'shift', expShare: true }, coins: 0, lastHeal: null,
     };

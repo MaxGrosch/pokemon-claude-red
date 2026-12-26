@@ -201,6 +201,7 @@
   });
   Object.assign(SMALL, { // no room for an accent row: flatter letters under the dots
     'Ä': ['#.#', '.#.', '#.#', '###', '#.#'], 'Ö': ['#.#', '...', '###', '#.#', '###'], 'Ü': ['#.#', '...', '#.#', '#.#', '###'],
+    'É': ['..#', '###', '##.', '#..', '###'], 'é': ['..#', '###', '##.', '#..', '###'],
   });
   function drawSmall(surf, str, x, y, color, shadow) {
     let cx = x | 0;

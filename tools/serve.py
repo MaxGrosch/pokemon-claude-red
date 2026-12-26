@@ -45,6 +45,30 @@ def login_id(raw):
     email = str(raw or '').strip().lower()
     return email if len(email) <= 254 and EMAIL.match(email) else None
 
+EDITIONS = ('red', 'blue')  # src/core/edition.js; no edition given means RED: older saves, and browsers that still run an older page
+SAVES_TABLE = '''CREATE TABLE IF NOT EXISTS {} (account INTEGER NOT NULL, edition TEXT NOT NULL CHECK (edition IN ('red', 'blue')), data TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (account, edition));'''
+
+def split_saves_by_edition(db):
+    """databases from before there were editions hold one save per account: it becomes the RED one. SQLite can't change a primary key,
+    so the table is rebuilt, in one transaction and after a backup of its own (the daily one may be hours old)"""
+    old = lambda: 'edition' not in [r[1] for r in db.execute('PRAGMA table_info(saves)')]
+    if not old(): return
+    folder = os.path.join(os.path.dirname(DB), 'backups'); os.makedirs(folder, exist_ok=True)
+    copy = sqlite3.connect(os.path.join(folder, 'before-editions-' + os.path.basename(DB)))
+    try: db.backup(copy)
+    finally: copy.close()
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        if old():  # nobody else was faster
+            count = lambda table: db.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]
+            db.execute(SAVES_TABLE.format('saves_new'))
+            db.execute("INSERT INTO saves_new (account, edition, data, updated_at) SELECT account, 'red', data, updated_at FROM saves")
+            if count('saves_new') != count('saves'): raise sqlite3.DatabaseError('not every save was copied')
+            db.execute('DROP TABLE saves'); db.execute('ALTER TABLE saves_new RENAME TO saves')
+        db.commit()
+    except sqlite3.Error as e:
+        db.rollback(); sys.exit(f'The saves in {DB} could not be sorted by edition ({e}). Nothing was changed; a copy is in {folder}.')
+
 def connect():
     os.makedirs(os.path.dirname(DB), exist_ok=True)
     old = os.path.join(os.path.dirname(DB), 'subscribers.db')  # the first version's file name
@@ -60,7 +84,7 @@ def connect():
       CREATE TABLE IF NOT EXISTS accounts (
         id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw TEXT NOT NULL, created_at TEXT NOT NULL, source TEXT);
       CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, account INTEGER NOT NULL, created_at REAL NOT NULL);
-      CREATE TABLE IF NOT EXISTS saves (account INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);
+      ''' + SAVES_TABLE.format('saves') + '''
       CREATE TABLE IF NOT EXISTS settings (account INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);  -- keys and touch pad (src/game/controls.js)
       CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS events (   -- gameplay analytics: no emails, no IP addresses
@@ -78,7 +102,7 @@ def connect():
         db.execute('ALTER TABLE subscribers ADD COLUMN synced TEXT')  # newsletter status: NULL = not sent yet, 'ok', or the error
     if 'name' not in [r[1] for r in db.execute('PRAGMA table_info(accounts)')]:
         db.execute('ALTER TABLE accounts ADD COLUMN name TEXT')  # family mode: the name as typed, for the scoreboard (email holds its lower-case form)
-    db.commit(); return db
+    db.commit(); split_saves_by_edition(db); return db
 
 BUTTONS, KEY_CODE = ('up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'), re.compile(r'^[A-Za-z0-9]{1,24}$')
 def clean_settings(d):
@@ -233,8 +257,10 @@ DUMMY = hash_pw(secrets.token_hex(8))  # checked when the email is unknown, so a
 tok_hash = lambda t: hashlib.sha256(t.encode()).hexdigest()
 
 if len(sys.argv) > 1 and sys.argv[1] == 'accounts':
-    for who, made, saved in connect().execute('SELECT email, created_at, updated_at FROM accounts LEFT JOIN saves ON account = id ORDER BY email'):
-        print(f"{who:24} created {made[:10]}   last save {saved[:16].replace('T', ' ') + ' UTC' if saved else 'never'}")
+    db, when = connect(), lambda at: at[:16].replace('T', ' ') + ' UTC' if at else 'never'.ljust(20)
+    for acc, who, made in db.execute('SELECT id, email, created_at FROM accounts ORDER BY email').fetchall():
+        saves = dict(db.execute('SELECT edition, updated_at FROM saves WHERE account = ?', (acc,)))
+        print(f'{who:24} created {made[:10]}   last save ' + '   '.join(f'{ed}: {when(saves.get(ed))}' for ed in EDITIONS))
     sys.exit()
 if len(sys.argv) > 1 and sys.argv[1] == 'set-password':
     db, who = connect(), login_id(' '.join(sys.argv[2:]))
@@ -298,6 +324,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not t: return None
         with lock: row = db.execute('SELECT account, created_at FROM sessions WHERE token = ?', (tok_hash(t),)).fetchone()
         return row[0] if row and time.time() - row[1] < SESSION_DAYS * 86400 else None
+    def edition(self):
+        """?edition= of a save request; None when there's no such edition"""
+        ed = parse_qs(self.path.partition('?')[2], keep_blank_values=True).get('edition', ['red'])[-1]
+        return ed if ed in EDITIONS else None
     def new_session(self, account):
         t = secrets.token_urlsafe(32)
         with lock: db.execute('INSERT INTO sessions VALUES (?, ?, ?)', (tok_hash(t), account, time.time())); db.commit()
@@ -330,7 +360,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == '/api/save':
             acc = self.account()
             if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
-            with lock: row = db.execute('SELECT data, updated_at FROM saves WHERE account = ?', (acc,)).fetchone()
+            ed = self.edition()
+            if not ed: return self.reply(400, {'ok': False, 'error': 'unknown edition'})
+            with lock: row = db.execute('SELECT data, updated_at FROM saves WHERE account = ? AND edition = ?', (acc, ed)).fetchone()
             return self.reply(200, {'ok': True, 'save': json.loads(row[0]) if row else None, 'updatedAt': row[1] if row else None})
         if path == '/api/settings':
             acc = self.account()
@@ -361,13 +393,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try: d = self.body(MAX_SAVE)
         except Exception: return self.reply(400, {'ok': False, 'error': 'bad request'})
         if not isinstance(d.get('save'), dict): return self.reply(400, {'ok': False, 'error': 'bad request'})
+        ed = self.edition()
+        if not ed or d['save'].get('edition', 'red') != ed: return self.reply(400, {'ok': False, 'error': 'wrong edition'})  # never into the other one's slot
         with lock:
-            row = db.execute('SELECT data, updated_at FROM saves WHERE account = ?', (acc,)).fetchone()
+            row = db.execute('SELECT data, updated_at FROM saves WHERE account = ? AND edition = ?', (acc, ed)).fetchone()
             # never silently overwrite progress made on another device since this browser last synced
             if row and not d.get('force') and d.get('base') != row[1]:
                 return self.reply(409, {'ok': False, 'error': 'newer save', 'save': json.loads(row[0]), 'updatedAt': row[1]})
             stamp = now_iso() + '.' + secrets.token_hex(3)  # unique, so two saves in one second never look alike
-            db.execute('INSERT OR REPLACE INTO saves VALUES (?, ?, ?)', (acc, json.dumps({'save': d['save'], 'wtp': d.get('wtp')}), stamp))
+            db.execute('INSERT OR REPLACE INTO saves (account, edition, data, updated_at) VALUES (?, ?, ?, ?)', (acc, ed, json.dumps({'save': d['save'], 'wtp': d.get('wtp')}), stamp))
             db.commit()
         self.reply(200, {'ok': True, 'updatedAt': stamp})
 
@@ -431,7 +465,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if optin: db.execute('INSERT OR IGNORE INTO subscribers (email, created_at, source, referrer, consent) VALUES (?, ?, ?, ?, ?)', (email, now_iso(), clip(d.get('source')), clip(d.get('referrer')), 'account-v1'))
                 db.commit(); acc = cur.lastrowid
             if optin: forward(email)
-            return self.reply(200, {'ok': True, 'token': self.new_session(acc), 'email': shown, 'id': email, 'saveAt': None})
+            return self.reply(200, {'ok': True, 'token': self.new_session(acc), 'email': shown, 'id': email, 'saves': {}, 'saveAt': None})
 
         # login: 10 wrong passwords an hour per email, then it waits
         # (family mode counts per device, so nobody can lock a brother or sister out)
@@ -442,8 +476,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         with limits: recent.pop(tries, None)
         with lock:
             if FAMILY: db.execute('UPDATE accounts SET name = ? WHERE id = ? AND name IS NULL', (shown, row[0])); db.commit()  # accounts from before names were kept
-            saved = db.execute('SELECT updated_at FROM saves WHERE account = ?', (row[0],)).fetchone()
-        return self.reply(200, {'ok': True, 'token': self.new_session(row[0]), 'email': shown, 'id': email, 'saveAt': saved and saved[0]})
+            saves = dict(db.execute('SELECT edition, updated_at FROM saves WHERE account = ?', (row[0],)))
+        return self.reply(200, {'ok': True, 'token': self.new_session(row[0]), 'email': shown, 'id': email, 'saves': saves, 'saveAt': saves.get('red')})  # saveAt: for pages from before there were editions
 
     def log_message(self, fmt, *args):  # keep the log to API calls and errors, not every sprite script or lounge message
         if (self.path.startswith('/api/lounge/') or self.path.startswith('/api/events')) and not (len(args) > 1 and str(args[1])[:1] == '5'): return

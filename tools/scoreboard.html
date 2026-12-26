@@ -23,6 +23,8 @@
   .rank { font-size: 22px; font-weight: 800; width: 3ch; }
   .rank.r1 { color: #a87400; }
   .name { font-weight: 800; font-size: 19px; overflow-wrap: anywhere; }
+  .ed { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 700; letter-spacing: .05em; color: #fff; vertical-align: 2px; }
+  .ed.red { background: #b3261e; } .ed.blue { background: #2350a8; }
   small { display: block; color: var(--dim); font-size: 13px; font-weight: 400; }
   .badges { display: inline-grid; grid-template-columns: repeat(8, 21px); gap: 4px; vertical-align: middle; }
   .badges svg { width: 21px; height: 21px; display: block; }
@@ -50,7 +52,7 @@
     <thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col">Orden</th><th scope="col">Pokédex</th><th scope="col">Stärkstes Pokémon</th><th scope="col">Spielzeit</th><th scope="col">Gespeichert</th></tr></thead>
     <tbody></tbody>
   </table>
-  <p id="empty" hidden>Noch hat niemand gespeichert. Einloggen, spielen und im START-Menü SAVE wählen!</p>
+  <p id="empty" hidden>Noch hat niemand gespeichert. Einloggen, spielen und im START-Menü SICHERN wählen!</p>
   <p id="note" role="status">Lädt …</p>
   <noscript>Die Bestenliste braucht JavaScript.</noscript>
 </main>
@@ -72,7 +74,7 @@ const ago = at => { const m = Math.max(0, Math.round((Date.now() - Date.parse(at
 function line(p) {
   const tr = make('tr'), cell = (cls, head) => { const td = make('td', cls); if (head) td.dataset.h = head; tr.append(td); return td; };
   cell('n rank r' + p.rank).textContent = p.rank;
-  const who = cell('who'); who.append(make('span', 'name', p.name), make('small', '', (p.champion ? '👑 Champ · ' : '') + 'spielt als ' + p.trainer));
+  const who = cell('who'); who.append(make('span', 'name', p.name), make('span', 'ed ' + (p.edition === 'blue' ? 'blue' : 'red'), p.edition === 'blue' ? 'BLAU' : 'ROT'), make('small', '', (p.champion ? '👑 Champ · ' : '') + 'spielt als ' + p.trainer));
   const n = p.badges.filter(Boolean).length, b = cell('b', 'Orden'), g = make('span', 'badges'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', n + ' von 8 Orden: ' + (BADGE.filter((_, i) => p.badges[i]).join(', ') || 'keiner'));
   p.badges.forEach((has, i) => g.append(badge(i, has))); b.append(g, make('small', '', n + ' / 8'));
   const d = cell('d n', 'Pokédex'), bar = make('span', 'bar'), fill = make('i'); fill.style.width = p.caught / 151 * 100 + '%'; bar.append(fill); d.append(p.caught + ' / 151', bar, make('small', '', p.seen + ' gesehen'));

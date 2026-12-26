@@ -12,6 +12,7 @@
   };
   const MED = {
     R: ['######.', '##...##', '##...##', '######.', '##.##..', '##..##.', '##...##', '##...##'],
+    B: ['######.', '##...##', '##...##', '######.', '##...##', '##...##', '##...##', '######.'],
     E: ['#######', '##.....', '##.....', '######.', '##.....', '##.....', '##.....', '#######'],
     D: ['#####..', '##..##.', '##...##', '##...##', '##...##', '##...##', '##..##.', '#####..'],
     V: ['##...##', '##...##', '##...##', '##...##', '.##.##.', '.##.##.', '..###..', '...#...'],
@@ -52,12 +53,12 @@
     res.blit(o2, 2, 2, { sil: hex('#0a0818') }); res.blit(o2, 0, 0); res.blit(o1, 0, 0); res.blit(s, 0, 0);
     return res;
   }
-  let cache = null;
-  G.titleLogo = function () {
-    if (cache) return cache;
+  const cache = {};
+  G.titleLogo = function (edition) { // { big: POKEMON, sub: CLAUDE RED or CLAUDE BLUE }
+    const ed = edition || G.edition.current(); if (cache[ed]) return cache[ed];
+    const [name, ...colors] = G.edition.info(ed).logo;
     const big = styled(mask(BIG, 'POKEMON', 1), '#fff27a', '#f5a822', '#fffbd8', '#2c55b8', '#0f1a4c', 0.12);
-    const red = styled(mask(MED, 'CLAUDE RED', 1), '#ff8a78', '#c82828', '#ffd0c8', '#3c0c14', '#0c0408', 0.12);
-    cache = { big, red };
-    return cache;
+    const sub = styled(mask(MED, name, 1), ...colors, 0.12);
+    return cache[ed] = { big, sub };
   };
 })(window.G);

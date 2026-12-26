@@ -34,14 +34,14 @@
   const INDEX = {}; ORDER.forEach((n, i) => { if (n) INDEX[n] = i; });
 
   // ---------------- the player's name, as the 11 bytes the old man's demo copies (NAME_LENGTH) ----------------
-  const DEFAULT_NAMES = 'NEW NAME@RED@ASH@JACK@NEW NAME@BLUE@GARY@JOHN@'; // the ROM's name lists, back to back
+  const defaultNames = () => { const e = G.edition.info(); return ['NEW NAME', ...e.names, 'NEW NAME', ...e.rivals, ''].join('@'); }; // the ROM's name lists, back to back
   const code = c => CHARMAP[c] !== undefined ? CHARMAP[c] : 0x7f;
   const encode = s => [...s].map(code);
   function nameBytes() {
     const S = G.state;
     if (Array.isArray(S.nameBuf) && S.nameBuf.length === 11 && S.nameBufFor === S.name) return S.nameBuf;
     // picked from the list: GetDefaultName copies straight out of the ROM, so the next names come along ("RED@ASH@JAC")
-    if (['RED', 'ASH', 'JACK'].includes(S.name)) { const i = DEFAULT_NAMES.indexOf('@' + S.name + '@') + 1; return encode(DEFAULT_NAMES.slice(i, i + 11)); }
+    if (G.edition.info().names.includes(S.name)) { const list = defaultNames(), i = list.indexOf('@' + S.name + '@') + 1; return encode(list.slice(i, i + 11)); }
     // typed: the naming screen leaves the letters, a terminator, then the buffer's zeroes
     const b = encode(S.name || 'RED'); b.push(0x50);
     while (b.length < 11) b.push(0);
@@ -154,20 +154,20 @@
   const pack = mons => [].concat(...mons.map(([lv, sp]) => [lv & 255, INDEX[sp] || 0]));
   // LoadWildData: only a map WITH grass encounters overwrites the grass list (Cinnabar, the sea routes and towns don't)
   function loadWildData(map) {
-    const w = G.DATA.wild[map.d.cnst];
+    const w = G.edition.wild(map.d.cnst);
     if (w && w.grass && w.grass.rate && w.grass.mons.length === 10) GS().grass = pack(w.grass.mons);
   }
   function grassRAM() {
     const g = GS();
     if (!Array.isArray(g.grass) || g.grass.length !== 20) { // saves from before this existed: the last route walked through
-      const m = G.maps.getMap(G.state.lastOutdoor || 'Route1'), w = m && G.DATA.wild[m.d.cnst];
-      g.grass = pack((w && w.grass && w.grass.rate ? w : G.DATA.wild.ROUTE_1).grass.mons);
+      const m = G.maps.getMap(G.state.lastOutdoor || 'Route1'), w = m && G.edition.wild(m.d.cnst);
+      g.grass = pack((w && w.grass && w.grass.rate ? w : G.edition.wild('ROUTE_1')).grass.mons);
     }
     return g.grass;
   }
   const slot = () => { let r = rnd(256); const c = G.DATA.slotChances; for (let i = 0; i < c.length; i++) { r -= c[i]; if (r < 0) return i; } return c.length - 1; };
   G.encounters.check = function (map, x, y) {
-    const w = G.DATA.wild[map.d.cnst];
+    const w = G.edition.wild(map.d.cnst);
     if (!w) return false;
     const S = G.state;
     if (S.repel > 0) { S.repel--; if (S.repel === 0) { G.spawnScript(G.say(G.T('REPEL\'s effect wore off.'))); return true; } }

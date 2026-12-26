@@ -259,11 +259,16 @@
     neon(s, 'TRADE CORNER', 18 * 16 - cx, 3 - cy, '#80f0a0', t, 3);
     return true;
   } };
+  function madeElsewhere(id) { // the other edition whose save has this trade offer open
+    return G.edition.IDS.find(ed => { if (ed === G.edition.current()) return false; try { return JSON.parse(G.slots.get(ed, 'save')).social.outgoing.some(o => o.id === id); } catch (e) { return false; } });
+  }
   function zoneEnter() {
     if (!G.ow.fx.includes(DECOR)) G.ow.fx.push(DECOR);
     const s = S(), box = inbox();
     const notes = [];
-    if (box.length) { for (const r of box) { const n = absorb(r); if (n) notes.push(n); } setInbox([]); }
+    // the inbox is this device's, for both editions: an answer to an offer made in the other one waits for that game
+    const wait = box.filter(r => r.type === 'reply' && !s.outgoing.some(o => o.id === r.reply.id) && madeElsewhere(r.reply.id));
+    if (box.length) { for (const r of box) { const n = wait.includes(r) ? G.T('{0} answered your trade! The offer is in your {1} game: the POKéMON waits there.', r.reply.from, G.T(G.edition.info(madeElsewhere(r.reply.id)).title)) : absorb(r); if (n) notes.push(n); } setInbox(wait); }
     refreshLounge();
     if (notes.length) G.spawnScript((function* () { yield* G.engine.wait(24); for (const n of notes) yield* say(n); })(), 'social-inbox');
   }

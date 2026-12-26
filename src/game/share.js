@@ -228,9 +228,9 @@
     // header: game logo and play time
     s.rect(0, 0, 320, 26, hex('#120c22'));
     for (let x = 0; x < 320; x++) s.pset(x, 26, base);
-    const L = G.titleLogo();
+    const L = G.titleLogo(a.edition);
     s.blitScaled(L.big, 4, 1, Math.round(L.big.w * 0.75), Math.round(L.big.h * 0.75));
-    s.blit(L.red, 8 + Math.round(L.big.w * 0.75), 4);
+    s.blit(L.sub, 8 + Math.round(L.big.w * 0.75), 4);
     const when = new Date(a.date || Date.now()), ds = when.getFullYear() + '-' + String(when.getMonth() + 1).padStart(2, '0') + '-' + String(when.getDate()).padStart(2, '0');
     F.drawSmall(s, G.T('TIME') + ' ' + playTime(a.t), 316 - F.measureSmall(G.T('TIME') + ' ' + playTime(a.t)), 6, hex('#fff0b0'));
     F.drawSmall(s, ds, 316 - F.measureSmall(ds), 15, hex('#b8b0d0'));
@@ -326,7 +326,7 @@
   G.b64u = b64u; G.unb64u = unb64u; G.siteBase = siteBase;
   G.momentLink = function (a) {
     const S = G.state, keep = { id: a.id, kind: a.kind, data: a.data, t: a.t, date: a.date, badges: a.badges, dex: a.dex };
-    return siteBase() + '?moment=' + b64u(JSON.stringify({ v: 1, n: S.name, r: S.rival, l: S.look, b: S.badges, a: keep }));
+    return siteBase() + '?moment=' + b64u(JSON.stringify({ v: 1, n: S.name, r: S.rival, l: S.look, b: S.badges, e: G.edition.of(S), a: keep }));
   };
   // decode + validate a shared moment (untrusted input: only known kinds, species, classes and plain values survive)
   const KINDS = new Set(['leader', 'elite', 'champion', 'rival', 'giovanni', 'starter', 'caught', 'got', 'evolved', 'dex', 'hof', 'card', 'tower', 'pvp', 'trade']);
@@ -356,7 +356,7 @@
     if (['pants', 'shorts', 'dress'].includes(L.outfit)) look.outfit = L.outfit;
     if (G.chars && G.chars.HEADS[L.head]) look.head = L.head;
     return { name: nameOk(p.n), rival: nameOk(p.r || 'BLUE'), look, badges: (Array.isArray(p.b) ? p.b : []).filter(b => G.BADGES.includes(b)),
-      a: { id: /^[A-Za-z0-9_]{1,40}$/.test(a.id) ? a.id : a.kind, kind: a.kind, data, t: numOk(a.t, 1e9), date: numOk(a.date, 4e12) || Date.now(), badges: numOk(a.badges, 8), dex: numOk(a.dex, 151) } };
+      a: { id: /^[A-Za-z0-9_]{1,40}$/.test(a.id) ? a.id : a.kind, kind: a.kind, data, edition: G.edition.known(p.e) ? p.e : 'red', t: numOk(a.t, 1e9), date: numOk(a.date, 4e12) || Date.now(), badges: numOk(a.badges, 8), dex: numOk(a.dex, 151) } };
   };
 
   // ---------------- export ----------------

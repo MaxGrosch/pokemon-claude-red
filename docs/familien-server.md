@@ -35,6 +35,17 @@ Das Skript zeigt die Adresse für die anderen Geräte an, z. B. `http://192.168.
 
 **Zwei Geräte gleichzeitig mit einem Account:** vermeiden. Beim Speichern fragt das Spiel dann, welcher Stand gelten soll.
 
+## Rot und Blau
+
+Im Titelmenü wechselt `EDITIONSWECHSEL` zwischen der Roten und der Blauen Edition. Jeder Account hat für jede Edition einen eigenen Spielstand, auf dem Gerät und auf dem Server. Am Anfang ist Rot gewählt, danach merkt sich das Gerät die letzte Wahl.
+
+- **Unterschiede:** wilde Pokémon, Preise in der Spielhalle, Titelbild. Story, Karten und Trainer sind gleich.
+- **Nur in Rot:** RETTAN, ARBOK, MYRAPLA, DUFLOR, GIFLOR, MENKI, RASAFF, FUKANO, ARKANI, SICHLOR, ELEKTEK
+- **Nur in Blau:** SANDAN, SANDAMER, VULPIX, VULNONA, MAUZI, SNOBILIKAT, KNOFENSA, ULTRIGARIA, SARZENIA, MAGMAR, PINSIR
+- Tauschen und Link-Kämpfe gehen auch zwischen den Editionen.
+- Der Quiz-Fortschritt gehört zum Spielstand, zählt also pro Edition. Die Tasteneinstellungen gelten für beide.
+- Einloggen und Ausloggen betrifft immer beide Spielstände.
+
 ## Sprache
 
 Pokémon, Attacken, Items, Orte, Menüs und Kampfmeldungen sind deutsch, mit den Namen der Roten Edition. Die Dialoge bleiben englisch, darin stehen aber die deutschen Namen. Alte Spielstände, Tauschangebote und Links funktionieren weiter. Umlaute sind in Namen erlaubt.
@@ -53,6 +64,7 @@ Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängi
 
 `http://<Adresse>:8784/scoreboard` zeigt allen im WLAN **ohne Login** Orden, Pokédex, stärkstes Pokémon und Spielzeit. Der Link steht auch im Titelmenü. Die Seite aktualisiert sich alle 10 Sekunden, passend für ein Tablet oder den Fernseher.
 
+- Wer beide Editionen spielt, hat zwei Zeilen: ROT und BLAU.
 - Es zählt der letzte mit SICHERN gespeicherte Stand **im Account**.
 - Reihenfolge: Orden, Champ, gefangene Pokémon, höchstes Level. Bei Gleichstand teilen sich Spieler den Platz.
 - Pokémon aus `POKéMON ERHALTEN` zählen nicht, auch nicht nach Entwicklung oder Tausch. Glitch-Pokémon ebenso wenig.
@@ -61,7 +73,7 @@ Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängi
 ## Verwalten
 
 ```sh
-uv run tools/family.py accounts               # Accounts und letzter Spielstand
+uv run tools/family.py accounts               # Accounts und letzter Spielstand je Edition
 uv run tools/family.py set-password Anna      # Passwort vergessen
 uv run tools/familytest.py                    # prüft den Server mit einer Wegwerf-Datenbank
 ```
@@ -70,6 +82,7 @@ uv run tools/familytest.py                    # prüft den Server mit einer Wegw
 
 - Alles liegt in `data/claudered.db` (SQLite). Die Datei entsteht beim ersten Start und wird von Git ignoriert.
 - Der erste Start eines Tages legt eine Kopie in `data/backups/` ab, die letzten 14 bleiben erhalten.
+- `before-editions-claudered.db` in diesem Ordner ist der Stand vor der Umstellung auf zwei Editionen. Der erste Start danach legt sie einmalig an.
 - Wiederherstellen: Server beenden, dann z. B. `cp data/backups/claudered-2026-12-26.db data/claudered.db`.
 - `git clean -x` löscht ignorierte Dateien, also auch die Datenbank.
 
