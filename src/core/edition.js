@@ -23,7 +23,8 @@
   }
   G.edition = {
     IDS, known, of, current, select, selected: () => chosen, info: id => INFO[id || current()],
-    wild: map => G.EDITIONS[current()].wild[map] || G.DATA.wild[map],
-    prizes: which => G.EDITIONS[current()].prizes[which],
+    // of the running edition, unless a known one is named
+    wild: (map, ed) => G.EDITIONS[known(ed) ? ed : current()].wild[map] || G.DATA.wild[map],
+    prizes: (which, ed) => G.EDITIONS[known(ed) ? ed : current()].prizes[which],
   };
 })(window.G);

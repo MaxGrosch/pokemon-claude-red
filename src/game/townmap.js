@@ -1,4 +1,5 @@
-// Town Map: a Kanto minimap generated from the real terrain of every outdoor map. Also the Fly picker.
+// Town Map: a Kanto minimap generated from the real terrain of every outdoor map. Also the Fly picker, and the map the
+// POKéDEX marks habitats on (G.townMap).
 (function (G) {
   'use strict';
   const { Surface, hex, shade, mix, bayer } = G.gfx;
@@ -56,17 +57,35 @@
       if (k !== 1) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if ((land[(y + dy) * W + x + dx] || 1) === 1) { c = mix(c, hex('#f0e0b0'), 0.55); break; } }
       s.pset(x, y, c);
     }
-    cache = { s, where, W, H };
+    // a square of an outdoor map, or its middle, in map pixels
+    const at = (name, x, y) => {
+      const w = where[name]; if (!w) return null;
+      return x === undefined ? { x: w.x, y: w.y } : { x: Math.floor((w.m.world.x + x - x0) / SC) + 4, y: Math.floor((w.m.world.y + y - y0) / SC) + 4 };
+    };
+    cache = { s, where, W, H, at };
     return cache;
   }
+  const get = () => cache || build();
+
+  // the framed map with its towns; the first pixel of the map goes to (mx, my)
+  function draw(s, mx, my) {
+    const tm = get(), S = G.state;
+    G.ui.frame(s, mx - 6, my - 6, tm.W + 12, tm.H + 12, 'gray', null);
+    s.blit(tm.s, mx, my);
+    for (const n of TOWNS) {
+      const w = tm.where[n]; if (!w) continue;
+      const x = mx + w.x, y = my + w.y, visited = S.visited && S.visited[n];
+      s.rect(x - 2, y - 2, 5, 5, P.outline); s.rect(x - 1, y - 1, 3, 3, visited ? hex('#f8f0d0') : hex('#b0a890'));
+    }
+  }
+  G.townMap = { get, draw, at: (name, x, y) => get().at(name, x, y) };
 
   G.townMapScreen = function* (o) {
     o = o || {};
-    const tm = cache || build();
+    const tm = get();
     const S = G.state;
     const cur = G.ow && G.ow.map.outdoor ? G.ow.map.name : S.lastOutdoor;
     let sel = o.fly ? Math.max(0, o.options.indexOf(cur)) : 0;
-    const scale = 1;
     const scene = { opaque: true, t: 0, done: false, result: null, update(f) {
       this.t++; if (!f) return;
       const I = G.input;
@@ -78,22 +97,13 @@
       if (I.pressed.b) { this.result = null; this.done = true; }
     }, draw(s) {
       G.menuBg(s, '#3a5a8a', '#34527e', this.t);
-      const mw = Math.round(tm.W * scale), mh = Math.round(tm.H * scale);
-      const mx = 8, my = Math.round((180 - mh) / 2);
-      G.ui.frame(s, mx - 6, my - 6, mw + 12, mh + 12, 'gray', null);
-      s.blit(tm.s, mx, my);
-      // town markers
-      for (const n of TOWNS) {
-        const w = tm.where[n]; if (!w) continue;
-        const x = mx + Math.round(w.x * scale), y = my + Math.round(w.y * scale);
-        const visited = S.visited && S.visited[n];
-        s.rect(x - 2, y - 2, 5, 5, P.outline); s.rect(x - 1, y - 1, 3, 3, visited ? hex('#f8f0d0') : hex('#b0a890'));
-      }
+      const mw = tm.W, mx = 8, my = Math.round((180 - tm.H) / 2);
+      draw(s, mx, my);
       // player marker / fly cursor
       const target = o.fly ? o.options[sel] : cur;
       const w = tm.where[target];
       if (w) {
-        const x = mx + Math.round(w.x * scale), y = my + Math.round(w.y * scale);
+        const x = mx + w.x, y = my + w.y;
         if (Math.floor(this.t / 12) % 2 === 0 || o.fly) {
           if (o.fly) { s.circle(x, y, 5 + (this.t >> 3) % 2, hex('#f8d048')); s.circle(x, y, 4, P.outline); }
           else { s.disc(x, y - 1, 3, hex('#e04848')); s.pset(x, y - 2, P.white); }
