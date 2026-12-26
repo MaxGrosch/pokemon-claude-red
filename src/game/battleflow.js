@@ -28,12 +28,16 @@
   G.receiveMon = function* (m, ui) {
     const say = t => ui && ui.msg ? ui.msg(t) : G.say(t);
     yield* G.offerNickname(m, ui);
-    if (G.state.party.length < 6) { G.state.party.push(m); return 'party'; }
-    const box = G.currentBox();
-    if (box.length >= 20) { yield* say(G.T('The POKéMON BOX is full! It can\'t accept any more POKéMON!')); return 'full'; }
-    box.push(m);
-    yield* say(G.T('{0} was transferred to {1}!', m.name, G.flag('EVENT_MET_BILL') ? G.T("BILL's PC") : G.T("someone's PC")));
-    return 'box';
+    const { where } = yield* G.storeMon(m, say);
+    if (where === 'full') yield* say(G.T('The POKéMON BOX is full! It can\'t accept any more POKéMON!')); // callers ask G.storage.room() first
+    if (where === 'box') yield* say(G.T('{0} was transferred to {1}!', m.name, G.flag('EVENT_MET_BILL') ? G.T("BILL's PC") : G.T("someone's PC")));
+    return where;
+  };
+  // puts a new POKéMON away and tells when that changed the active box
+  G.storeMon = function* (m, say) {
+    const r = G.storage.store(m);
+    if (r.switched) yield* say(G.T('The BOX was full. Switched to BOX {0}.', r.box + 1));
+    return r;
   };
 
   // ---------------- move learning ----------------

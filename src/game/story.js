@@ -352,7 +352,7 @@
   // Gift Pokémon (Eevee, Lapras, Hitmonlee/chan, fossil revivals, Magikarp purchase...)
   S.giftMon = function* (sp, lv, flag) {
     if (flag && G.flag(flag)) return false;
-    if (G.state.party.length >= 6 && (G.state.boxes[G.state.box] || []).length >= 20) { yield* G.say(G.T("There's no more room for POKéMON!")); return false; }
+    if (G.storage.room() === -1) { yield* G.say(G.T("There's no more room for POKéMON!")); return false; }
     yield* S.giveMon(sp, lv);
     if (flag) G.setFlag(flag);
     return true;
