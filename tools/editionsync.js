@@ -28,7 +28,8 @@ let srv;
     d.run = (f, a) => { let h; const at = new Error('hangs: ' + String(f).slice(0, 90)); return Promise.race([p.evaluate(f, a), new Promise((_, no) => { h = setTimeout(() => no(at), 12000); })]).finally(() => clearTimeout(h)); };
     // choose rows of the menus a script opens, by text
     d.menu = async (script, ...rows) => { await d.run(({ script, rows }) => { said.length = 0; const choose = G.choose; G.choose = function* (items) { const want = rows.shift(); const i = items.findIndex(x => String(x).startsWith(want)); if (want === undefined || i < 0) throw new Error('no row ' + want + ' in ' + items); return i; }; return run((0, eval)('(' + script + ')')()).finally(() => { G.choose = choose; }); }, { script: String(script), rows }); return d.run(() => said.join(' | ')); };
-    d.login = async (name, mode = 'login') => { const done = d.menu(() => G.cloudMenu(), mode === 'login' ? 'LOG IN' : 'CREATE ACCOUNT'); await p.waitForSelector('#acct:not([hidden])'); await p.fill('input[name=email]', name); await p.fill('input[name=password]', 'geheim123'); await p.click('#acct-go'); return done; };
+    // the form moves the focus to the name a moment after it opens: typing before that can put the password in the wrong field
+    d.login = async (name, mode = 'login') => { const done = d.menu(() => G.cloudMenu(), mode === 'login' ? 'LOG IN' : 'CREATE ACCOUNT'); await p.waitForSelector('#acct:not([hidden])'); await p.waitForFunction(() => document.activeElement && document.activeElement.name === 'email'); await p.fill('input[name=email]', name); await p.fill('input[name=password]', 'geheim123'); await p.click('#acct-go'); return done; };
     d.logout = () => d.menu(() => G.cloudMenu(), 'LOG OUT');
     d.edition = ed => d.menu(() => G.editionMenu(), ed === 'red' ? 'ROTE' : 'BLAUE');
     // play a game in the chosen edition and SAVE it, the way the START menu does
