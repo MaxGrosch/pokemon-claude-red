@@ -1,4 +1,4 @@
-// House rules layered over the Generation I data: type fixes, GHOST moves, critical hits and the EXP. share.
+// House rules layered over the Generation I data: type fixes, GHOST moves, critical hits, obedience and the EXP. share.
 // Numbers live here and nowhere else. Link battles run the same battle in two browsers from one shared random sequence,
 // so every rule a link battle uses is fixed for everyone: after changing one, bump VERSION in lounge.js and tools/lounge.py.
 // Plan and reasoning: docs/plans/komfort-und-kampf.md
@@ -26,6 +26,15 @@
   // out of 256 per stage, whatever the user's speed: 10%, 17%, 25%, 33%, 50%
   const CRIT = [26, 43, 64, 85, 128];
   const critChance = (highCrit, focus) => CRIT[(highCrit ? 2 : 0) + (focus ? 1 : 0)];
+
+  // ---------------- obedience ----------------
+  // Up to which level the player's POKéMON obey, wherever they came from. The highest BADGE counts, as some gyms can be taken in
+  // another order. SOULBADGE and VOLCANOBADGE raise nothing. GYM LEADERS and the house in CERULEAN CITY name these numbers, too;
+  // tools/obeytest.js compares them. Link battles and the BATTLE TOWER don't ask (noBadgeBoost).
+  const OBEY = [['EARTHBADGE', Infinity], ['MARSHBADGE', 55], ['RAINBOWBADGE', 50], ['THUNDERBADGE', 35], ['CASCADEBADGE', 30], ['BOULDERBADGE', 25]];
+  const NO_BADGE = 20, WORST = 7; // each level above it is another 10%, up to this many
+  const obeyLevel = badges => { const best = OBEY.find(([b]) => badges.includes(b)); return best ? best[1] : NO_BADGE; };
+  const disobeys = (level, badges) => Math.max(0, Math.min(WORST, level - obeyLevel(badges))) / 10; // the chance that an order is ignored
 
   // ---------------- experience ----------------
   const BENCH = 0.25; // what a POKéMON that stayed on the bench gets, next to the full amount for each fighter
@@ -56,5 +65,5 @@
     return over;
   }
 
-  G.rules = { TYPE_FIXES, GHOST_MOVES, isPhysical, CRIT, critChance, BENCH, expShares, expMode, poisonStep };
+  G.rules = { TYPE_FIXES, GHOST_MOVES, isPhysical, CRIT, critChance, obeyLevel, disobeys, BENCH, expShares, expMode, poisonStep };
 })(window.G);

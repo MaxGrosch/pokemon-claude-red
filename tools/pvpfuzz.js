@@ -7,6 +7,7 @@ const H = require('./headless.js');
 const N = +(process.argv[2] || 40);
 const load = () => { const G = H.loadGame({ search: '?map=Route1&x=10&y=20' }).G; G.boot(); G.noEncounters = true; G.autoBattleText = true; G.state.options.battleAnim = false; return G; };
 const A = load(), B = load();
+B.state.badges = B.BADGES.slice(); // one player has every BADGE, the other none: that must not matter here
 const species = Object.keys(A.DATA.species).filter(s => A.DATA.species[s].dex >= 1), moves = A.DATA.moveList.filter(m => m !== 'STRUGGLE');
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const errs = []; const origErr = console.error; console.error = (...a) => errs.push(a.join(' ').slice(0, 300));

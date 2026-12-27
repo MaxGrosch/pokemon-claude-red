@@ -17,7 +17,7 @@ const seconds = frames => +(frames / 60).toFixed(1);
 
 function fresh(o, map, x, y, dir) {
   E.scenes.length = 1; E.tasks.length = 0; G.scriptRunning = 0; G.fadeLevel = 0; G.noEncounters = true; for (const b of I.BTN) I.injected[b] = false;
-  const S = G.state = G.newState(); S.flags.EVENT_GOT_STARTER = true; Object.assign(S.options, { textSpeed: 2 }, o);
+  const S = G.state = G.newState(); S.flags.EVENT_GOT_STARTER = true; Object.assign(S.options, { textSpeed: 2 }, o); S.badges = ['EARTHBADGE']; // everyone obeys: this is about the pace
   S.party = withSeed(1, () => [new G.Mon('CHARMELEON', 34, { moves: ['SLASH', 'EMBER', 'DIG'] }), new G.Mon('PIDGEOTTO', 30, { moves: ['WING_ATTACK'] }), new G.Mon('PIKACHU', 30, { moves: ['THUNDERBOLT'] })]);
   G.ow.locks = 0; G.ow.load(map || 'Route6', x || 10, y || 20, dir || 'down'); H.runFrames(G, 3);
   return S;

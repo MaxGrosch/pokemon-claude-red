@@ -88,6 +88,24 @@ Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER`, `TEMPO ×2`, `AU
 - Dafür muss man angemeldet sein. In deiner Spielwelt tauchen die anderen nicht auf: Dort liegen Felsen und Bäume anders als bei ihnen.
 - Fällt das WLAN aus, läuft das Spiel weiter. Erfolge der letzten 24 Stunden werden nachgemeldet.
 
+## Gehorsam
+
+Pokémon hören nur bis zu einem bestimmten Level zuverlässig auf dich, **egal ob gefangen, getauscht, geschenkt oder selbst aufgezogen**. Es zählt dein höchster Orden:
+
+| Orden | keiner | Fels | Quell | Donner | Farb | Seelen | Sumpf | Vulkan | Erd |
+|---|---|---|---|---|---|---|---|---|---|
+| **Gehorcht bis Lv** | 20 | 25 | 30 | 35 | 50 | 50 | 55 | 55 | alle |
+
+- **Darüber:** Je Level steigt die Chance um 10 %, dass das Pokémon einen Befehl ignoriert, höchstens auf 70 %. Mit Grenze 20 sind das auf Lv 21 10 %, auf Lv 24 40 % und ab Lv 27 70 %.
+- **Die Runde ist dann weg**, AP kostet es keine. Items, Wechsel, Flucht und Bälle gehen immer.
+- **Kämpfe gegeneinander und der Kampfturm** sind ausgenommen.
+- **Nachfragen** kann man im Haus der Orden in AZURIA CITY.
+- Es gilt ab dem Update sofort, auch in laufenden Spielen.
+
+Alle Werte stehen in `src/game/rules.js`. Wer sie ändert, passt auch die Texte an: `node tools/obeytest.js` vergleicht beides.
+
+**MEISTERBÄLLE:** Der Präsident der SILPH CO. gibt fünf statt einen. Wer seinen schon abgeholt hat, bekommt keine weiteren.
+
 ## Tauschen
 
 **Mit dir selbst, zwischen Rot und Blau**

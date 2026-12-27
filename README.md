@@ -153,6 +153,7 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
 - **Two editions, Red and Blue**: SWITCH EDITION on the title screen. Blue has its own wild POKéMON, GAME CORNER prizes and title screen; every player has a save for each, and both trade and battle with each other. How it works: [Editions](#editions).
 - **German names and menus**: POKéMON, moves, items, places, trainers, menus and battle messages as in the German Red (GLURAK, FLAMMENWURF, MARMORIA CITY). People still speak English, with the German names in their sentences. How it works: [Language](#language).
 - **Battle rules changed from the original** (`src/game/rules.js`): Ghost is super effective against Psychic, three more type matchups follow Gold/Silver, DREAM EATER is a Ghost move, and critical hits land 10% of the time (25% for SLASH and its kind) whatever the Speed.
+- **Obedience by BADGE** (`src/game/rules.js`): every POKéMON, traded or raised by yourself, obeys up to level 20, then 25, 30, 35, 50 and 55 with the BOULDER-, CASCADE-, THUNDER-, RAINBOW- and MARSHBADGE, and always with the EARTHBADGE. Each level above that is another 10% that it ignores an order, up to 70%. Link battles and the Battle Tower don't ask. SILPH's president hands over five MASTER BALLs.
 - **Share cards**: every badge, capture, evolution and Hall of Fame entry can become a pixel-art card or a link.
 - **Classic glitches, recreated from how the original code works:**
   - [MissingNo.](#missingno) with its +128 item quantity and Hall of Fame corruption;
@@ -244,6 +245,7 @@ drivers are built on top of it:
 | `node tools/pvpfuzz.js` | Two copies of the game fight random link battles through their picks alone; every turn must match in both. |
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
 | `node tools/komforttest.js` | House rules and comfort features: type changes, critical hits, EXP SHARE, move hints, bag pockets, machines, the SELECT item, the move reminder, rematches. |
+| `node tools/obeytest.js` | Obedience: every combination of BADGEs, how often an order is ignored and what it costs, and that everyone who names a level names the right one; the five MASTER BALLs. |
 | `node tools/alltagtest.js` | Everyday comforts: boxes that never lose a POKéMON, REPEL, poison while walking, replacing HM moves, STRENGTH at the boulder, who can use a machine or stone. |
 | `uv run tools/tradetest.py` | Trades on the server: 2,000 random ones with breakdowns, old copies and repeats, after which every POKéMON exists exactly once; also `kill -9` in the middle. |
 | `node tools/tradetest.js` | Trades in the game: what travels, arriving and evolving, the other edition's figure, eggs, lost replies. |

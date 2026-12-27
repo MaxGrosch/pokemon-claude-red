@@ -890,7 +890,7 @@ Object.assign(G.TEXT, {
   SaffronGymSabrinaText: "I foresaw you coming here!\fI've had psychic abilities since I was little.\fSpoon-bending was actually the first trick I picked up.\fI'm not fond of battling, but since you're here, let me show you what I can do!",
   SaffronGymSabrinaReceivedMarshBadgeText: "Well, this is a surprise! A loss is still a loss, though.\fI'll admit I didn't train hard enough to win this one!\fThe MARSHBADGE is yours!",
   SaffronGymSabrinaPostBattleAdviceText: "Psychic power lives in everyone! Most people just never realize it!",
-  SaffronGymSabrinaMarshBadgeInfoText: "The MARSHBADGE keeps POKéMON up to L70 listening to you!\fPush past that and stronger POKéMON may go wild and stop taking orders mid-battle!\fSo be careful not to overtrain them!\fOh, and take this TM before you go!",
+  SaffronGymSabrinaMarshBadgeInfoText: "The MARSHBADGE keeps POKéMON up to level 55 listening to you!\fPush past that and stronger POKéMON may go wild and stop taking orders mid-battle!\fSo be careful not to overtrain them!\fOh, and take this TM before you go!",
   SaffronGymSabrinaReceivedTM46Text: "{PLAYER} received TM46!",
   TM46ExplanationText: "TM46 teaches PSYWAVE! A blast of psychic energy that damages the target!",
   SaffronGymSabrinaTM46NoRoomText: "Your bag's already stuffed full of other things!",
@@ -1196,7 +1196,7 @@ Object.assign(G.TEXT, {
 // text/VermilionGym_2.asm
 Object.assign(G.TEXT, {
   VermilionGymLTSurgePostBattleAdviceText: "Here's some free advice, kid!\fElectricity packs a serious punch!\fBut it won't do a thing against ground-type POKéMON!",
-  VermilionGymLTSurgeThunderBadgeInfoText: "The THUNDERBADGE boosts your POKéMON's SPEED stat!\fIt also lets your POKéMON use FLY whenever you want, kid!\fYou've got real talent, kid! Here, take this!",
+  VermilionGymLTSurgeThunderBadgeInfoText: "The THUNDERBADGE boosts your POKéMON's SPEED stat!\fAnd POKéMON up to level 35 take orders from whoever wears it, kid!\fIt also lets your POKéMON use FLY whenever you want, kid!\fYou've got real talent, kid! Here, take this!",
   VermilionGymLTSurgeReceivedTM24Text: "{PLAYER} received {wStringBuffer} !",
   TM24ExplanationText: "TM24 holds THUNDERBOLT!\fPass it on to an electric POKéMON!",
   VermilionGymLTSurgeTM24NoRoomText: "Hey kid, clear out some space in that pack!",
