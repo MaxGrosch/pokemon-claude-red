@@ -39,12 +39,13 @@
     }
   }
 
-  // bonus: the extra step of double speed; play time and the share toast count real frames only
+  // bonus: the extra steps of higher speeds; play time and the share toast count real frames only
   function step(bonus) {
     frame++;
     G.frame = frame;
     G.engine.bonus = !!bonus;
     G.input.update();
+    if (G.tempo) G.tempo.update();
     if (G.preStep && !bonus) G.preStep();
     // tasks first (scripts), then the top scene receives input; a modal scene on top pauses the scripts
     const modal = scenes.length && scenes[scenes.length - 1].modal;
@@ -73,9 +74,9 @@
     G.input.pointerFallback();
   }
 
-  // one 60th of a second: a step, and at double speed a second one of the same size (a longer step would skip
-  // collisions and triggers). Asked after the first step, which may just have opened a menu
-  function tick() { step(); if (G.turboActive && G.turboActive()) step(true); }
+  // one 60th of a second: a step, and at higher speeds more of the same size (a longer step would skip collisions and
+  // triggers). Asked again after each, which may just have opened a menu (src/game/tempo.js)
+  function tick() { step(); if (G.tempo) for (let i = 1; i < G.tempo.steps(); i++) step(true); }
 
   function draw(surf) {
     let start = 0;

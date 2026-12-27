@@ -393,5 +393,5 @@
     for (let i = 0; i < 24; i++) { sc.tint[k] = [cols[1], 0.4 * Math.sin(i / 24 * Math.PI)]; yield; }
     sc.tint[k] = null;
   }
-  G.vfx = { move, status, stat, burst, sparkle, particle, MOVES, R };
+  G.vfx = { move, impact, status, stat, burst, sparkle, particle, MOVES, R };
 })(window.G);

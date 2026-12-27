@@ -58,9 +58,9 @@
 
     // ---------------- main loop ----------------
     *run(ui) {
-      const pvp = this.o.pvp;
-      if (!pvp) return yield* this.loop(ui);
-      const prev = RNG; RNG = pvp.rng;
+      const own = (this.o.pvp || this.o).rng; // o.rng: a battle that can be repeated (tools/tempotest.js)
+      if (!own) return yield* this.loop(ui);
+      const prev = RNG; RNG = own;
       try { return yield* this.loop(ui); } finally { RNG = prev; }
     }
     *loop(ui) {
@@ -199,7 +199,7 @@
         }
         return { x, s: Math.max(1, s) };
       });
-      let tot = scored.reduce((a, b) => a + b.s, 0), r = Math.random() * tot;
+      let tot = scored.reduce((a, b) => a + b.s, 0), r = RNG() * tot;
       for (const c of scored) { r -= c.s; if (r <= 0) return { type: 'fight', move: c.x.id }; }
       return { type: 'fight', move: scored[0].x.id };
     }

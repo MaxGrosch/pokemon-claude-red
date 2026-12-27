@@ -101,19 +101,24 @@
   };
 
   // ---------------- options ----------------
+  // [name, what it says now, change it]
+  const onOff = v => v ? 'ON' : 'OFF';
+  const OPTIONS = [
+    ['TEXT SPEED', O => ['SLOW', 'MID', 'FAST', 'INSTANT'][(O.textSpeed || 2) - 1], O => { O.textSpeed = (O.textSpeed || 2) % G.tempo.INSTANT + 1; }],
+    ['BATTLE SPEED', O => O.battleSpeed === 'normal' ? 'NORMAL' : 'FAST', O => { O.battleSpeed = O.battleSpeed === 'normal' ? 'fast' : 'normal'; }],
+    ['BATTLE ANIM', O => onOff(O.battleAnim), O => { O.battleAnim = !O.battleAnim; }],
+    ['BATTLE STYLE', O => O.battleStyle === 'shift' ? 'SHIFT' : 'SET', O => { O.battleStyle = O.battleStyle === 'shift' ? 'set' : 'shift'; }],
+    ['SOUND', O => onOff(!O.mute), O => { O.mute = !O.mute; if (G.audio) G.audio.setMute(O.mute); }],
+    ['DAY/NIGHT', O => onOff(O.dayNight !== false), O => { O.dayNight = O.dayNight === false; }],
+    ['FOLLOWER', O => onOff(O.follower !== false), O => { O.follower = O.follower === false; }], // the lead POKéMON walking behind you (src/game/follower.js)
+  ];
   G.optionsMenu = function* () {
-    const O = G.state.options;
+    const O = G.state.options; let r = 0;
     for (;;) {
-      const items = ['TEXT SPEED: ' + ['SLOW', 'MID', 'FAST'][O.textSpeed - 1 < 0 ? 1 : O.textSpeed - 1], 'BATTLE ANIM: ' + (O.battleAnim ? 'ON' : 'OFF'), 'BATTLE STYLE: ' + (O.battleStyle === 'shift' ? 'SHIFT' : 'SET'), 'SOUND: ' + (O.mute ? 'OFF' : 'ON'), 'DAY/NIGHT: ' + (O.dayNight === false ? 'OFF' : 'ON'), 'FOLLOWER: ' + (O.follower === false ? 'OFF' : 'ON'), 'CONTROLS', 'CANCEL'];
-      const r = yield* G.choose(items, { x: 120, y: 30, w: 190 });
-      if (r < 0 || r === 7) return;
-      if (r === 6) yield* G.controlsMenu(); // keys and touch pad (src/game/controls.js)
-      if (r === 5) O.follower = O.follower === false; // the lead POKéMON walking behind you (src/game/follower.js)
-      if (r === 4) O.dayNight = O.dayNight === false;
-      if (r === 0) { O.textSpeed = O.textSpeed % 3 + 1; G.textSpeed = O.textSpeed; }
-      if (r === 1) O.battleAnim = !O.battleAnim;
-      if (r === 2) O.battleStyle = O.battleStyle === 'shift' ? 'set' : 'shift';
-      if (r === 3) { O.mute = !O.mute; if (G.audio) G.audio.setMute(O.mute); }
+      r = yield* G.choose(OPTIONS.map(([name, now]) => name + ': ' + now(O)).concat('CONTROLS', 'CANCEL'), { x: 120, y: 30, w: 190, sel: r });
+      if (OPTIONS[r]) OPTIONS[r][2](O);
+      else if (r === OPTIONS.length) yield* G.controlsMenu(); // keys and touch pad (src/game/controls.js)
+      else return;
     }
   };
 

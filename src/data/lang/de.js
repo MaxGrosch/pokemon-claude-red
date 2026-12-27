@@ -55,7 +55,7 @@
     'COPY SAVE LINK': 'LINK KOPIEREN', 'DOWNLOAD BACKUP': 'BACKUP SPEICHERN', 'LOAD BACKUP FILE': 'BACKUP LADEN', 'NEW NAME': 'NEUER NAME', "WHO'S THAT POKéMON?": 'WER IST DAS POKéMON?',
     ITEM: 'ITEM', SHARE: 'TEILEN', SAVE: 'SICHERN', EXTRAS: 'EXTRAS', OPTION: 'OPTION', 'SHARE A MOMENT': 'MOMENT TEILEN',
     // options and controls
-    'TEXT SPEED': 'TEXTTEMPO', SLOW: 'LANGSAM', MID: 'MITTEL', FAST: 'SCHNELL', 'BATTLE ANIM': 'KAMPFANIMATION', 'BATTLE STYLE': 'KAMPFSTIL', SHIFT: 'WECHSEL', SET: 'FOLGE', SOUND: 'TON', 'DAY/NIGHT': 'TAG/NACHT', FOLLOWER: 'BEGLEITER', CONTROLS: 'STEUERUNG',
+    'TEXT SPEED': 'TEXTTEMPO', SLOW: 'LANGSAM', MID: 'MITTEL', FAST: 'SCHNELL', INSTANT: 'SOFORT', 'BATTLE SPEED': 'KAMPFTEMPO', NORMAL: 'NORMAL', 'BATTLE ANIM': 'KAMPFANIMATION', 'BATTLE STYLE': 'KAMPFSTIL', SHIFT: 'WECHSEL', SET: 'FOLGE', SOUND: 'TON', 'DAY/NIGHT': 'TAG/NACHT', FOLLOWER: 'BEGLEITER', CONTROLS: 'STEUERUNG',
     KEYBOARD: 'TASTATUR', 'KEY PRESETS': 'TASTEN-VORLAGEN', 'TOUCH PAD': 'TOUCH-STEUERUNG', 'RESET ALL': 'ALLES ZURÜCKSETZEN', CHANGE: 'ÄNDERN', REMOVE: 'ENTFERNEN', SIZE: 'GRÖSSE', SMALL: 'KLEIN', NORMAL: 'NORMAL', LARGE: 'GROSS', 'LEFT-HANDED': 'LINKSHÄNDER', VIBRATION: 'VIBRATION', STANDARD: 'STANDARD',
     // battle, party, bag
     FIGHT: 'KAMPF', RUN: 'FLUCHT', BAIT: 'KÖDER', ROCK: 'STEIN', SUMMARY: 'STATUS', SWITCH: 'TAUSCH', USE: 'EINSATZ', TOSS: 'MÜLL', SELECT: 'SELECT', INFO: 'INFO',
@@ -134,6 +134,7 @@
     'A huge blast; the user faints.': 'Eine gewaltige Explosion. Der Anwender wird besiegt.', 'Never misses.': 'Trifft immer.', 'Sharply raises SPECIAL.': 'Erhöht SPEZIAL stark.', 'Drains HP from a sleeping target.': 'Saugt einem schlafenden Ziel KP ab.', 'Transforms into the target.': 'Verwandelt den Anwender in das Ziel.', 'Does nothing at all.': 'Bewirkt rein gar nichts.', "Changes the user's type to the target's.": 'Der Anwender nimmt den Typ des Ziels an.', "Cuts the target's HP in half.": 'Halbiert die KP des Ziels.', "Makes a decoy using 1/4 of the user's HP.": 'Erzeugt einen Doppelgänger für 1/4 der KP.', 'A special technique.': 'Eine besondere Technik.',
     // ---- START menu, trainer card, Pokédex, naming
     'Would you like to SAVE the game?': 'Möchtest du das Spiel SICHERN?', '{0} saved the game!': '{0} hat das Spiel gesichert!', 'TRAINER CARD': 'TRAINERPASS', NAME: 'NAME', MONEY: 'GELD', TIME: 'ZEIT', POKéDEX: 'POKéDEX', DEL: 'LÖSCHEN', END: 'ENDE', 'SEEN  {0}': 'GESEHEN  {0}', 'OWN   {0}': 'BESITZ  {0}', 'No.{0}  {1}': 'Nr.{0}  {1}',
+    'HOLD {0}: SKIP': '{0} HALTEN: WEITER',
     ENTRY: 'EINTRAG', AREA: 'FUNDORT', 'A: CRY': 'A: RUF', 'BY AREA': 'NACH GEBIET', 'BY NUMBER': 'NACH NUMMER', 'CAUGHT {0}/{1}': 'GEFANGEN {0}/{1}', 'AREA UNKNOWN': 'ORT UNBEKANNT', 'Nobody knows where it lives.': 'Niemand weiß, wo es lebt.',
     GRASS: 'GRAS', CAVE: 'HÖHLE', INDOORS: 'INNEN', WATER: 'WASSER', 'ONLY ONE': 'EINMALIG', 'ANY WATER': 'JEDES GEWÄSSER', 'FIRST POKéMON': 'ERSTES POKéMON', GIFT: 'GESCHENK', 'FROM {0}': 'AUS {0}', 'TRADE FOR {0}': 'TAUSCH GEGEN {0}', 'GAME CORNER: {0} COINS': 'SPIELHALLE: {0} MÜNZEN',
     'ONLY THERE - TRADE FOR IT': 'NUR DORT - TAUSCHEN', 'EVOLVES AT Lv{0}': 'ENTWICKLUNG AB Lv{0}', 'EVOLVES WITH {0}': 'DURCH {0}', 'EVOLVES WHEN TRADED': 'ENTWICKLUNG DURCH TAUSCH',

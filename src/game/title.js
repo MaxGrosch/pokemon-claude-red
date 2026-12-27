@@ -128,7 +128,6 @@
       if (opts[r] === 'CONTINUE') {
         const st = G.loadSave();
         G.startGame(st);
-        G.textSpeed = st.options.textSpeed;
         yield* G.fadeIn(20);
         return;
       }

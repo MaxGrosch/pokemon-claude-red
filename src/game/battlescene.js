@@ -204,13 +204,14 @@
       if (this.menu) this.menu.draw(s, this);
     }
     drawStatsBox(s) {
-      const b = this.statsBox, x = 206, y = 20, w = 108, h = 88;
+      const b = this.statsBox, w = b.both ? 138 : 108, x = 314 - w, y = 20, h = 88;
       G.ui.frame(s, x, y, w, h);
       const names = [['maxhp', 'MAX. HP'], ['atk', 'ATTACK'], ['def', 'DEFENSE'], ['spd', 'SPEED'], ['spc', 'SPECIAL']];
       names.forEach(([k, n], i) => {
+        const right = (v, rx, c) => G.ui.text(s, v, x + rx - F.measure(v), y + 8 + i * 15, c), up = '+' + (b.m[k] - b.old[k]);
         G.ui.text(s, G.T(n), x + 10, y + 8 + i * 15);
-        const v = b.phase === 0 ? '+' + (b.m[k] - b.old[k]) : String(b.m[k]);
-        G.ui.text(s, v, x + w - 10 - F.measure(v), y + 8 + i * 15);
+        if (b.both) right(up, w - 36, hex('#2f8f4e'));
+        right(b.phase === 0 ? up : String(b.m[k]), w - 10);
       });
     }
 
@@ -225,22 +226,44 @@
       for (let pi = 0; pi < pages.length; pi++) {
         this.box = { lines: pages[pi], chars: 0, waiting: false };
         const total = pages[pi].join('\n').length;
-        while (this.box.chars < total) { this.box.chars += (G.input.down.a || G.input.down.b) ? 4 : 2; yield; }
-        if (opts.auto && pi === pages.length - 1) { for (let i = 0; i < (opts.auto === true ? 40 : opts.auto); i++) yield; break; }
+        while (this.box.chars < total) { this.box.chars = G.tempo.letters(this.box.chars, total); yield; }
+        if (opts.auto && pi === pages.length - 1) { for (let i = 0; i < G.tempo.pause(opts.auto === true ? 40 : opts.auto, this.b); i++) yield; break; }
         this.box.waiting = true;
+        const held = G.tempo.pageTimer(), pressed = () => G.input.pressed.a || G.input.pressed.b;
         let t = 0;
-        while (!(G.input.pressed.a || G.input.pressed.b)) { yield; t++; if (G.autoBattleText && t > 30) break; }
-        if (G.sfx) G.sfx('blip');
+        while (!pressed() && !held()) { yield; t++; if (G.autoBattleText && t > 30) break; }
+        if (G.sfx && !G.tempo.skipping()) G.sfx('blip');
         this.box.waiting = false;
       }
     }
     *intro(b) {
-      this.b = b;
-      const ow = G.ow;
+      this.b = b; this.entrance = b.o.transition === 'boss'; // leaders and rivals make theirs at full length, FAST or not
       this.disp.p = b.mon(b.p).hp; this.disp.e = b.mon(b.e).hp;
       this.playerPic = G.trainerBackPic();
       if (!b.wild) this.trainerPic = b.trainer.pic || G.trainerPic(b.trainer.cls, b.trainer);
-      // slide in platforms, trainer/enemy
+      yield* this.slideIn(b);
+      if (b.wild) {
+        yield* this.foeAppears(b);
+        this.boxes.e = true;
+        G.dexSeen && G.dexSeen(b.mon(b.e).species);
+        yield* this.msg(G.T('Wild {0} appeared!', b.mon(b.e).name));
+      } else {
+        yield* this.msg(G.T('{0} wants to fight!', b.trainer.displayName));
+        // trainer slides off, sends out
+        yield* this.trainerLeaves();
+        yield* this.msg(G.T('{0} sent out {1}!', b.trainer.displayName, b.mon(b.e).name), { auto: 16 });
+        yield* this.ballOpen('e');
+        this.boxes.e = true;
+        G.dexSeen && G.dexSeen(b.mon(b.e).species);
+      }
+      // player throws ball
+      yield* this.msg(G.T('Go! {0}!', b.mon(b.p).name), { auto: 10 });
+      yield* this.playerThrows();
+      yield* this.ballOpen('p');
+      this.boxes.p = true; this.entrance = false;
+    }
+    // platforms, player and trainer (or the wild POKéMON, still dark)
+    *slideIn(b) {
       this.platformSlide = 0; this.playerPicX = 84 + 320; this.show.e = b.wild;
       if (!b.wild) this.trainerX = E_POS.x - 320;
       this.tint.e = b.wild ? [P.black, 0.7] : null;
@@ -251,31 +274,15 @@
         yield;
       }
       this.platformSlide = 1;
-      if (b.wild) {
-        for (let i = 10; i >= 0; i--) { this.tint.e = [P.black, i / 14]; yield; }
-        this.tint.e = null;
-        if (G.cry) G.cry(b.mon(b.e).species);
-        yield* this.shinyBounce('e');
-        this.boxes.e = true;
-        G.dexSeen && G.dexSeen(b.mon(b.e).species);
-        yield* this.msg(G.T('Wild {0} appeared!', b.mon(b.e).name));
-      } else {
-        yield* this.msg(G.T('{0} wants to fight!', b.trainer.displayName));
-        // trainer slides off, sends out
-        for (let i = 0; i < 20; i++) { this.trainerX += 7; yield; }
-        this.trainerX = null;
-        yield* this.msg(G.T('{0} sent out {1}!', b.trainer.displayName, b.mon(b.e).name), { auto: 16 });
-        yield* this.ballOpen('e');
-        this.boxes.e = true;
-        G.dexSeen && G.dexSeen(b.mon(b.e).species);
-      }
-      // player throws ball
-      yield* this.msg(G.T('Go! {0}!', b.mon(b.p).name), { auto: 10 });
-      for (let i = 0; i < 18; i++) { this.playerPicX -= 9; yield; }
-      this.playerPicX = null;
-      yield* this.ballOpen('p');
-      this.boxes.p = true;
     }
+    *foeAppears(b) {
+      for (let i = 10; i >= 0; i--) { this.tint.e = [P.black, i / 14]; yield; }
+      this.tint.e = null;
+      if (G.cry) G.cry(b.mon(b.e).species);
+      yield* this.shinyBounce('e');
+    }
+    *trainerLeaves() { for (let i = 0; i < 20; i++) { this.trainerX += 7; yield; } this.trainerX = null; }
+    *playerThrows() { for (let i = 0; i < 18; i++) { this.playerPicX -= 9; yield; } this.playerPicX = null; }
     *shinyBounce(k) { for (let i = 0; i < 12; i++) { this.offs[k].y = -Math.round(Math.sin(i / 12 * Math.PI) * 4); yield; } this.offs[k].y = 0; }
     *ballOpen(k) {
       const base = k === 'e' ? E_POS : P_POS;
@@ -420,7 +427,7 @@
     }
     *askYesNo(q) {
       this.box = { lines: F.wrap(q, 200), chars: 0 };
-      while (this.box.chars < q.length) { this.box.chars += 2; yield; }
+      while (this.box.chars < q.length) { this.box.chars = G.tempo.letters(this.box.chars, q.length); yield; }
       const r = yield* G.engine.run(new G.ui.Menu(['YES', 'NO'], { x: 262, y: 88, w: 52 }));
       return r === 0;
     }
@@ -458,8 +465,12 @@
     *withdraw(side) {
       const k = this.key(side);
       yield* this.msg(k === 'p' ? G.T('{0}, come back!', this.mon(k).name) : '', { auto: 8 });
+      yield* this.recall(k);
+      this.boxes[k] = false;
+    }
+    *recall(k) {
       for (let i = 12; i >= 0; i--) { this.scale[k] = i / 12; this.tint[k] = [hex('#ff8080'), 1 - i / 12]; yield; }
-      this.show[k] = false; this.scale[k] = 1; this.tint[k] = null; this.boxes[k] = false;
+      this.show[k] = false; this.scale[k] = 1; this.tint[k] = null;
     }
     *sendOut(side) {
       const k = this.key(side);
@@ -476,17 +487,21 @@
       this.expDisp = null;
     }
     *levelStats(m, old) {
-      this.statsBox = { m, old, phase: 0 };
-      yield* this.waitA();
-      this.statsBox.phase = 1;
-      yield* this.waitA();
+      const active = this.b && m === this.mon('p');
+      if (!G.tempo.fast(this.b)) for (const phase of [0, 1]) { this.statsBox = { m, old, phase }; yield* this.waitA(); }
+      else if (active) { this.statsBox = { m, old, both: true }; yield* this.waitA(); } // FAST: once, and not for the bench
       this.statsBox = null;
-      if (this.b && m === this.mon('p')) this.disp.p = m.hp;
+      if (active) this.disp.p = m.hp;
     }
-    *waitA() { yield; while (!(G.input.pressed.a || G.input.pressed.b)) yield; }
+    *waitA() { const held = G.tempo.pageTimer(); yield; while (!(G.input.pressed.a || G.input.pressed.b) && !held()) yield; }
     *statusAnim(side, st) { if (G.vfx) yield* G.vfx.status(this, this.key(side), st); }
     *statAnim(side, up) { if (G.vfx) yield* G.vfx.stat(this, this.key(side), up); }
-    *anim(move, side, hit) { if (G.vfx && G.state.options.battleAnim !== false) yield* G.vfx.move(this, move, this.key(side), hit || 0); else yield* G.engine.wait(8); }
+    *anim(move, side, hit) {
+      const k = this.key(side), md = G.DATA.moves[move], on = G.vfx && G.state.options.battleAnim !== false;
+      if (on && !G.tempo.fast(this.b)) yield* G.vfx.move(this, move, k, hit || 0);
+      else if (on && md && md.power) yield* G.vfx.impact(this, k === 'e' ? 'p' : 'e'); // FAST: just the blow
+      else yield* G.engine.wait(8);
+    }
     *hide(side, h) { this.hidden[this.key(side)] = h; yield; }
     *substitute(side, on) { const k = this.key(side); for (let i = 0; i < 8; i++) { this.vis[k] = 1 - i / 8; yield; } this.subs[k] = on; for (let i = 0; i < 8; i++) { this.vis[k] = i / 8; yield; } this.vis[k] = 1; }
     *transform(side, sp) { const k = this.key(side); for (let i = 0; i < 16; i++) { this.tint[k] = [P.white, i / 16]; yield; } this.transformed[k] = sp; for (let i = 16; i >= 0; i--) { this.tint[k] = [P.white, i / 16]; yield; } this.tint[k] = null; }
@@ -495,15 +510,14 @@
     *dexEntry(sp) { if (G.dexPage) yield* G.dexPage(sp, true); }
     *trainerDefeated(b) {
       if (G.music) G.music(G.victorySong ? G.victorySong(b.trainer && b.trainer.cls) : 'victory');
-      this.trainerX = E_POS.x + 120;
-      for (let i = 0; i < 24; i++) { this.trainerX -= 5; yield; }
-      this.trainerX = E_POS.x;
+      yield* this.trainerReturns();
       yield* this.msg(G.T('{0} defeated {1}!', G.state.name, b.trainer.displayName));
       if (b.trainer.winText) yield* this.msg(b.trainer.winText);
       const lastLv = b.e.party[b.e.party.length - 1].level;
       const money = Math.floor((b.trainer.money || 0) / 100) * lastLv; // pokered base money is per-100
       if (money > 0) { G.state.money += money; yield* this.msg(G.T('{0} got ${1} for winning!', G.state.name, money)); }
     }
+    *trainerReturns() { this.trainerX = E_POS.x + 120; for (let i = 0; i < 24; i++) { this.trainerX -= 5; yield; } this.trainerX = E_POS.x; }
     *ballThrow(item, shakes, caught) {
       const tx = E_POS.x, ty = E_POS.y - 26;
       if (G.sfx) G.sfx('ballthrow');
@@ -540,6 +554,11 @@
         this.scale.e = 1;
       }
     }
+  }
+  // FAST battles show fewer frames of these motions (src/game/tempo.js)
+  for (const [name, n] of Object.entries(G.tempo.PACE)) {
+    const motion = BattleScene.prototype[name]; if (!motion) continue;
+    BattleScene.prototype[name] = function (...args) { return G.tempo.fold(motion.apply(this, args), G.tempo.fast(this.b) && !this.entrance ? n : 1); };
   }
 
   // Poké Ball sprite drawn procedurally (with spin frames)

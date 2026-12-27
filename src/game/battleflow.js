@@ -133,9 +133,10 @@
   }
 
   // ---------------- transitions ----------------
-  function* transition(kind) {
-    const snap = G.gfx.screen.clone();
-    let t = 0;
+  // quick: without the flashes at the start
+  function* transition(kind, quick) {
+    const snap = G.gfx.screen.clone(), len = kind === 'wild' ? 62 : 52, from = !quick ? 0 : kind === 'wild' ? 24 : 8;
+    let t = from;
     const overlay = { draw(s) {
       s.data.set(snap.data);
       if (kind === 'wild') {
@@ -174,8 +175,7 @@
     } };
     G.engine.push(overlay);
     G.sfx && G.sfx('battle_start');
-    const len = kind === 'wild' ? 62 : 52;
-    for (t = 0; t < len; t++) yield;
+    for (; t < len; t++) yield;
     G.engine.pop(overlay);
   }
   G.battleTransition = transition;
@@ -206,23 +206,24 @@
     const ow = G.ow;
     ow.locks++;
     G.music && G.music(opts.music || (opts.type === 'wild' ? 'wild' : 'trainer'));
-    yield* transition(opts.transition || (opts.type === 'wild' ? 'wild' : 'trainer'));
-    const b = new G.Battle(opts);
+    const b = new G.Battle(opts), kind = opts.transition || (opts.type === 'wild' ? 'wild' : 'trainer'), quick = G.tempo.fast(b);
+    const pace = (name, gen) => G.tempo.fold(gen, quick ? G.tempo.PACE[name] : 1);
+    if (kind === 'boss') yield* transition(kind); else yield* pace('transition', transition(kind, quick));
     const sc = new G.BattleScene({ bg: opts.bg || G.battleBgFor(ow.map, ow.surfing) });
     G.engine.push(sc);
-    for (let i = 0; i < 10; i++) { G.fadeLevel = 1 - i / 10; yield; } G.fadeLevel = 0;
+    for (let i = 0; i < 10; i += quick && kind !== 'boss' ? 3 : 1) { G.fadeLevel = 1 - i / 10; yield; } G.fadeLevel = 0;
     let result;
     try { result = yield* b.run(sc); }
     catch (e) { console.error(e); result = 'win'; }
     if (G.glitch) G.glitch.afterBattle(b, opts); // the last enemy's stats stay in RAM (src/game/glitches.js)
     // pay day
     if (b.payDay && (result === 'win' || result === 'caught')) { G.state.money += b.payDay; yield* sc.msg(G.T('{0} picked up ${1}!', G.state.name, b.payDay)); }
-    yield* G.fadeOut(12);
+    yield* pace('fade', G.fadeOut(12));
     G.engine.pop(sc);
     // reset battle-only state
     for (const m of G.state.party) { if (m.moves) m.moves.forEach(x => { if (x.mimic) delete x.mimic; }); }
     G.music && G.music(G.mapMusic ? G.mapMusic(ow.map) : null);
-    yield* G.fadeIn(12);
+    yield* pace('fade', G.fadeIn(12));
     // evolutions
     for (const m of G.state.party) {
       if (m.leveledInBattle && m.hp > 0) {

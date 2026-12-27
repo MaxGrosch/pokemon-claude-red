@@ -60,8 +60,8 @@ const std = () => JSON.parse(JSON.stringify(C.PRESETS.STANDARD));
   C.learn('Semicolon', 'ö'); eq(C.keyName('Semicolon'), 'Ö', 'umlauts'); C.learn('KeyQ', '€'); eq(C.keyName('KeyQ'), 'Q', 'no signs the font lacks');
 
   // ---- the keyboard screen
-  G.spawnScript(G.optionsMenu(), 'o'); run(5); const items = top().items; ok(items[6] === 'CONTROLS' && items[7] === 'CANCEL', 'OPTION has CONTROLS'); shot('option');
-  while (top().sel !== 6) type('ArrowDown'); type('KeyZ'); run(5); eq(top().items[0], 'KEYBOARD', 'the CONTROLS menu'); shot('controls'); type('KeyZ'); run(5);
+  G.spawnScript(G.optionsMenu(), 'o'); run(5); const items = top().items; const at = items.indexOf('CONTROLS'); ok(at > 0 && items[at + 1] === 'CANCEL', 'OPTION has CONTROLS'); shot('option');
+  while (top().sel !== at) type('ArrowDown'); type('KeyZ'); run(5); eq(top().items[0], 'KEYBOARD', 'the CONTROLS menu'); shot('controls'); type('KeyZ'); run(5);
   const K = top(); ok(K instanceof C.KeysScreen, 'the keyboard screen'); shot('keys');
   eq([K.row, K.col], [4, 0], 'starts at A'); type('KeyZ'); run(5); eq(top().items[0], 'CHANGE', 'a used slot asks'); shot('keys-ask'); type('KeyZ'); run(3); ok(K.wait, 'waits for a key'); shot('keys-wait');
   type('KeyX'); eq([C.get().keys.a[0], C.get().keys.b[0]], ['KeyX', 'KeyZ'], 'swapped on screen'); ok(!K.done && !K.wait, 'the new key did nothing else'); shot('keys-swapped');
