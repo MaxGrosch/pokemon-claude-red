@@ -62,7 +62,7 @@
       const w = where[name]; if (!w) return null;
       return x === undefined ? { x: w.x, y: w.y } : { x: Math.floor((w.m.world.x + x - x0) / SC) + 4, y: Math.floor((w.m.world.y + y - y0) / SC) + 4 };
     };
-    cache = { s, where, W, H, at };
+    cache = { s, where, W, H, at, x0, y0, SC };
     return cache;
   }
   const get = () => cache || build();
@@ -71,14 +71,17 @@
   function draw(s, mx, my) {
     const tm = get(), S = G.state;
     G.ui.frame(s, mx - 6, my - 6, tm.W + 12, tm.H + 12, 'gray', null);
-    s.blit(tm.s, mx, my);
+    s.blit(tm.s, mx, my); towns(s, mx, my);
+  }
+  function towns(s, mx, my) {
+    const tm = get(), S = G.state;
     for (const n of TOWNS) {
       const w = tm.where[n]; if (!w) continue;
       const x = mx + w.x, y = my + w.y, visited = S.visited && S.visited[n];
       s.rect(x - 2, y - 2, 5, 5, P.outline); s.rect(x - 1, y - 1, 3, 3, visited ? hex('#f8f0d0') : hex('#b0a890'));
     }
   }
-  G.townMap = { get, draw, at: (name, x, y) => get().at(name, x, y) };
+  G.townMap = { get, draw, towns, at: (name, x, y) => get().at(name, x, y) };
 
   G.townMapScreen = function* (o) {
     o = o || {};

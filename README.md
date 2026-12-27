@@ -84,7 +84,8 @@ python3 tools/serve.py        # http://localhost:8784
 ### Play on your home network
 
 `uv run tools/family.py` serves the game to every device in the WLAN, with accounts by name and password. It needs only
-[uv](https://docs.astral.sh/uv/). `/scoreboard` shows everyone's badges, Pokédex and strongest Pokémon. Guide (in German): [docs/familien-server.md](docs/familien-server.md).
+[uv](https://docs.astral.sh/uv/). `/scoreboard` is made for the TV: everyone's badges and Pokédex, a map of who is playing where, and the latest news.
+In the game, the others' badges and catches show up while you walk (**OPTION → NEWS** switches that off), and **EXTRAS → FAMILY** has the same map. Guide (in German): [docs/familien-server.md](docs/familien-server.md).
 
 ### Controls
 
@@ -255,6 +256,9 @@ drivers are built on top of it:
 | `node tools/editiontest.js` | Red and Blue: the data, separate saves, older saves and links, trades between the two. |
 | `node tools/editionsync.js` | The same in a browser (needs Playwright): logging in and out, several players and devices, a server that's away. |
 | `EDITION=blue node tools/stepfuzz.js` | Any of the fuzz tests in Blue. |
+| `node tools/livetest.js` | The family's news and map in the game: connecting, reporting, what is shown when; the same game with and without news ends the same. |
+| `uv run tools/livetest.py` | The server's side: who is there, each success told once, nonsense, limits, foreign pages, a crowd with one device that never listens. |
+| `node tools/livesync.js` | An evening with a PC, a phone and the TV in real browsers (needs Playwright), with a restart of the server; the scoreboard at seven sizes. |
 | `uv run tools/familytest.py` | The home network server: names, passwords, saves after a restart, backups, nothing sent outside. |
 | `node tools/warpcheck.js` | Walks the warp graph and checks every exit leads back where it came from. |
 | `node tools/rendermap.js <Map> out.png` | Renders a whole map. `monsheet.js`, `vfxsheet.js` and `charsheet.js` do the same for Pokémon, move animations and characters. |

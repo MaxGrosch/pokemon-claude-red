@@ -33,7 +33,11 @@ def build():
     shutil.rmtree(WEB, ignore_errors=True)
     shutil.copytree(ROOT / 'src', WEB / 'src')
     (WEB / 'index.html').write_text(html, 'utf-8')
-    shutil.copy(ROOT / 'tools' / 'scoreboard.html', WEB)
+    page = (ROOT / 'tools' / 'scoreboard.html').read_text('utf-8')
+    for name in ('scoreboard.js', 'kanto.png', 'kanto.json'):
+        if page.count(f'"/{name}"') != 1: sys.exit(f'tools/scoreboard.html no longer refers to {name}.')
+        shutil.copy(ROOT / 'tools' / name, WEB); page = page.replace(f'"/{name}"', f'"/{name}?v={hashlib.sha256((ROOT / "tools" / name).read_bytes()).hexdigest()[:10]}"')
+    (WEB / 'scoreboard.html').write_text(page, 'utf-8')
 
 
 def backup():

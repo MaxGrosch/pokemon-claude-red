@@ -1,4 +1,4 @@
-// EXTRAS menu: a move reminder, EXP SHARE and the switch for double speed (src/game/tempo.js). GET POKéMON (any species, level, moves) and GET ITEM are
+// EXTRAS menu: a move reminder, EXP SHARE, the switch for double speed (src/game/tempo.js) and in family mode who is playing where (src/game/live.js). GET POKéMON (any species, level, moves) and GET ITEM are
 // switched off for now: G.extras.giveaways, at the end of this file.
 // The functions that read or change the save (itemList, giveItem, moveOptions) hold no dialogue, so
 // tools/extrastest.js can check them without the screens. Plan and reasoning: docs/plans/extras-menu.md
@@ -237,11 +237,12 @@
       const O = G.state.options;
       const rows = [...(G.extras.giveaways ? [['GET POKéMON', getMon], ['GET ITEM', getItem]] : []), ['REMIND MOVE', remind],
         ['EXP SHARE: ' + (O.expShare !== false ? 'ON' : 'OFF'), () => { O.expShare = O.expShare === false; }, 'switch'],
-        ['SPEED ×2: ' + (O.turbo ? 'ON' : 'OFF'), () => { O.turbo = !O.turbo; }, 'switch'], ['CANCEL']];
+        ['SPEED ×2: ' + (O.turbo ? 'ON' : 'OFF'), () => { O.turbo = !O.turbo; }, 'switch'], ...(G.live.family ? [['FAMILY', G.live.screen, 'look']] : []), ['CANCEL']];
       const r = yield* G.choose(rows.map(x => x[0]), { x: 190, y: 20, w: 124, sel });
       if (r < 0 || !rows[r][1]) return;
       sel = r;
-      if (rows[r][2]) { rows[r][1](); continue; }
+      if (rows[r][2] === 'switch') { rows[r][1](); continue; }
+      if (rows[r][2] === 'look') { yield* rows[r][1](); continue; }
       // the lab only puts the starters back on the table for an empty party: a POKéMON from here first could strand the player
       if (!G.flag('EVENT_GOT_STARTER')) { yield* G.say(G.T('Choose your first POKéMON at PROF.OAK\'s lab before using this!')); continue; }
       yield* rows[r][1]();

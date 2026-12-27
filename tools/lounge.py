@@ -99,6 +99,11 @@ def set_status(p, s):
     room_cast(p.room, {'t': 'st', 'id': p.id, 's': s})
 
 # ---------------------------------------------------------------- joining and leaving
+def redeem(k):
+    """uses up a ticket → (account, edition), or None. The live news (tools/live.py) take the same ones"""
+    with LOCK:
+        t = tickets.pop(k, None) if isinstance(k, str) else None
+        return t[:2] if t and t[2] > time.time() else None
 def join(hello, ip):
     """a new player (or a resumed one, when hello carries a valid key) -> (player, welcome message)"""
     now = time.time()
@@ -115,8 +120,7 @@ def join(hello, ip):
     while len(rooms.get(room, ())) >= ROOM_CAP: room += 1
     p.room = room
     p.x, p.y = num(hello.get('x', 11), 0, 23), num(hello.get('y', 12), 0, 13)
-    until = tickets.pop(hello.get('ticket'), None) if isinstance(hello.get('ticket'), str) else None
-    if until and until[2] > now: p.account, p.edition = until[:2]
+    p.account, p.edition = redeem(hello.get('ticket')) or (None, None)
     for i in rooms.get(room, ()): push(players[i], {'t': 'join', 'p': p.public(players[i])})
     rooms.setdefault(room, set()).add(p.id)
     players[p.id], by_key[p.key] = p, p

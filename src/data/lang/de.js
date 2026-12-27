@@ -65,7 +65,7 @@
     "BILL's PC": "BILLs PC", "SOMEONE's PC": 'JEMANDS PC', "PROF.OAK's PC": 'PROF.EICHs PC', '<PKMN LEAGUE>': '<PKMN LIGA>', 'LOG OFF': 'AUSLOGGEN', 'WITHDRAW PKMN': 'PKMN MITNEHMEN', 'DEPOSIT PKMN': 'PKMN ABLEGEN', 'RELEASE PKMN': 'PKMN FREILASSEN', 'CHANGE BOX': 'BOX WECHSELN',
     'WITHDRAW ITEM': 'ITEM MITNEHMEN', 'DEPOSIT ITEM': 'ITEM ABLEGEN', 'TOSS ITEM': 'ITEM WEGWERFEN', WITHDRAW: 'MITNEHMEN', DEPOSIT: 'ABLEGEN', RELEASE: 'FREILASSEN', BUY: 'KAUF', SELL: 'VERKAUF',
     // extras
-    'GET POKéMON': 'POKéMON ERHALTEN', 'GET ITEM': 'ITEM ERHALTEN', 'REMIND MOVE': 'ATTACKE ERINNERN', ITEMS: 'ITEMS', BALLS: 'BÄLLE', STONES: 'STEINE', 'TM / HM': 'TM / VM', STORY: 'STORY', 'EXP SHARE': 'EP-TEILER', 'SPEED ×2': 'TEMPO ×2',
+    'GET POKéMON': 'POKéMON ERHALTEN', 'GET ITEM': 'ITEM ERHALTEN', 'REMIND MOVE': 'ATTACKE ERINNERN', ITEMS: 'ITEMS', BALLS: 'BÄLLE', STONES: 'STEINE', 'TM / HM': 'TM / VM', STORY: 'STORY', 'EXP SHARE': 'EP-TEILER', FAMILY: 'FAMILIE', NEWS: 'NEWS', MAP: 'KARTE', 'SPEED ×2': 'TEMPO ×2',
     // the breeder
     'TAKE BOTH': 'BEIDE NEHMEN', 'TAKE POKéMON': 'POKéMON NEHMEN', 'TAKE EGG': 'EI NEHMEN',
     // social zone
@@ -73,6 +73,14 @@
   };
 
   const messages = {
+    // the family's news and map (src/game/live.js)
+    '{0} defeated {1}!': '{0} hat {1} besiegt!', '{0} defeated {1} of the ELITE FOUR!': '{0} hat {1} von den TOP VIER besiegt!', '{0} is the CHAMPION!': '{0} ist CHAMP der POKéMON-LIGA!',
+    '{0} has completed the POKéDEX!': '{0} hat den POKéDEX vervollständigt!', '{0} has caught {1} POKéMON!': '{0} hat schon {1} POKéMON gefangen!', '{0} chose {1}!': '{0} hat sich für {1} entschieden!',
+    "{0}'s POKéMON evolved: {1}!": 'Entwicklung bei {0}: {1}!', '{0} received {1}!': '{0} hat {1} erhalten!', '{0} caught {1}!': '{0} hat {1} gefangen!',
+    '{0} has {1} new POKéMON: {2}': '{0} hat {1} neue POKéMON: {2}', ' and {0} more': ' und {0} weitere', '{0} has {1} new POKéMON!': '{0} hat {1} neue POKéMON!', '{0} news · EXTRAS: FAMILY': '{0} Neuigkeiten · EXTRAS: FAMILIE',
+    'JUST NOW': 'GERADE EBEN', '{0} MIN AGO': 'VOR {0} MIN', '{0} H AGO': 'VOR {0} STD', YESTERDAY: 'GESTERN', '{0} DAYS AGO': 'VOR {0} TAGEN', 'ON THE WAY': 'UNTERWEGS', AWAY: 'ABWESEND', 'No news yet.': 'Noch keine Neuigkeiten.',
+    'Nobody else is playing right now.': 'Sonst spielt gerade niemand.', 'No connection to the family server. Trying again...': 'Keine Verbindung zum Familienserver. Neuer Versuch läuft ...',
+    'Log in on the title screen to see your family here.': 'Melde dich im Titelmenü an, dann siehst du hier deine Familie.', 'There is a newer version of the game. SAVE and reload the page.': 'Es gibt eine neuere Version des Spiels. Bitte SICHERN und die Seite neu laden.',
     // trades (src/game/trade.js, cloudsave.js, lounge.js)
     'Log in on the title screen to trade: both games are kept in your account.': 'Zum Tauschen bitte im Titelmenü anmelden: Beide Spiele liegen dann in deinem Account.',
     "This game traded POKéMON on another device in the meantime, so this older copy can't replace it.\fChoose {0} and then LOAD CLOUD SAVE on the title screen to go on from there.": 'In diesem Spiel wurde inzwischen auf einem anderen Gerät getauscht. Dieser ältere Stand kann es deshalb nicht ersetzen.\fWähle im Titelmenü {0} und dann SPIELSTAND LADEN, um dort weiterzuspielen.',
@@ -83,6 +91,7 @@
     'The other game has been saved again in the meantime. Try once more!': 'Das andere Spiel hat sich inzwischen geändert. Versuche es noch einmal!', 'The trade was cancelled.': 'Der Tausch wurde abgebrochen.',
     '{0} sent {1} to {2}!': '{0} hat {1} an {2} geschickt!', 'Trade complete! Take good care of {0}!': 'Tausch abgeschlossen! Kümmere dich gut um {0}!',
     'This is you: {0} from the {1}! Trade a POKéMON?': 'Das bist du: {0} aus der {1}! Ein POKéMON tauschen?', 'There are only EGGs in that party.': 'In dem Team sind nur EIER.',
+    'The {0} is running on another device right now. What was played there since the last SAVE will be lost. Trade anyway?': 'Die {0} läuft gerade auf einem anderen Gerät. Was dort seit dem letzten SICHERN gespielt wurde, geht verloren. Trotzdem tauschen?',
     'The {0} was opened at {1} and not saved since. If it is still running somewhere, what was played there will be lost. Trade anyway?': 'Die {0} wurde um {1} geöffnet und seitdem nicht gesichert. Läuft sie noch irgendwo, geht das dort Gespielte verloren. Trotzdem tauschen?',
     'Trade which POKéMON?': 'Welches POKéMON tauschen?', 'Trade for which one?': 'Gegen welches?', 'Trade {0} for {1}? Your game will be saved.': '{0} gegen {1} tauschen? Dein Spiel wird dabei gesichert.',
     '{0} will evolve when you play the {1} again.': '{0} entwickelt sich, sobald du die {1} wieder spielst.',
