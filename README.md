@@ -85,7 +85,8 @@ python3 tools/serve.py        # http://localhost:8784
 
 `uv run tools/family.py` serves the game to every device in the WLAN, with accounts by name and password. It needs only
 [uv](https://docs.astral.sh/uv/). `/scoreboard` is made for the TV: everyone's badges and Pokédex, a map of who is playing where, and the latest news.
-In the game, the others' badges and catches show up while you walk (**OPTION → NEWS** switches that off), and **EXTRAS → FAMILY** has the same map. Guide (in German): [docs/familien-server.md](docs/familien-server.md).
+In the game, the others' badges and catches show up while you walk (**OPTION → NEWS** switches that off), and **EXTRAS → FAMILY** has the same map.
+The game saves itself every 30 seconds (**EXTRAS → AUTOSAVE**), and the title menu can go back to an **EARLIER STATE**. Guide (in German): [docs/familien-server.md](docs/familien-server.md).
 
 ### Controls
 
@@ -256,6 +257,9 @@ drivers are built on top of it:
 | `node tools/editiontest.js` | Red and Blue: the data, separate saves, older saves and links, trades between the two. |
 | `node tools/editionsync.js` | The same in a browser (needs Playwright): logging in and out, several players and devices, a server that's away. |
 | `EDITION=blue node tools/stepfuzz.js` | Any of the fuzz tests in Blue. |
+| `uv run tools/historytest.py` | Earlier states: 2,000 random saves, trades, NEW GAMEs and ways back, with `kill -9` in between, after which no POKéMON is there twice. |
+| `node tools/autosavetest.js` | Autosave: when, never at a wrong moment, 500 random places saved and loaded again, the same game with and without it. |
+| `node tools/autosavesync.js` | One game on several devices in real browsers (needs Playwright): every combination of what device and account hold, a slow line, a server that goes away, two tabs. |
 | `node tools/livetest.js` | The family's news and map in the game: connecting, reporting, what is shown when; the same game with and without news ends the same. |
 | `uv run tools/livetest.py` | The server's side: who is there, each success told once, nonsense, limits, foreign pages, a crowd with one device that never listens. |
 | `node tools/livesync.js` | An evening with a PC, a phone and the TV in real browsers (needs Playwright), with a restart of the server; the scoreboard at seven sizes. |
