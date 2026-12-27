@@ -376,10 +376,10 @@ ${tm.length ? `<h2>POKéMON that learn ${esc(N)} by ${no}</h2><ul class="chips">
     h1: 'Pokémon Red move list', crumbs: [['/moves/', 'Moves']], lead: 'All 165 moves in Pokémon Red. Tap a move to see exactly what it does and every POKéMON that learns it.',
     body: table(['Move', 'Type', 'Category', 'Power', 'Accuracy', 'PP', 'TM/HM'], moveIds.map(id => { const m = D.moves[id]; return [moveLink(id), typeBadge(m.type), m.power > 1 ? (isPhysical(m) ? 'Physical' : 'Special') : m.effect === 'SPECIAL_DAMAGE' ? 'Fixed' : 'Status', m.power > 1 ? m.power : '—', m.acc + '%', m.pp, tmNum(id) || '']; }), 'sortable') }), 0.8);
 
-  const GYMS = [['BROCK', 'Pewter City', 'PewterCity', 'Rock', 'Boulder Badge', 'TM34 Bide', 'raises Attack and lets you use FLASH outside battle'],
-    ['MISTY', 'Cerulean City', 'CeruleanCity', 'Water', 'Cascade Badge', 'TM11 Bubble Beam', 'lets you use CUT outside battle'], ['LT_SURGE', 'Vermilion City', 'VermilionCity', 'Electric', 'Thunder Badge', 'TM24 Thunderbolt', 'raises Speed and lets you use FLY outside battle'],
-    ['ERIKA', 'Celadon City', 'CeladonCity', 'Grass', 'Rainbow Badge', 'TM21 Mega Drain', 'lets you use STRENGTH outside battle'], ['KOGA', 'Fuchsia City', 'FuchsiaCity', 'Poison', 'Soul Badge', 'TM06 Toxic', 'raises Defense and lets you use SURF outside battle'],
-    ['SABRINA', 'Saffron City', 'SaffronCity', 'Psychic', 'Marsh Badge', 'TM46 Psywave', 'makes traded POKéMON up to level 70 obey you'], ['BLAINE', 'Cinnabar Island', 'CinnabarIsland', 'Fire', 'Volcano Badge', 'TM38 Fire Blast', 'raises Special'],
+  const GYMS = [['BROCK', 'Pewter City', 'PewterCity', 'Rock', 'Boulder Badge', 'TM34 Bide', 'makes POKéMON up to level 25 obey you, raises Attack and lets you use FLASH outside battle'],
+    ['MISTY', 'Cerulean City', 'CeruleanCity', 'Water', 'Cascade Badge', 'TM11 Bubble Beam', 'makes POKéMON up to level 30 obey you and lets you use CUT outside battle'], ['LT_SURGE', 'Vermilion City', 'VermilionCity', 'Electric', 'Thunder Badge', 'TM24 Thunderbolt', 'makes POKéMON up to level 35 obey you, raises Speed and lets you use FLY outside battle'],
+    ['ERIKA', 'Celadon City', 'CeladonCity', 'Grass', 'Rainbow Badge', 'TM21 Mega Drain', 'makes POKéMON up to level 50 obey you and lets you use STRENGTH outside battle'], ['KOGA', 'Fuchsia City', 'FuchsiaCity', 'Poison', 'Soul Badge', 'TM06 Toxic', 'raises Defense and lets you use SURF outside battle'],
+    ['SABRINA', 'Saffron City', 'SaffronCity', 'Psychic', 'Marsh Badge', 'TM46 Psywave', 'makes POKéMON up to level 55 obey you'], ['BLAINE', 'Cinnabar Island', 'CinnabarIsland', 'Fire', 'Volcano Badge', 'TM38 Fire Blast', 'raises Special'],
     ['GIOVANNI', 'Viridian City', 'ViridianCity', 'Ground', 'Earth Badge', 'TM27 Fissure', 'makes every POKéMON obey you']];
   const leaderName = cls => ({ LT_SURGE: 'Lt. Surge' })[cls] || cap(cls);
   // ================================================================ locations

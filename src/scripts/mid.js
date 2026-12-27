@@ -1373,7 +1373,7 @@
       SILPHCO11F_SILPH_PRESIDENT: function* () {
         if (S.flag('EVENT_GOT_MASTER_BALL')) { yield* S.say('SilphCo11FSilphPresidentMasterBallDescriptionText'); return; }
         yield* S.say('SilphCo11FSilphPresidentText');
-        if (yield* giveItem('MASTER_BALL', 'SilphCo11FSilphPresidentReceivedMasterBallText', 'SilphCo11FSilphPresidentNoRoomText')) S.set('EVENT_GOT_MASTER_BALL');
+        if (yield* giveItem('MASTER_BALL', 'SilphCo11FSilphPresidentReceivedMasterBallText', 'SilphCo11FSilphPresidentNoRoomText', 5)) S.set('EVENT_GOT_MASTER_BALL');
       },
       SILPHCO11F_GIOVANNI: function* () { yield* S.say('SilphCo11FGiovanniText'); },
     },

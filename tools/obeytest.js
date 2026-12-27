@@ -101,5 +101,29 @@ const rolling = (f, g) => { dice = f; try { return g(); } finally { dice = null;
   // running and throwing a BALL take no order either
   fresh([mon('PIKACHU', 100)]); let b = battle(mon('MAGIKARP', 5)); const r = rolling(() => 0, () => run(b.tryRun())); ok(r && !refused(b), 'running'); G.state.bag = [{ id: 'POKE_BALL', n: 1 }]; b = battle(mon('MAGIKARP', 5)); rolling(() => 0, () => run(b.throwBall('MASTER_BALL'))); ok(!refused(b), 'a BALL');
 }
-/*TEXTS*/
+// ---------------- everyone who names a level names the right one ----------------
+{
+  const LEADER = { BOULDERBADGE: 'PewterGymBrockBoulderBadgeInfoText', CASCADEBADGE: 'CeruleanGymMistyCascadeBadgeInfoText', THUNDERBADGE: 'VermilionGymLTSurgeThunderBadgeInfoText', RAINBOWBADGE: 'CeladonGymRainbowBadgeInfoText', SOULBADGE: 'FuchsiaGymKogaSoulBadgeInfoText', MARSHBADGE: 'SaffronGymSabrinaMarshBadgeInfoText', VOLCANOBADGE: 'CinnabarGymBlaineVolcanoBadgeInfoText', EARTHBADGE: 'ViridianGymGiovanniEarthBadgeInfoText' };
+  const site = require('fs').readFileSync(path.join(__dirname, 'build_site.js'), 'utf8'), numbers = t => [...t.matchAll(/(?:level |only |Lv ?|L)(\d+)/g)].map(m => +m[1]);
+  for (const b of BADGES) {
+    const n = b.replace('BADGE', ''), Name = n[0] + n.slice(1).toLowerCase(), house = G.TEXT['CeruleanBadgeHouse' + Name + 'BadgeText'], own = R.obeyLevel([b]), raises = b in LIMIT;
+    const want = !raises || own === Infinity ? [] : b === 'BOULDERBADGE' ? [own, R.obeyLevel([])] : [own];
+    eq(numbers(G.TEXT[LEADER[b]]), want, b + ', the LEADER'); eq(numbers(house), want, b + ', the house in CERULEAN CITY');
+    for (const t of [G.TEXT[LEADER[b]], house]) { if (own === Infinity) ok(/no matter/.test(t), b + ': all of them'); if (!raises) ok(/stronger POKéMON|above your limit/.test(t), b + ': says that it raises nothing'); }
+    const row = site.match(new RegExp("'" + Name + " Badge', '[^']*', '([^']*)'")); ok(row, b + ' on the site'); eq(numbers(row[1]), want.slice(0, 1), b + ' on the site');
+  }
+  eq(numbers(G.TEXT.PewterNidoranHouseMiddleAgedManText), [R.obeyLevel([])], 'the limit without a BADGE is told in PEWTER CITY');
+  const strays = Object.keys(G.TEXT).filter(k => /obey|listen(ing)? to you|take orders|ignor\w+ your orders/.test(G.TEXT[k]) && numbers(G.TEXT[k]).length && !Object.values(LEADER).includes(k) && !/^CeruleanBadgeHouse|^PewterNidoranHouseMiddle/.test(k)); eq(strays, [], 'nobody else names one');
+  // spoken by button, in the right places
+  const top = () => E.top(), talk = (map, id, badges) => { const S = fresh([mon('PIKACHU', 20)], badges, map, 3, 6); let text = '', pages = 0; G.spawnScript(G.talkTo(G.S.actor(id))); const read = () => { for (let i = 0; i < 400 && G.scriptRunning; i++) { const t = top(); if (t instanceof G.ui.TextBox) { const p = t.pages[t.page].join(' '); if (!text.endsWith(p)) { text += '|' + p; pages++; ok(t.pages[t.page].length <= 2, 'two lines: ' + p); } } else if (t instanceof G.ui.Menu) return true; H.tap(G, 'a', 4); } return false; }; return { S, read, text: () => text }; };
+  const t = talk('PewterNidoranHouse', 'PEWTERNIDORANHOUSE_MIDDLE_AGED_MAN'); t.read(); ok(/above level 20/.test(t.text().replace(/\|/g, ' ')), 'told in PEWTER CITY: ' + t.text());
+  BADGES.forEach((b, i) => { const h = talk('CeruleanBadgeHouse', 'CERULEANBADGEHOUSE_MIDDLE_AGED_MAN', ['BOULDERBADGE']); if (!h.read()) return ok(false, 'menu'); while (top().sel !== i) H.tap(G, 'down', 4); H.tap(G, 'a', 4); h.read(); const said = h.text().replace(/\|/g, ' '); for (const n of LIMIT[b] && LIMIT[b] < 999 ? [LIMIT[b]] : []) ok(said.includes('level ' + n), b + ' asked for in the house: ' + said); if (SHOTS && !i) H.shot(G, path.join(SHOTS, 'badge-house.png'), 3); });
+}
+// ---------------- the MASTER BALLs ----------------
+{
+  const FLAG = 'EVENT_GOT_MASTER_BALL', ask = (bag, flag) => { const S = fresh([mon('PIKACHU', 20)], [], 'SilphCo11F', 7, 6, 'up'); S.bag = bag; if (flag) S.flags[FLAG] = true; return { S, again() { G.spawnScript(G.talkTo(G.S.actor('SILPHCO11F_SILPH_PRESIDENT'))); let said = ''; for (let i = 0; i < 400 && G.scriptRunning; i++) { const t = E.top(); if (t instanceof G.ui.TextBox) { const p = t.pages[t.page].join(' '); if (!said.endsWith(p)) said += ' ' + p; } H.tap(G, 'a', 4); } return said; } }; };
+  const a = ask([]); let said = a.again(); eq([a.S.bag, a.S.flags[FLAG]], [[{ id: 'MASTER_BALL', n: 5 }], true], 'five of them'); ok(/got a MEISTERBALL/.test(said), 'as he always said it: ' + said); a.again(); eq(a.S.bag[0].n, 5, 'once');
+  const old = ask([{ id: 'MASTER_BALL', n: 1 }], true); old.again(); eq(old.S.bag[0].n, 1, 'no more for who has had one');
+  const full = ask([{ id: 'MASTER_BALL', n: 95 }]); said = full.again(); eq([full.S.bag[0].n, !!full.S.flags[FLAG]], [95, false], 'no room: none'); ok(said.includes(G.TEXT.SilphCo11FSilphPresidentNoRoomText), 'he says so'); full.S.bag[0].n = 94; full.again(); eq([full.S.bag[0].n, full.S.flags[FLAG]], [99, true], 'and gives them later');
+}
 console.log(count + ' checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

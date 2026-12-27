@@ -103,7 +103,7 @@ Object.assign(G.TEXT, {
   CeladonGymErikaPreBattleText: "Oh, hello there. Isn't the weather just lovely today?\f...Oh my, I think I drifted off for a moment. Welcome!\fI'm ERIKA, LEADER of CELADON GYM.\fFlower arranging is my passion, and my POKéMON are all grass-type.\fOh! Forgive me, I didn't realize you came here to battle.\fVery well then — though I don't intend to lose.",
   CeladonGymErikaReceivedRainbowBadgeText: "Oh my, I admit defeat.\fYou truly are quite strong.\fPlease accept the RAINBOWBADGE.",
   CeladonGymErikaPostBattleAdviceText: "So you're compiling a POKéDEX? How impressive.\fI'll admit, I could never bring myself to collect a POKéMON I didn't find beautiful.",
-  CeladonGymRainbowBadgeInfoText: "With the RAINBOWBADGE, POKéMON up to level 50 will obey you.\fIt also lets your POKéMON use STRENGTH both in and out of battle.\fPlease take this as well.",
+  CeladonGymRainbowBadgeInfoText: "With the RAINBOWBADGE, POKéMON up to level 50 will obey you.\fThose above may not listen, however gently you ask.\fIt also lets your POKéMON use STRENGTH both in and out of battle.\fPlease take this as well.",
   CeladonGymReceivedTM21Text: "{PLAYER} received {wStringBuffer}!",
   TM21ExplanationText: "TM21 holds MEGA DRAIN.\fIt saps half the damage dealt to heal the user!",
   CeladonGymTM21NoRoomText: "You'll want to clear some space for this.",
@@ -257,13 +257,13 @@ Object.assign(G.TEXT, {
   CeruleanBadgeHouseMiddleAgedManText: "Only skilled trainers manage to earn POKéMON BADGEs.\fLooks like you've got at least one already.\fThose BADGEs hide some fascinating secrets!",
   CeruleanBadgeHouseMiddleAgedManWhichBadgeText: "So then...\fWhich of the 8 BADGEs would you like to hear about?",
   CeruleanBadgeHouseMiddleAgedManVisitAnyTimeText: "Feel free to stop by whenever you like.",
-  CeruleanBadgeHouseBoulderBadgeText: "It gives a small boost to every POKéMON's ATTACK.\fIt also lets you use FLASH whenever you need it.",
+  CeruleanBadgeHouseBoulderBadgeText: "POKéMON up to level 25 will listen to you. Without any BADGE it's only 20.\fIt gives a small boost to every POKéMON's ATTACK.\fIt also lets you use FLASH whenever you need it.",
   CeruleanBadgeHouseCascadeBadgeText: "POKéMON up to level 30 will listen to you.\fAnything higher starts ignoring your orders!\fIt also lets you use CUT outside of battle.",
-  CeruleanBadgeHouseThunderBadgeText: "It gives a small boost to every POKéMON's SPEED.\fIt also lets you use FLY outside of battle.",
+  CeruleanBadgeHouseThunderBadgeText: "POKéMON up to level 35 will listen to you.\fAnything higher starts ignoring your orders!\fIt gives a small boost to every POKéMON's SPEED.\fIt also lets you use FLY outside of battle.",
   CeruleanBadgeHouseRainbowBadgeText: "POKéMON up to level 50 will listen to you.\fAnything higher starts ignoring your orders!\fIt also lets you use STRENGTH outside of battle.",
-  CeruleanBadgeHouseSoulBadgeText: "It gives a small boost to every POKéMON's DEFENSE.\fIt also lets you use SURF outside of battle.",
-  CeruleanBadgeHouseMarshBadgeText: "POKéMON up to level 70 will listen to you.\fAnything higher starts ignoring your orders!",
-  CeruleanBadgeHouseVolcanoBadgeText: "It gives a small boost to your POKéMON's SPECIAL stat.",
+  CeruleanBadgeHouseSoulBadgeText: "It gives a small boost to every POKéMON's DEFENSE.\fIt also lets you use SURF outside of battle.\fBut it doesn't make stronger POKéMON listen to you.",
+  CeruleanBadgeHouseMarshBadgeText: "POKéMON up to level 55 will listen to you.\fAnything higher starts ignoring your orders!",
+  CeruleanBadgeHouseVolcanoBadgeText: "It gives a small boost to your POKéMON's SPECIAL stat.\fBut it doesn't make stronger POKéMON listen to you.",
   CeruleanBadgeHouseEarthBadgeText: "Every POKéMON will obey you, no matter the level!",
 });
 
@@ -307,7 +307,7 @@ Object.assign(G.TEXT, {
 Object.assign(G.TEXT, {
   CeruleanGymMistyPreBattleText: "Oh, a new face!\fEvery trainer serious about going pro needs a philosophy on POKéMON!\fSo tell me, what's your approach?\fMine's simple — go all-out with water-type POKéMON!",
   CeruleanGymMistyTM11ExplanationText: "TM11 teaches BUBBLEBEAM!\fBest used on a water-type POKéMON!",
-  CeruleanGymMistyCascadeBadgeInfoText: "The CASCADEBADGE gets POKéMON up to level 30 to obey you!\fThat even applies to POKéMON you didn't raise yourself!\fAnd that's not all — you can now use CUT anytime!\fCUT down small bushes to clear new paths!\fHere, take my favorite TM too!",
+  CeruleanGymMistyCascadeBadgeInfoText: "The CASCADEBADGE gets POKéMON up to level 30 to obey you!\fThat goes for all of them: caught, traded or raised by yourself!\fAnd that's not all — you can now use CUT anytime!\fCUT down small bushes to clear new paths!\fHere, take my favorite TM too!",
   CeruleanGymMistyReceivedTM11Text: "{PLAYER} got TM11!",
   CeruleanGymMistyTM11NoRoomText: "You'd better make some room for this!",
   CeruleanGymMistyReceivedCascadeBadgeText: "Wow, you're really something!\fFine, fine!\fTake the CASCADEBADGE — proof that you beat me!",
@@ -363,7 +363,7 @@ Object.assign(G.TEXT, {
   CinnabarGymBlainePreBattleText: "Hah!\fThe name's BLAINE, LEADER of CINNABAR GYM!\fMy blazing POKéMON will torch any challenger who steps up!\fHah! Hope you brought a BURN HEAL!",
   CinnabarGymBlaineReceivedVolcanoBadgeText: "Looks like I've burned myself out!\fYou've earned the VOLCANOBADGE!",
   CinnabarGymBlainePostBattleAdviceText: "FIRE BLAST is the strongest fire move there is!\fDon't waste it on a water-type POKéMON, though!",
-  CinnabarGymBlaineVolcanoBadgeInfoText: "Hah!\fThe VOLCANOBADGE boosts your POKéMON's SPECIAL stat!\fHere, take this too, while you're at it!",
+  CinnabarGymBlaineVolcanoBadgeInfoText: "Hah!\fThe VOLCANOBADGE boosts your POKéMON's SPECIAL stat!\fBut hotheads above your limit stay hotheads! Only the EARTHBADGE tames them all!\fHere, take this too, while you're at it!",
   CinnabarGymBlaineReceivedTM38Text: "{PLAYER} received {wStringBuffer}!",
   CinnabarGymBlaineTM38ExplanationText: "TM38 holds FIRE BLAST!\fTeach it to a fire-type POKéMON!\fCHARMELEON or PONYTA would both work great!",
   CinnabarGymBlaineTM38NoRoomText: "You'll need to make room for my gift!",
@@ -576,7 +576,7 @@ Object.assign(G.TEXT, {
 // text/FuchsiaGym_2.asm
 Object.assign(G.TEXT, {
   FuchsiaGymKogaPostBattleAdviceText: "A POKéMON hit with TOXIC takes worse and worse damage the longer the battle drags on!\fIt's bound to strike fear into any foe!",
-  FuchsiaGymKogaSoulBadgeInfoText: "Now that you hold the SOULBADGE, your POKéMON's DEFENSE gets a boost!\fYou can also use SURF outside of battle now!\fOh, and take this as well!",
+  FuchsiaGymKogaSoulBadgeInfoText: "Now that you hold the SOULBADGE, your POKéMON's DEFENSE gets a boost!\fBut it won't make stronger POKéMON obey. For that, seek the MARSHBADGE!\fYou can also use SURF outside of battle now!\fOh, and take this as well!",
   FuchsiaGymKogaReceivedTM06Text: "{PLAYER} obtained {wStringBuffer} !",
   FuchsiaGymKogaTM06ExplanationText: "TM06 holds the move TOXIC!\fIt's a secret technique passed down for more than 400 years!",
   FuchsiaGymKogaTM06NoRoomText: "You'll need to clear some space for this, kid!",
@@ -944,7 +944,7 @@ Object.assign(G.TEXT, {
   TM34ExplanationText: "A TM holds a technique you can teach to a POKéMON!\fBut each TM can only be used once, so choose the POKéMON carefully when you teach it!\fTM34 holds the move BIDE!\fYour POKéMON takes hits in battle, then strikes back for double the damage!",
   PewterGymTM34NoRoomText: "You don't have space to carry this!",
   PewterGymBrockReceivedBoulderBadgeText: "I underestimated you.\fAs proof of your win, take this BOULDERBADGE!\f{PLAYER} received the BOULDERBADGE!",
-  PewterGymBrockBoulderBadgeInfoText: "That's an official POKéMON LEAGUE BADGE!\fWhoever holds it sees their POKéMON grow stronger!\fIt also lets you use FLASH whenever you like!",
+  PewterGymBrockBoulderBadgeInfoText: "That's an official POKéMON LEAGUE BADGE!\fWhoever holds it sees their POKéMON grow stronger!\fWith the BOULDERBADGE, POKéMON up to level 25 obey you. Without any BADGE it's only 20!\fHigher ones may ignore your orders, even those you raised yourself!\fIt also lets you use FLASH whenever you like!",
   PewterGymCooltrainerMBattleText: "Hold it right there, kid!\fYou're light years away from being ready for BROCK!",
   PewterGymCooltrainerMEndBattleText: "Darn it!\fA light year isn't a measure of time, you know! It measures distance!",
   PewterGymCooltrainerMAfterBattleText: "You're pretty impressive, but you're no match for BROCK!",
@@ -965,7 +965,7 @@ Object.assign(G.TEXT, {
 Object.assign(G.TEXT, {
   PewterNidoranHouseNidoranText: "NIDORAN: Bow bow!",
   PewterNidoranHouseLittleBoyText: "Sit, NIDORAN!",
-  PewterNidoranHouseMiddleAgedManText: "Our POKéMON came from outside, so it's a handful to manage.\fAn outsider POKéMON is one you obtain through a trade.\fIt levels up quickly, but it might disobey a trainer without enough experience!\fIf only we had a few BADGEs...",
+  PewterNidoranHouseMiddleAgedManText: "Our POKéMON has outgrown us, so it's a handful to manage.\fWithout a BADGE, POKéMON above level 20 may ignore your orders!\fThe further above, the worse it gets. It doesn't matter who raised them!\fIf only we had a few BADGEs...",
 });
 
 // text/PewterPokecenter.asm
