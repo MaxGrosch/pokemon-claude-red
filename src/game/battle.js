@@ -246,6 +246,7 @@
       let md = D().moves[moveId] || D().moves.STRUGGLE;
       // PP use (not for continuing multi-turn moves)
       const continuing = (v.charging === moveId) || (v.thrash && v.thrash.started) || (v.bide && v.bide.started) || (v.trapping && v.trapping.started) || (v.rage && moveId === 'RAGE' && v.rageStarted);
+      if (side.isPlayer && !continuing && (yield* this.ignoresOrder(A, name))) return; // before any PP is spent
       if (!continuing && moveId !== 'STRUGGLE') {
         const slot = this.moveList(side).find(x => x.id === moveId);
         if (slot) slot.pp = Math.max(0, slot.pp - 1);
@@ -269,6 +270,13 @@
       yield* this.executeMove(side, md);
     }
 
+    // too strong for the player's BADGEs (src/game/rules.js). Draws nothing while it obeys anyway
+    *ignoresOrder(m, name) {
+      const p = this.o.noBadgeBoost ? 0 : G.rules.disobeys(m.level, G.state.badges);
+      if (!p || !chance(p)) return false;
+      yield* this.ui.msg([() => G.T('{0} is slacking off.', name), () => G.T('{0} refuses to obey!', name), () => G.T('{0} looked away instead!', name), () => G.T('{0} paid no attention to orders!', name)][rnd(4)]());
+      return true;
+    }
     *executeMove(side, md) {
       const ui = this.ui, A = this.mon(side), v = side.v, foe = side.foe, T = this.mon(foe), tv = foe.v;
       const name = this.label(side), tname = this.label(foe);
