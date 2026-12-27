@@ -49,7 +49,7 @@ Beide Regeln wurden als Prototyp auf einer Kopie gebaut, 13 Testreihen liefen da
 |---|---|---|
 | **K1** | Ungehorsam gibt es im Spiel bisher nicht, nur Texte darüber | Neue Regel, kein Umbau |
 | **K2** | Link-Kämpfe rechnen in zwei Browsern mit derselben Zufallsfolge. Ein Wurf, der von den Orden **eines** Spielers abhängt, brächte sie auseinander | Der Wurf entfällt dort ganz (G5). `pvpfuzz`: 40 Kämpfe, 0 auseinander. `VERSION` in `lounge.js` bleibt |
-| **K3** | Mehrrundige Attacken (SOLARSTRAHL, FUCHTLER, GEDULD, RAGE, WICKEL) laufen über mehrere Züge | Geprüft wird nur beim Befehl, nicht bei der Fortsetzung, wie im Original |
+| **K3** | Mehrrundige Attacken (SOLARSTRAHL, FUCHTLER, GEDULD, RASEREI, WICKEL) laufen über mehrere Züge | Geprüft wird nur beim Befehl, nicht bei der Fortsetzung, wie im Original |
 | **K4** | Schlaf, Paralyse und Verwirrung kommen im Kampfzug vorher | Wurf **danach** und **vor** dem AP-Abzug. Es gibt nie zwei Gründe in einer Runde |
 | **K5** | ERIKA kann man vor MAJOR BOB besiegen, KOGA vor ERIKA, PYRO vor SABRINA | Der höchste Orden zählt, nicht die Anzahl. Jeder Text spricht über **seinen** Orden, nie über „jetzt“ |
 | **K6** | Gegen GIOVANNI (50) braucht man sieben Orden, der SUMPFORDEN ist also immer dabei | Grenze 55, Luft mindestens 5 Level |
