@@ -4,6 +4,7 @@
 **Branches:** Teil A `feature/familien-live`, Teil B `feature/autosave`, ein Commit je Arbeitspaket
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`), PC-Tastatur, Handy, Tablet oder TV
 **Status:** geplant, wartet auf Freigabe
+**Schritte und kritische Prüfung:** [`familien-live-umsetzung.md`](familien-live-umsetzung.md). Bei Widerspruch gilt jenes Dokument.
 **Merge:** nach Freigabe per Squash, je Teil ein Commit auf `main`
 
 ## 1. Ziel und Regeln
@@ -164,7 +165,7 @@ CREATE TABLE IF NOT EXISTS news (
 
 - **Aufteilung bei 1920×1080:** links 62 %, rechts 38 %. Die Karte wird genau vierfach vergrößert (632×664 px, gestochen scharf), darunter fünf bis sechs Meldungen. Bei 1280×720 zweifach.
 - **Kein Scrollen:** Alles passt auf einen Schirm, bis zu 10 Zeilen (5 Personen mit beiden Editionen). Ab 6 Zeilen rückt die Tabelle zusammen, ab 11 blättert sie alle 12 s.
-- **Aus 3 m lesbar:** Schrift skaliert mit der Schirmhöhe, bei 1080p nie unter 24 px. 3 % Rand, weil manche TVs das Bild beschneiden.
+- **Aus 3 m lesbar:** Schrift skaliert mit der Schirmhöhe, bei 1080p nie unter 24 px. 5 % Rand, weil manche TVs das Bild beschneiden.
 - **Neue Meldung:** wird 5 s hervorgehoben, ohne Ton. Der Spieler leuchtet dabei auf der Karte auf.
 - **Ab Seitenverhältnis 3:2 und 1100 px Breite.** Tablet hochkant und Handy zeigen alles untereinander.
 - **Ältere TV-Browser:** keine Syntax jünger als etwa 2020. Fehlt WebSocket, bleibt die Abfrage.
@@ -270,25 +271,27 @@ Danach alle vorhandenen Suiten in beiden Editionen, parallel in Teilen.
 
 ### 8.4 Frühere Stände
 
-Der Server legt den bisherigen Stand beiseite, bevor er ihn ersetzt:
+Der Server legt beim Sichern eine Kopie ab:
 
 | Art | Aufbewahrt |
 |---|---|
 | Bewusst mit `SICHERN` | die letzten 3 |
 | Automatisch | alle 10 Minuten einer, die letzten 6 |
-| Letzter Stand eines anderen Spielers im selben Platz (NEUES SPIEL) | die letzten 2 |
+| Ersetzter Stand, etwa durch NEUES SPIEL oder Zurückholen | die letzten 2 |
+| Direkt nach einem Tausch | der letzte |
 
 ```sql
 CREATE TABLE IF NOT EXISTS history (
   id INTEGER PRIMARY KEY AUTOINCREMENT, account INTEGER NOT NULL, edition TEXT NOT NULL,
-  kind TEXT NOT NULL,  -- 'manual' | 'auto' | 'replaced'
+  trainer INTEGER NOT NULL, name TEXT NOT NULL,
+  kind TEXT NOT NULL,  -- 'manual' | 'auto' | 'replaced' | 'trade'
   data TEXT NOT NULL, at TEXT NOT NULL);
 ```
 
-- Der alte Stand wandert in **derselben Transaktion** in `history`, in der der neue geschrieben wird.
+- Die Kopie entsteht in **derselben Transaktion**, in der gesichert wird.
 - Titelmenü → Spielername → `FRÜHERER STAND`: Liste mit Uhrzeit, Ort, Orden und Art. Der verdrängte Stand kommt selbst in die Liste, das Zurückholen ist also umkehrbar.
-- **Tausch bleibt sicher:** Stände von vor einem Tausch haben einen kleineren Zähler `swaps`. Sie erscheinen nicht in der Liste und werden abgelehnt. Sonst ließen sich Pokémon verdoppeln.
-- **Platz:** höchstens 11 × 64 KB je Spiel, bei 8 Personen mit beiden Editionen rund 11 MB. Die Tageskopien wachsen entsprechend mit.
+- **Tausch bleibt sicher:** Stände von vor einem Tausch haben einen kleineren Zähler `swaps`. Der Tausch löscht sie in derselben Transaktion. Sonst ließen sich Pokémon verdoppeln.
+- **Platz:** höchstens 12 × 64 KB je Spiel, bei 8 Personen mit beiden Editionen rund 12 MB. Die Tageskopien wachsen entsprechend mit.
 
 ### 8.5 Ablauf
 
