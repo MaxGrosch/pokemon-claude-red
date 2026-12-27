@@ -19,6 +19,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / 'dist-lan'  # generated, git-ignored; only this folder is served, never the repository with the database
 DB = Path(os.environ.get('CLAUDERED_DB', ROOT / 'data' / 'claudered.db'))
+ICONS = ('favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png')  # made by tools/icons.js
+# makes the page installable as an app. There's no service worker on purpose: nothing is kept offline, so after an update
+# every device gets the new version the next time it loads the page
+MANIFEST = {
+    'id': '/', 'name': 'Pokémon Claude Red', 'short_name': 'Claude Red', 'lang': 'de', 'start_url': '/', 'scope': '/',
+    'display': 'fullscreen', 'orientation': 'any', 'background_color': '#0d0c16', 'theme_color': '#0d0c16',
+    'icons': [{'src': f'/icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png', 'purpose': purpose} for purpose in ('any', 'maskable') for n in (192, 512)],
+}
 KEEP_BACKUPS = 14
 BACKUP_CHECK = float(os.environ.get('CLAUDERED_BACKUP_CHECK', 600))  # seconds between two looks whether today's copy is there; the tests don't wait that long
 
@@ -34,6 +42,8 @@ def build():
     shutil.rmtree(WEB, ignore_errors=True)
     shutil.copytree(ROOT / 'src', WEB / 'src')
     (WEB / 'index.html').write_text(html, 'utf-8')
+    for name in ICONS: shutil.copy(ROOT / 'tools' / 'icons' / name, WEB)
+    (WEB / 'site.webmanifest').write_text(json.dumps(MANIFEST, ensure_ascii=False, indent=2), 'utf-8')
     page = (ROOT / 'tools' / 'scoreboard.html').read_text('utf-8')
     for name in ('scoreboard.js', 'kanto.png', 'kanto.json'):
         if page.count(f'"/{name}"') != 1: sys.exit(f'tools/scoreboard.html no longer refers to {name}.')

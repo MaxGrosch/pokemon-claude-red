@@ -51,8 +51,8 @@ none(left, 'English names left in the texts');
 none([...found.keys(), ...Object.keys(I.labels)].filter(k => k in I.labels && k in I.messages && I.labels[k] !== I.messages[k] && !['CANCEL'].includes(k)).map(k => `${k}: ${I.labels[k]} / ${I.messages[k]}`), 'rows and sentences that disagree');
 
 // ---- drawn right
-// (☁ is only in the page's own messages)
-const draws = s => [...String(s).replace(/\{\w+\}|☁/g, '')].filter(c => c !== ' ' && c !== '\f' && c !== '\n' && !F.has(c)).join('');
+// (☁ and → are only in the page's own messages)
+const draws = s => [...String(s).replace(/\{\w+\}|[☁→]/g, '')].filter(c => c !== ' ' && c !== '\f' && c !== '\n' && !F.has(c)).join('');
 const all = [...Object.values(I.messages), ...Object.values(I.labels), ...Object.values(I.terms), ...Object.values(G.TEXT), ...Object.values(N.species).map(s => s.name + s.cat)].filter(s => typeof s === 'string');
 none([...new Set(all.map(draws).join(''))], 'characters missing in the font');
 const wide = (list, px, small) => list.filter(s => (small ? F.measureSmall : F.measure)(s) > px).map(s => s + ' ' + (small ? F.measureSmall : F.measure)(s));

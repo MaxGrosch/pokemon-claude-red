@@ -54,6 +54,21 @@ docker exec -it claudered python3 tools/family.py set-password Anna
 
 **Zwei Geräte gleichzeitig mit demselben Spiel:** vermeiden. Das Spiel fragt dann, welcher Stand gilt, `HIER WEITER` oder `ANDEREN LADEN`. Der andere bleibt unter `FRÜHERER STAND`.
 
+## Als App aufs Handy
+
+Als App läuft das Spiel ohne Browserleisten und hat ein eigenes Symbol. Dafür braucht es HTTPS, also den Server [als Container](#als-container) unter `https://pokemon.home.ma-lindner.de`.
+
+**Android (Chrome):** Seite öffnen → Menü `⋮` → `Zum Startbildschirm hinzufügen` → `Installieren`. Login und Spielstand kommen aus Chrome mit.
+
+**iPhone (Safari):**
+1. Im Browser zuerst `SICHERN`.
+2. `Teilen` → `Zum Home-Bildschirm`. Gibt es dort den Schalter `Als Web-App öffnen`, muss er an sein.
+3. Die App öffnen und **einmal neu einloggen**. Sie hat einen eigenen Speicher, getrennt von Safari. Ein Spielstand ohne Account zieht nicht mit um.
+
+- **Nur kurz Vollbild?** Der Knopf mit den vier Ecken neben oder über dem Bild schaltet es im Browser ein und aus, auch ohne HTTPS. iPhones erlauben das nur Videos, dort zeigt der Knopf den Weg zur App.
+- **Nach einem Update** die App ganz schließen (aus der Übersicht wischen) und neu öffnen. Offline gespeichert wird nichts, sie lädt dann immer die neue Version.
+- **Symbole ändern:** Zeichnung in `tools/icons.js` anpassen, dann `node tools/icons.js`. Die Dateien in `tools/icons/` mit einchecken, denn der Server selbst hat kein Node.
+
 ## Automatisch sichern
 
 - Das Spiel sichert sich **alle 30 Sekunden**, nach einem Kampf oder auf einer neuen Karte schon nach 10. Es wartet immer auf einen ruhigen Moment: nie im Kampf, in Texten oder Menüs. Unten rechts erscheint kurz eine **Diskette**.

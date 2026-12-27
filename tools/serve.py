@@ -321,13 +321,14 @@ def allow(key, n, window):
         return len(hits) < n
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.webmanifest': 'application/manifest+json'}  # older Pythons don't know it
     def __init__(self, *a, **k): super().__init__(*a, directory=WEB, **k)
 
     def end_headers(self):
         # the page itself always revalidates: its script links carry ?v=<content hash> (tools/build_dist.js), so a
         # fresh page is all it takes for every visitor to pick up a deploy
         p = self.path.split('?')[0]
-        if self.command in ('GET', 'HEAD') and (p.endswith('/') or p.endswith('.html')): self.send_header('Cache-Control', 'no-cache')
+        if self.command in ('GET', 'HEAD') and p.endswith(('/', '.html', '.webmanifest')): self.send_header('Cache-Control', 'no-cache')
         super().end_headers()
 
     def reply(self, code, obj):

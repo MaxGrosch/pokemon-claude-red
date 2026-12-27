@@ -37,10 +37,13 @@
     const portrait = vh >= vw;
     const barH = G.pageBar ? G.pageBar.touchMode(portrait ? 'bar' : 'pill') : 0;
     let x, y, w, h;
+    const fs = G.fullscreenButton && G.fullscreenButton.shown() ? G.fullscreenButton : null; // src/game/fullscreen.js
     const pf = prefs(), K = { S: 0.84, M: 1, L: 1.16 }[pf.size], flip = cx => pf.left ? vw - cx : cx; // left-handed: the whole pad mirrored
     pad.className = portrait ? 'portrait' : 'landscape';
     if (portrait) {
-      const top = (barH || sa.t) + 6, need = 236; // the controller needs about this much height
+      // the full screen button gets a strip of its own above the screen, as far from the thumbs as it can be
+      const strip = (barH || sa.t) + 6, top = strip + (fs ? fs.H + 4 : 0), need = 236; // the controller needs about this much height
+      if (fs) fs.put(pf.left ? sa.l + 6 : vw - sa.r - 6 - fs.W, strip);
       w = vw - 12 - sa.l - sa.r; h = w * GH / GW;
       if (top + h + need > vh - sa.b) { h = Math.max(GH, vh - sa.b - need - top); w = h * GW / GH; }
       x = (vw - w) / 2; y = top;
@@ -65,6 +68,8 @@
       const py = Math.min(vh - sa.b - 20, cy + D / 2 + 28);
       put(el('select'), flip(lx), py, 62, 22); put(el('start'), flip(rx), py, 62, 22);
       body.style.cssText = 'display:none';
+      // beside the top of the screen, above B: away from A and from where the hands hold the phone. Clear of the page's pill and hit counter
+      if (fs) fs.put(pf.left ? x - 8 - fs.W : x + w + 8, sa.t + (G.pageBar ? 52 : 8));
       if (hits) { const hw = sizeHits(Math.min(2, (col - 16) / (hits.width || 90))); hits.style.left = Math.round(lx - hw / 2) + 'px'; hits.style.bottom = ''; hits.style.top = Math.round(sa.t + 12) + 'px'; hits.classList.toggle('cramped', cy - D / 2 < sa.t + 50); }
     }
     Object.assign(canvas.style, { position: 'fixed', left: Math.round(x) + 'px', top: Math.round(y) + 'px', width: Math.round(w) + 'px', height: Math.round(h) + 'px' });
@@ -101,10 +106,13 @@
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(ev, e => release(e.pointerId));
     t.addEventListener('contextmenu', e => e.preventDefault());
   }
-  window.addEventListener('blur', () => { for (const id of [...held.keys()]) release(id); });
+  const releaseAll = () => { for (const id of [...held.keys()]) release(id); };
+  window.addEventListener('blur', releaseAll);
 
   // phones resize the viewport for toolbars and rotation without always firing 'resize'
   const relayout = () => G.relayout && G.relayout();
   window.addEventListener('orientationchange', () => setTimeout(relayout, 250));
+  // the buttons move under the fingers: let go of everything, so none stays down
+  document.addEventListener('fullscreenchange', () => { releaseAll(); relayout(); setTimeout(relayout, 250); });
   if (window.visualViewport) visualViewport.addEventListener('resize', relayout);
 })(window.G);

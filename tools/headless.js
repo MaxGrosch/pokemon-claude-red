@@ -36,7 +36,7 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 // surf: {w,h,data:Uint32Array}; scale: integer upscale
-function savePNG(surf, file, scale, bg) {
+function encodePNG(surf, scale, bg) {
   scale = scale || 1;
   const W = surf.w * scale, H = surf.h * scale;
   const raw = Buffer.alloc((W * 4 + 1) * H);
@@ -50,7 +50,10 @@ function savePNG(surf, file, scale, bg) {
     }
   }
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
-  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+function savePNG(surf, file, scale, bg) {
+  const png = encodePNG(surf, scale, bg);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, png);
 }
@@ -65,4 +68,4 @@ function hold(G, btns, frames) {
 function tap(G, b, after) { hold(G, [b], 2); runFrames(G, after === undefined ? 6 : after); }
 function shot(G, file, scale) { G.engine.draw(G.gfx.screen); savePNG(G.gfx.screen, file, scale || 2); }
 
-module.exports = { loadGame, savePNG, runFrames, hold, tap, shot, ROOT };
+module.exports = { loadGame, encodePNG, savePNG, runFrames, hold, tap, shot, ROOT };

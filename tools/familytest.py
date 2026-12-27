@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 """Checks tools/family.py + tools/serve.py against a throwaway database:  uv run tools/familytest.py"""
-import json, os, signal, socket, sqlite3, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import json, os, re, signal, socket, sqlite3, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -83,6 +83,22 @@ class Family(Server):
         self.assertNotIn('id="lsbar"', page); self.assertIn('<meta name="family"', page)
         for path in ('data/test.db', '../data/test.db', '..%2fdata%2ftest.db', 'tools/serve.py'):
             with self.assertRaises(urllib.error.HTTPError): open_url(f'http://127.0.0.1:{self.port}/{path}')
+
+    def test_installable_as_an_app(self):
+        def get(path):
+            with open_url(f'http://127.0.0.1:{self.port}/{path.lstrip("/")}') as r: return r.status, r.headers.get_content_type(), r.headers.get('Cache-Control'), r.read()
+        size = lambda png: (png[:8] == b'\x89PNG\r\n\x1a\n' and f'{int.from_bytes(png[16:20], "big")}x{int.from_bytes(png[20:24], "big")}')
+        page = get('/')[3].decode(); links = re.findall(r'<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"', page)
+        types = {'favicon.ico': 'image/vnd.microsoft.icon', 'favicon.svg': 'image/svg+xml', 'apple-touch-icon.png': 'image/png', 'site.webmanifest': 'application/manifest+json'}
+        self.assertEqual({p: get(p)[:2] for p in links}, {p: (200, t) for p, t in types.items()})
+        self.assertEqual(size(get('apple-touch-icon.png')[3]), '180x180'); self.assertEqual(get('favicon.ico')[3][:4], b'\0\0\1\0'); self.assertIn(b'<svg', get('favicon.svg')[3])
+        self.assertEqual(get('site.webmanifest')[2], 'no-cache')
+        m = json.loads(get('site.webmanifest')[3])
+        self.assertEqual({k: m[k] for k in ('id', 'start_url', 'scope', 'display', 'orientation', 'lang', 'background_color', 'theme_color')},
+                         {'id': '/', 'start_url': '/', 'scope': '/', 'display': 'fullscreen', 'orientation': 'any', 'lang': 'de', 'background_color': '#0d0c16', 'theme_color': '#0d0c16'})
+        self.assertEqual(sorted((i['purpose'], i['sizes']) for i in m['icons']), [('any', '192x192'), ('any', '512x512'), ('maskable', '192x192'), ('maskable', '512x512')])
+        for i in m['icons']: code, kind, _, png = get(i['src']); self.assertEqual((code, kind, size(png)), (200, i['type'], i['sizes']), i)
+        for f in (TOOLS.parent / 'src').rglob('*.js'): self.assertNotIn('serviceWorker', f.read_text('utf-8'), 'no offline copy: updates arrive at once')
 
     def test_each_edition_has_its_own_save(self):
         t = self.signup('Zwei')[1]['token']; red, blue = {'name': 'R'}, {'name': 'B', 'edition': 'blue'}
