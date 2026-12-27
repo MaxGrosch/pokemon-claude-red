@@ -149,7 +149,7 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
   - TEXT SPEED: INSTANT, in dialogue and in battle;
   - hold B to turn pages and to wind scenes forward at four times the speed. It stops at every question and never answers one.
 - **A POKéDEX that shows where to look** (`src/game/habitat.js`): every entry has an AREA page with the places marked on the map, how the POKéMON is met there, at which levels and how often, or the other way to get it (gift, trade, evolution, the other edition). SELECT lists what lives in each area and how much of it you have.
-- **Breeding and eggs**, after Gold/Silver (`src/game/breeding.js`): once you have the CASCADEBADGE, leave a POKéMON with the breeder in CERULEAN CITY, in the green house beside the MART. Her DITTO do the rest, so one is enough. After 500 steps there's an egg (¥500); carry it in your party for 640 to 5,120 steps, depending on the species, and its base form hatches at level 5 with the parent's DEFENSE and SPECIAL DVs. Legendary POKéMON and DITTO lay none.
+- **Breeding and eggs**, after Gold/Silver (`src/game/breeding.js`): once you have the CASCADEBADGE, leave a POKéMON with the breeder in CERULEAN CITY, in the green house beside the MART. Her DITTO do the rest, so one is enough. After 500 steps there's an egg (¥500); carry it in your party for 640 to 5,120 steps, depending on the species, and its base form hatches at level 5 with the parent's DEFENSE and SPECIAL DVs. The legendary birds, MEW and DITTO lay none. MEWTWO does, once per save: after 10,240 steps a MEW hatches, the one honest way to all 151.
 - **Two editions, Red and Blue**: SWITCH EDITION on the title screen. Blue has its own wild POKéMON, GAME CORNER prizes and title screen; every player has a save for each, and both trade and battle with each other. How it works: [Editions](#editions).
 - **German names and menus**: POKéMON, moves, items, places, trainers, menus and battle messages as in the German Red (GLURAK, FLAMMENWURF, MARMORIA CITY). People still speak English, with the German names in their sentences. How it works: [Language](#language).
 - **Battle rules changed from the original** (`src/game/rules.js`): Ghost is super effective against Psychic, three more type matchups follow Gold/Silver, DREAM EATER is a Ghost move, and critical hits land 10% of the time (25% for SLASH and its kind) whatever the Speed.
@@ -250,7 +250,7 @@ drivers are built on top of it:
 | `node tools/tradesync.js` | Both together in real browsers (needs Playwright): your other edition, live trades, a closed tab, a phone with an old copy. |
 | `node tools/tempotest.js` | The pace: 200 battles end the same in FAST and NORMAL, every scripted scene leaves the same world behind when wound forward, holding B never picks anything, and time budgets for battles and scenes. |
 | `node tools/dextest.js` | The POKéDEX and where POKéMON live: all 151 in both editions against the game's real encounters, the marks on the map, nothing unseen given away, the screens by button and touch. |
-| `node tools/breedtest.js` | Breeding: every species' egg, saves, everything an egg must stay out of (battles, items, trades, healing), the breeder and hatching by button. |
+| `node tools/breedtest.js` | Breeding: every species' egg, MEWTWO's only one, saves, everything an egg must stay out of (battles, items, trades, healing), the breeder and hatching by button. |
 | `node tools/controlstest.js` | CONTROLS: rules for keys, the input layer, the screens, and syncing with an account (offline, late answers, changing players). |
 | `node tools/extrastest.js` | The EXTRAS menu as it ships, and the switched-off GET POKéMON and GET ITEM: every item, all 151 POKéMON and their moves, full boxes, the screens by button, double speed. |
 | `node tools/langtest.js` | The German layer: every name and sentence translated, no value lost, nothing English left over, all characters in the font, rows that fit. |
@@ -259,7 +259,7 @@ drivers are built on top of it:
 | `EDITION=blue node tools/stepfuzz.js` | Any of the fuzz tests in Blue. |
 | `uv run tools/historytest.py` | Earlier states: 2,000 random saves, trades, NEW GAMEs and ways back, with `kill -9` in between, after which no POKéMON is there twice. |
 | `node tools/autosavetest.js` | Autosave: when, never at a wrong moment, 500 random places saved and loaded again, the same game with and without it. |
-| `node tools/autosavesync.js` | One game on several devices in real browsers (needs Playwright): every combination of what device and account hold, a slow line, a server that goes away, two tabs. |
+| `node tools/autosavesync.js` | One game on several devices in real browsers (needs Playwright): every combination of what device and account hold, a slow line, a server that goes away, two tabs, a page from before an update. |
 | `node tools/livetest.js` | The family's news and map in the game: connecting, reporting, what is shown when; the same game with and without news ends the same. |
 | `uv run tools/livetest.py` | The server's side: who is there, each success told once, nonsense, limits, foreign pages, a crowd with one device that never listens. |
 | `node tools/livesync.js` | An evening with a PC, a phone and the TV in real browsers (needs Playwright), with a restart of the server; the scoreboard at seven sizes. |

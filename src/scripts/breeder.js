@@ -39,7 +39,7 @@
     if (G.hatched().length <= 1) { yield* say("But that's your only POKéMON! You'll need it on the road."); return; }
     const i = yield* G.partyScreen({ msg: G.T('Leave which POKéMON?'), pick: function* (m, k, ps) {
       if (B.canBreed(m)) return true;
-      yield* ps.say(G.T("{0} won't find an EGG here.", m.name)); return false;
+      yield* ps.say(B.refusal(m) === 'again' ? G.T("{0} won't find another EGG.", m.name) : G.T("{0} won't find an EGG here.", m.name)); return false;
     } });
     if (i < 0) { yield* say('Come back any time!'); return; }
     const m = st.party[i];
@@ -56,7 +56,7 @@
   }
   function* takeEgg(b) {
     const st = G.state;
-    st.money -= B.PRICE; st.party.push(G.Mon.from(b.egg)); b.egg = null;
+    B.taken(b.egg); st.money -= B.PRICE; st.party.push(G.Mon.from(b.egg)); b.egg = null; // all at once, before anything is shown
     jingle('get_mon'); yield* say('{0} received an EGG!', st.name);
     if (!S.flag('EVENT_GOT_FIRST_EGG')) { S.set('EVENT_GOT_FIRST_EGG'); yield* say('Carry it in your party and keep walking: every step helps it hatch. In a PC BOX it just sleeps.'); }
   }
@@ -72,7 +72,9 @@
 
   function* pickup(b) {
     const st = G.state;
-    yield* say(b.mon && b.egg ? "There you are! We found an EGG! We don't know how it got there, but {0} had it.\fThe EGG is ¥{1}. {0} goes home for free." : b.egg ? 'Your EGG is still here! It costs ¥{1}.' : '{0} is waiting for you!', b.mon ? nameOf(b) : '', B.PRICE);
+    const odd = b.egg && B.onlyOne(b.egg); // she wonders, but doesn't know either
+    yield* say(odd && b.mon ? "There you are! We found an EGG, but I've never seen one like it!\fIt feels warm, and my DITTO won't leave its side.\fThe EGG is ¥{1}. {0} goes home for free."
+      : odd ? "Your EGG is still here! My DITTO won't leave its side.\fIt costs ¥{1}." : b.mon && b.egg ? "There you are! We found an EGG! We don't know how it got there, but {0} had it.\fThe EGG is ¥{1}. {0} goes home for free." : b.egg ? 'Your EGG is still here! It costs ¥{1}.' : '{0} is waiting for you!', b.mon ? nameOf(b) : '', B.PRICE);
     while (b.mon || b.egg) {
       const rows = (b.mon && b.egg ? ['TAKE BOTH'] : []).concat(b.mon ? ['TAKE POKéMON'] : [], b.egg ? ['TAKE EGG'] : [], ['CANCEL']);
       const r = rows[yield* G.choose(rows, { x: 180, y: 20, w: 134 })];

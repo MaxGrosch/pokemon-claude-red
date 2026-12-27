@@ -62,6 +62,7 @@ const person = (who, name, edition, map, more) => Object.assign({ who, name, edi
   say(news(++id, 'leader', { cls: 'LT_SURGE' })); draw(2000); eq([text(), beeps], ['Tom hat MAJOR BOB besiegt!', 1], 'a leader'); shot('strip'); draw(1900); ok(text(), 'four seconds'); draw(300); eq(text(), null, 'and gone');
   say(news(++id, 'caught', { sp: 'PIDGEY' }), news(++id, 'got', { sp: 'EEVEE' }), news(++id, 'evolved', { sp: 'BUTTERFREE' })); draw(14000); eq(text(), null, 'a pause in between'); draw(1500); eq(text(), 'Tom hat 3 neue POKéMON: TAUBSI, EVOLI, SMETTBO', 'small ones together'); shot('strip-bundle'); draw(4200);
   say(news(++id, 'caught', { sp: 'RATTATA', who: 3, name: 'Eva' }), news(++id, 'dex', { n: 50 }), news(++id, 'caught', { sp: 'MEWTWO', who: 3, name: 'Eva' })); draw(15200); eq(text(), 'Tom hat schon 50 POKéMON gefangen!', 'big ones first'); draw(19000); eq(text(), 'Eva hat MEWTU gefangen!', 'a legendary one is big'); draw(19000); eq(text(), 'Eva hat RATTFRATZ gefangen!', 'then the small one'); draw(20000);
+  say(news(++id, 'got', { sp: 'EEVEE' }), news(++id, 'got', { sp: 'MEW' })); draw(2000); eq(text(), 'Tom erhält MEW!', 'a hatched MEW is big, so it goes first'); draw(40000);
   say(news(++id, 'caught', { sp: 'PIDGEY', who: 1 }), news(++id, 'caught', { sp: 'PIDGEY', age: 700 }), news(id, 'dex', { n: 10 })); eq([L.strip.waiting.length, new Set(L.net.news.map(n => n.id)).size], [0, L.net.news.length], 'nothing of this waits'); draw(20000); eq([text(), L.strip.waiting.length], [null, 0], 'not your own, not old ones, none twice'); eq(L.net.news[0].id, id, 'but they are in the list');
   for (let i = 0; i < 5; i++) say(news(++id, 'leader', { cls: 'BROCK', who: 5 + i, name: 'N' + i })); draw(600); eq([text(), L.strip.waiting.length], ['5 Neuigkeiten · EXTRAS: FAMILIE', 0], 'a pile is one hint'); shot('strip-pile'); draw(20000);
   // hidden and going on
@@ -83,7 +84,7 @@ const person = (who, name, edition, map, more) => Object.assign({ who, name, edi
   const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   function play(withNews) {
     const D = Date.now, r = mulberry(5); let drawn = 0, steps = 0, clock = 1e12, shown = 0, fights = 0; const keys = mulberry(9);
-    dice = () => { drawn++; return r(); }; Date.now = () => clock; const s = begin('Route1', 13, 24); G.noEncounters = false; L.strip.reset(); const b = ['up', 'down', 'left', 'right', 'left', 'right', 'up', 'down', 'a', 'a', 'a', 'a', 'b', 'b']; let held = null;
+    dice = () => { drawn++; return r(); }; Date.now = () => clock; begin(); E.draw(G.gfx.screen); /* another map, so no fireflies are left from the run before */ const s = begin('Route1', 13, 24); G.noEncounters = false; L.strip.reset(); const b = ['up', 'down', 'left', 'right', 'left', 'right', 'up', 'down', 'a', 'a', 'a', 'a', 'b', 'b']; let held = null;
     for (let f = 0; f < 9000; f++) {
       if (f % 14 === 0) { if (held) I.injected[held] = false; held = f % 1400 === 0 ? 'start' : b[Math.floor(keys() * b.length)]; I.injected[held] = true; }
       if (withNews && f % 18 === 0) { say(news(++id, f % 5 ? 'caught' : 'dex', { sp: 'PIDGEY', n: 10 })); sock().say({ t: 'who', l: [person(2, 'Tom', 'blue', 'Route3')] }); }
@@ -92,7 +93,7 @@ const person = (who, name, edition, map, more) => Object.assign({ who, name, edi
     }
     if (held) I.injected[held] = false; dice = null; Date.now = D; return { save: JSON.stringify([s, G.ow.player.x, G.ow.player.y, G.ow.map.name, E.scenes.map(x => x.constructor.name)]), drawn, steps, shown, fights };
   }
-  const a = play(false); begin(); await after(); await online(); const b = play(true); ok(b.shown > 20 && a.shown === 0 && a.fights > 100, `the test shows news (${b.shown}) and battles (${a.fights})`); eq([b.drawn, b.steps, b.fights], [a.drawn, a.steps, a.fights], 'same chance, same steps'); ok(a.save === b.save, 'same save');
+  for (const hour of [12, 22]) { G.forceHour = hour; const a = play(false); begin(); await after(); await online(); const b = play(true); ok(b.shown > 20 && a.shown === 0 && a.fights > 100, `the test shows news (${b.shown}) and battles (${a.fights})`); eq([b.drawn, b.steps, b.fights], [a.drawn, a.steps, a.fights], 'same chance, same steps'); ok(a.save === b.save, 'same save at ' + hour); } delete G.forceHour;
 
   // ---- the option
   S = begin(); L.strip.reset(); const top = () => E.top(), until = (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; H.runFrames(G, 1); } ok(false, 'never: ' + what); }, isMenu = () => top() instanceof G.ui.Menu;

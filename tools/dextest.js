@@ -22,7 +22,7 @@ function fresh(map, x, y, ed) {
 // ---------------- every species, both editions ----------------
 for (const ed of EDS) {
   const lost = ALL.filter(sp => { const h = HB.of(sp, ed); return !h.spots.length && !h.ways.length; });
-  eq(lost, ['MEW'], ed + ': only MEW has no place and no other way');
+  eq(lost, [], ed + ': every one has a place or another way');
   const raw = {}; // species → areas, straight from the tables
   const note = (sp, map) => (raw[sp] = raw[sp] || new Set()).add(show(map));
   for (const m of MAPS) {
@@ -108,6 +108,10 @@ const see = (S, list, own) => { for (const sp of list) { S.dex.seen[sp] = true; 
   const S = fresh(); see(S, ['VENUSAUR', 'JYNX', 'MEW']); const leak = [];
   for (const sp of ['VENUSAUR', 'JYNX', 'MEW']) for (const tab of ['entry', 'habitat']) { E.scenes.length = 1; E.push(new X.Entry(sp, tab, [sp])); H.runFrames(G, 2); leak.push(...named().filter(x => x !== sp)); }
   E.scenes.length = 1; const list = new X.ByArea(); E.push(list); for (let i = 0; i < HB.areas().length; i++) { list.sel = i; H.runFrames(G, 1); leak.push(...named().filter(x => !S.dex.seen[x])); } none(leak, 'names given away');
+}
+{ // MEW: from an egg. Whose, is only told to those who have seen it
+  const S = fresh(), page = () => { E.scenes.length = 1; E.push(new X.Entry('MEW', 'habitat', ['MEW'])); H.runFrames(G, 2); return drawn(); }; see(S, ['MEW']);
+  let t = page(); ok(t.includes(show('CeruleanCity')) && t.some(x => /^EI VON/.test(x)) && !t.join().includes('MEWTU'), 'an egg, but not whose: ' + t); see(S, ['MEWTWO']); t = page(); ok(t.includes('EI VON MEWTU'), 'now it is told'); shot('dex-mew');
 }
 { // by touch: rows, tabs and the button
   const S = fresh(); see(S, ALL, true); const tap = (x, y) => { G.input.injected.pointer = { x, y, click: true }; H.runFrames(G, 1); G.input.injected.pointer = { x, y }; H.runFrames(G, 4); G.input.injected.pointer = null; };

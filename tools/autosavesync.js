@@ -147,6 +147,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), PC = { viewport: { width
     },
   };
   // an iPhone with a slow processor and everything caught: no picture comes late because of a save. Measured with nothing else running
+  // a page from before MEWTWO's egg: it can't read a save that has one, so it says so and leaves the account alone
+  scenarios['old page'] = async () => {
+    const acc = await account('Altgeraet'), at = (await acc.put(game({ money: 100 }), null)).updatedAt, ctx = await device(acc), p = await open(ctx); await p.waitForFunction(() => G.hasSave('red'));
+    const s = await p.evaluate(() => { const S = JSON.parse(G.slots.get('red', 'save')); S.party.push(JSON.parse(JSON.stringify(G.breeding.makeEgg(new G.Mon('MEWTWO', 70))))); S.money = 300; const { validSave } = G.saveTransfer; window.reads = validSave(S);
+      G.saveTransfer.validSave = s => validSave(s) && ![...s.party, ...s.boxes.flat()].some(m => m.egg > 2560); return S; }); same([await p.evaluate(() => reads), s.party[1].species, s.party[1].egg], [true, 'MEW', 10240], 'this version reads it');
+    const there = await acc.put({ ...s, savedAt: Date.now() }, at); same(there.ok, true, 'another device sends it'); await play(p); same(await p.evaluate(() => G.state.money), 100, 'the old page goes on with what it has');
+    await later(p, 150, 40000); await wait(800); await later(p, 160, 40000); await p.waitForFunction(() => said.some(t => /nicht lesbar/.test(t))); same(await p.evaluate(() => [said.length, G.autosave.warns()]), [1, true], 'it says so once and shows the mark'); const now = await acc.get(); same([now.updatedAt, now.save.save.money, now.save.save.party[1].egg], [there.updatedAt, 300, 10240], 'the account keeps the egg');
+    await mash(p, playing, null, 'the hint'); await p.evaluate(() => { said.length = 0; G.spawnScript((function* () { G.saveGame(); yield* G.cloudAfterSave(); })(), 'save'); }); await mash(p, () => said.length && G.engine.top() === G.ow && !G.scriptRunning, null, 'SAVE'); ok(await p.evaluate(() => said.some(t => /nicht lesbar/.test(t))), 'SAVE says it, too'); same((await acc.get()).updatedAt, there.updatedAt, 'also after saving by hand');
+    same(await p.evaluate(() => G.loadSave('red').party.length), 1, 'and this device its own'); await p.close(); const q = await open(ctx, 1); await play(q); same([await q.evaluate(() => [asked.length, G.state.money, G.state.party.length > 1 && G.state.party[1].egg]), await acc.money()], [[1, 300, 10240], 300], 'loaded anew, it asks and goes on with the egg'); await ctx.close();
+  };
   const speed = async () => {
       const acc = await account('Tempo'), ctx = await device(acc, PHONE), p = await open(ctx, null), cdp = await ctx.newCDPSession(p); await acc.put(game({}), null); await p.reload(); await p.waitForFunction(() => window.G && G.hasSave('red')); await play(p);
       await p.evaluate(() => { G.state.boxes = Array.from({ length: 12 }, () => []); Object.keys(G.DATA.species).filter(s => !G.DATA.species[s].glitch).slice(0, 151).forEach((s, i) => G.state.boxes[Math.floor(i / 20)].push(new G.Mon(s, 50))); G.noEncounters = true; });

@@ -46,17 +46,31 @@ const save = () => { ok(G.saveGame(), 'saved'); return G.loadSave(); };
 
 // ---------------- rules ----------------
 {
-  const real = D.dexOrder.slice(1).filter(s => !D.species[s].glitch), NONE = ['ARTICUNO', 'DITTO', 'MEW', 'MEWTWO', 'MOLTRES', 'ZAPDOS'];
+  const real = D.dexOrder.slice(1).filter(s => !D.species[s].glitch), NONE = ['ARTICUNO', 'DITTO', 'MEW', 'MOLTRES', 'ZAPDOS'];
   eq(real.length, 151, 'species');
   eq(real.filter(s => !B.canBreed(mon(s))).sort(), NONE, 'no eggs from');
   ok(!Object.keys(D.species).filter(s => D.species[s].glitch).some(s => B.canBreed(mon(s))), 'nor from glitches');
-  const roots = new Set(real.filter(s => !NONE.includes(s)).map(B.baseForm));
+  const roots = new Set(real.filter(s => !NONE.includes(s) && s !== 'MEWTWO').map(B.baseForm)); // MEWTWO's is below
   eq(roots.size, 73, 'base forms');
   ok([...roots].every(r => !real.some(s => D.species[s].evos.some(e => e.to === r))), 'nothing evolves into a base form');
   const by = {}; for (const r of roots) by[B.hatchSteps(r)] = (by[B.hatchSteps(r)] || 0) + 1;
   eq(by, { 640: 1, 1280: 3, 1920: 7, 2560: 45, 3200: 9, 3840: 2, 4480: 2, 5120: 4 }, 'species per hatching time');
   for (const [s, base, steps] of [['CHARIZARD', 'CHARMANDER', 2560], ['VAPOREON', 'EEVEE', 4480], ['NIDOQUEEN', 'NIDORAN_F', 2560], ['NIDORINO', 'NIDORAN_M', 2560], ['GYARADOS', 'MAGIKARP', 640], ['ALAKAZAM', 'ABRA', 2560], ['RAICHU', 'PIKACHU', 1280], ['DRAGONITE', 'DRATINI', 5120]]) eq([B.baseForm(s), B.hatchSteps(s)], [base, steps], s);
-  for (const s of real.filter(x => !NONE.includes(x))) { const e = B.makeEgg(mon(s)); ok(e.isEgg && e.hp === 0 && e.level === 5 && e.moves.length > 0 && e.species === B.baseForm(s) && B.validEgg(e), 'egg of ' + s); }
+  for (const s of real.filter(x => !NONE.includes(x) && x !== 'MEWTWO')) { const e = B.makeEgg(mon(s)); ok(e.isEgg && e.hp === 0 && e.level === 5 && e.moves.length > 0 && e.species === B.baseForm(s) && B.validEgg(e), 'egg of ' + s); }
+}
+// ---------------- MEWTWO's egg: a MEW, once per save ----------------
+{
+  const S = fresh(), p = mon('MEWTWO', 70, { dvs: { atk: 1, def: 14, spd: 2, spc: 9 } });
+  for (let i = 0; i < 20; i++) { const e = B.makeEgg(p); eq([e.species, e.level, e.hp, e.egg, e.dv.def, e.dv.spc, e.moves.map(m => m.id), B.validEgg(e)], ['MEW', 5, 0, 10240, 14, 9, ['POUND'], true], 'the egg'); }
+  eq([B.baseForm('MEWTWO'), B.baseForm('MEW'), D.species.MEW.evos.length], ['MEWTWO', 'MEW', 0], 'it is no evolution');
+  const glitch = Object.keys(D.species).find(s => D.species[s].glitch), why = m => B.refusal(m);
+  eq([why(p), why(mon('MEW')), why(mon('ZAPDOS')), why(mon(glitch)), why(egg('ABRA')), why(egg('MEWTWO')), why(mon('ABRA'))], [null, 'never', 'never', 'never', 'never', 'never', null], 'who is turned down');
+  p.extra = true; eq(why(p), 'never', 'not from EXTRAS: its MEW would never count, and the only egg would be gone'); delete p.extra;
+  B.taken(egg('ABRA')); eq(why(p), null, 'another egg changes nothing'); B.taken(egg('MEWTWO')); eq([why(p), why(mon('MEWTWO', 5)), why(mon('ABRA'))], ['again', 'again', null], 'once, whichever MEWTWO it is');
+  p.extra = true; eq(why(p), 'never', 'and the reason stays'); G.state = Object.assign(G.newState(), { party: S.party }); eq(why(mon('MEWTWO')), null, 'another save has its own');
+  S.party = [mon('PIKACHU'), egg('MEWTWO')]; S.boxes = [[egg('MEWTWO')]]; S.breeder = { mon: null, egg: egg('MEWTWO').toJSON(), steps: 500 }; const can = f => { const s = JSON.parse(JSON.stringify(S)); f(s); return G.saveTransfer.validSave(s); };
+  ok(can(() => {}), 'a save with one in the party, in a box and with the breeder');
+  for (const n of [10241, -1, 0.5]) for (const at of [s => s.party[1], s => s.boxes[0][0], s => s.breeder.egg]) ok(!can(s => { at(s).egg = n; }), 'refused: ' + n + ' steps');
 }
 // ---------------- what it inherits ----------------
 {
@@ -136,7 +150,7 @@ const save = () => { ok(G.saveGame(), 'saved'); return G.loadSave(); };
   S.badges = ['BOULDERBADGE']; talk(); settle(); eq([S.breeder, S.party.length], [null, 2], 'nothing without the CASCADEBADGE'); S.badges.push('CASCADEBADGE');
   S.party.pop(); talk(); pick('YES'); settle(); eq([S.breeder, S.party.length], [null, 1], 'the only POKéMON stays');
   S.party.push(egg('EEVEE')); talk(); pick('YES'); settle(); eq(S.breeder, null, 'also with an egg beside it');
-  S.party[1] = mon('MEWTWO', 70); talk(); pick('YES'); choose(1); H.runFrames(G, 8); eq(top().msg, G.T("{0} won't find an EGG here.", 'MEWTU'), 'no eggs from MEWTWO'); ok(G.font.measure(top().msg) <= 212, 'the line fits'); press('a'); settle(); eq([S.breeder, S.party.length], [null, 2], 'nothing was taken');
+  S.party[1] = mon('ARTICUNO', 70); talk(); pick('YES'); choose(1); H.runFrames(G, 8); eq(top().msg, G.T("{0} won't find an EGG here.", 'ARKTOS'), 'no eggs from ARTICUNO'); ok(G.font.measure(top().msg) <= 212, 'the line fits'); press('a'); settle(); eq([S.breeder, S.party.length], [null, 2], 'nothing was taken');
   talk(); pick('YES'); choose(0); settle(); eq([S.breeder.mon.species, S.breeder.steps, S.party.length, S.money], ['PIDGEOTTO', 0, 1, 3000], 'left with the breeder');
   ok(S.breeder.egg.species === 'PIDGEY' && S.breeder.egg.dv.def === 9, 'the egg is settled'); const laid = JSON.stringify(S.breeder.egg);
   walk(499); eq(S.breeder.steps, 499, '499 steps');
@@ -156,6 +170,29 @@ const save = () => { ok(G.saveGame(), 'saved'); return G.loadSave(); };
   // both at once
   S.money = 900; talk(); pick('YES'); choose(1); settle(); walk(500); talk(); pick('TAKE BOTH'); settle(); eq([S.breeder, S.party.map(m => m.isEgg), S.money], [null, [false, false, true], 400], 'both at once');
   for (const id of ['BREEDER_DITTO1', 'BREEDER_DITTO2']) { ok(G.S.actor(id), id); G.spawnScript(G.talkTo(G.S.actor(id))); settle(); }
+}
+// ---------------- MEWTWO at the breeder ----------------
+{
+  let S = fresh([mon('PIKACHU'), mon('MEWTWO', 70, { nick: 'FEUERTEUFEL' })], HOUSE, 2, 4); const FLAG = 'EVENT_GOT_MEW_EGG', saved = [];
+  // everything shown on the way: nothing may say what's inside
+  const keep = G.say, texts = []; G.say = function* (t, o) { texts.push(t); return yield* keep(t, o); }; const draw = G.font.draw; G.font.draw = (...a) => { if (texts.on) texts.push(String(a[1])); return draw(...a); }; texts.on = true;
+  const leave = i => { talk(); pick('YES'); choose(i); settle(); }, idx = () => S.party.findIndex(m => m.species === 'MEWTWO');
+  leave(1); eq([S.breeder.egg.species, G.flag(FLAG)], ['MEW', false], 'left there: nothing is used up'); walk(100); talk(); pick('YES'); settle(); eq([S.breeder, idx(), G.flag(FLAG)], [null, 1, false], 'back early');
+  leave(1); ok(S.breeder && S.breeder.egg, 'and left again'); walk(500); S.money = 499; talk(); pick('TAKE EGG'); settle(); ok(!G.flag(FLAG) && S.breeder.egg && S.money === 499, 'too poor: still there'); S.money = 1200;
+  while (S.party.length < 6) S.party.push(mon('RATTATA')); talk(); pick('TAKE EGG'); settle(); ok(!G.flag(FLAG) && S.breeder.egg && S.money === 1200, 'no room: still there'); S.party.length = 1;
+  texts.length = 0; talk(); until(() => isMenu(), 'the wonder', 'a'); ok(texts.some(t => t.includes("never seen one like it")), 'she wonders'); shot('odd-egg'); pick('TAKE POKéMON'); settle(); eq([G.flag(FLAG), S.party.length], [false, 2], 'MEWTWO alone uses nothing up');
+  talk(); ok(until(() => texts.some(t => t.includes('still here')), 'only the egg left', 'a')); const wasSay = G.say; let half = null;
+  G.say = function* (t, o) { if (!half) half = [G.flag(FLAG), S.money, S.party.length, S.breeder && S.breeder.egg]; return yield* wasSay(t, o); }; pick('TAKE EGG'); settle(); G.say = wasSay;
+  eq(half, [true, 700, 3, null], 'flag, money, party and breeder change together'); eq([S.breeder, S.party[2].isEgg, S.party[2].egg, S.party[2].species], [null, true, 10240, 'MEW'], 'the egg');
+  G.spawnScript(G.partyScreen({})); H.runFrames(G, 10); shot('egg-party'); choose(2); H.runFrames(G, 10); if (isMenu()) pick(String(top().items[0])); H.runFrames(G, 20); shot('egg-report'); ok(texts.some(t => t.includes(B.hint(S.party[2]))) || texts.some(t => /lange dauern/.test(t)), 'the report was seen'); settle();
+  texts.push(...G.saveTransfer.summary(JSON.parse(JSON.stringify(S)), 200)); eq(texts.filter(t => /\bMEW\b/i.test(t)), [], 'nobody says what is inside'); texts.on = false;
+  // no second one: also with a nickname, another MEWTWO, and after loading
+  G.state = S = save(); G.ow.load(HOUSE, 2, 4, 'up'); S.party.push(mon('MEWTWO', 5)); for (const i of [1, 3]) { talk(); pick('YES'); choose(i); H.runFrames(G, 8); eq(top().msg, G.T("{0} won't find another EGG.", S.party[i].name), 'once only'); ok(G.font.measure(top().msg) <= 212, 'the line fits'); shot('again-' + i); press('a'); settle(); eq([S.breeder, S.party.length], [null, 4], 'nothing was taken'); }
+  G.state.flags = Object.assign({}, S.flags); delete S.flags[FLAG]; S.party[3].extra = true; talk(); pick('YES'); choose(3); H.runFrames(G, 8); eq(top().msg, G.T("{0} won't find an EGG here.", 'MEWTU'), 'not from EXTRAS'); press('a'); settle(); ok(!S.breeder && !G.flag(FLAG), 'and nothing is used up');
+  // hatching
+  S.party[2].egg = 2; walk(1); ok(S.party[2].isEgg, 'one more step'); walk(1); until(() => nm() === 'HatchScene' && top().open, 'MEW comes out', 'a'); H.runFrames(G, 45); shot('mew-hatched'); settle(); const mew = S.party[2];
+  eq([mew.species, mew.isEgg, mew.level, mew.hp === mew.maxhp, S.dex.caught.MEW], ['MEW', false, 5, true, true], 'a MEW, in the POKéDEX'); eq(B.refusal(mew), 'never', 'it lays none itself'); eq((S.achievements || []).filter(a => a.id === 'mon_MEW').map(a => [a.kind, a.data.sp]), [['got', 'MEW']], 'and the family hears of it');
+  G.say = keep; G.font.draw = draw;
 }
 // ---------------- hatching ----------------
 {
