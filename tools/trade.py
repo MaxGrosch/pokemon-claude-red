@@ -14,6 +14,8 @@ TABLES = '''
     b_account INTEGER NOT NULL, b_edition TEXT NOT NULL, b_mon TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS opened (account INTEGER NOT NULL, edition TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (account, edition));  -- games loaded and not saved since
 '''
+PLAYED = '''CREATE TABLE played (  -- how many trades each game has been through. Its save can be replaced by a NEW GAME, this stays
+  account INTEGER NOT NULL, edition TEXT NOT NULL, game TEXT NOT NULL, swaps INTEGER NOT NULL, PRIMARY KEY (account, edition, game))'''
 checkpoint = lambda where: None  # the tests stop the server here
 
 
@@ -28,9 +30,36 @@ def swaps(save):
     return n if type(n) is int and n > 0 else 0
 
 
-def outdated(new, old):
-    """True for a copy of the same game from before a trade: storing it would bring back a POKéMON that now lives elsewhere"""
-    return isinstance(old, dict) and all(new.get(k) == old.get(k) for k in ('trainerId', 'name')) and swaps(new) < swaps(old)
+def game(save):
+    """which adventure a save belongs to: a NEW GAME in the same edition is another one"""
+    return json.dumps([save.get('trainerId'), save.get('name')])
+
+
+def note(db, account, edition, save):
+    """remembers how many trades this game has been through; the number never goes down"""
+    db.execute('INSERT INTO played VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET swaps = MAX(swaps, excluded.swaps)', (account, edition, game(save), swaps(save)))
+
+
+def outdated(db, account, edition, save):
+    """True for a copy of a game from before one of its trades: storing it would bring back a POKéMON that now lives elsewhere.
+    Asks `played`, not the save it would replace: that may be a NEW GAME by now, which knows nothing about the trade"""
+    row = db.execute('SELECT swaps FROM played WHERE account = ? AND edition = ? AND game = ?', (account, edition, game(save))).fetchone()
+    return bool(row) and swaps(save) < row[0]
+
+
+def prepare(db):
+    """creates the tables. Databases from before `played` learn it from their saves, in one step: a table that's there is a filled one"""
+    db.executescript(TABLES)
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'played'").fetchone(): return
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        db.execute(PLAYED)
+        for account, edition, data in db.execute('SELECT account, edition, data FROM saves').fetchall():
+            try: save = json.loads(data).get('save')
+            except (ValueError, AttributeError): continue  # unreadable: it can't trade either
+            if isinstance(save, dict) and swaps(save): note(db, account, edition, save)
+        db.commit()
+    except BaseException: db.rollback(); raise
 
 
 class Refused(Exception): pass
@@ -78,7 +107,7 @@ def swap(db, op, a, b):
         came = lambda mon, frm, gave, ed: {**mon, 'arrived': {'op': op, 'from': str(frm.get('name') or '')[:12], 'edition': ed, 'gave': gave.get('species')}}
         sa['party'][a['slot']], sb['party'][b['slot']] = came(mb, sb, ma, b['edition']), came(ma, sa, mb, a['edition'])
         for side, data in ((a, da), (b, dbb)):
-            data['save']['swaps'] = swaps(data['save']) + 1
+            data['save']['swaps'] = swaps(data['save']) + 1; note(db, side['account'], side['edition'], data['save'])
             db.execute('UPDATE saves SET data = ?, updated_at = ? WHERE account = ? AND edition = ?', (json.dumps(data), stamp(), side['account'], side['edition'])); checkpoint('saved')
             db.execute('DELETE FROM opened WHERE account = ? AND edition = ?', (side['account'], side['edition']))
         db.execute('INSERT INTO trades VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (op, stamp()[:20], a['account'], a['edition'], json.dumps(ma), b['account'], b['edition'], json.dumps(mb))); checkpoint('noted')

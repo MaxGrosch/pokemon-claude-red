@@ -66,6 +66,13 @@ const freePort = () => new Promise(r => { const s = net.createServer().listen(0,
       await mash(b, () => G.state && G.state.party[0] && G.state.party[0].species === 'ALAKAZAM' && !G.scriptRunning, null, 'BLUE evolves'); await calm(b); await b.waitForFunction(() => G.trade.twin); await meet(b); const m = mash(b, () => false, null, 'closed').catch(() => {}); await done; await b.close(); await m;
       const b2 = await page(ctx, 'blue'); await mash(b2, () => G.state && G.state.swaps === 2 && !G.scriptRunning, null, 'after the closed tab'); same(await b2.evaluate(() => G.state.party.map(m => m.species)), ['GENGAR'], 'the trade was made'); same((await acc.party('red')).mons, ['ALAKAZAM'], 'on both sides');
     },
+    async 'an old copy after a new game'() {
+      const acc = await account('Neu'), ctx = await device(acc), p = await page(ctx, 'blue'), get = ed => post('save?edition=' + ed, 'GET', null, acc.token); await make(p, 'blue', 'BLAU', [['HAUNTER', 30]]); await make(p, 'red', 'ROT', [['KADABRA', 30]]);
+      const r = await get('red'), b = await get('blue'); same((await post('trade/self', 'POST', { op: 'op-new-game', edition: 'red', at: r.updatedAt, slot: 0, twin: { at: b.updatedAt, slot: 0 } }, acc.token)).state, 'done', 'traded elsewhere');
+      const now = (await get('red')).save; Object.assign(now.save, { name: 'NEU', trainerId: 99, swaps: 0 }); await post('save?edition=red', 'PUT', { save: now.save, force: true }, acc.token);
+      await p.evaluate(() => { G.edition.select('red'); said.length = 0; window.fin = false; G.spawnScript((function* () { G.state = G.loadSave('red'); yield* G.cloudAfterSave(); fin = true; })()); }); await mash(p, () => fin, null, 'told'); await calm(p);
+      ok(/anderes Spiel in deinem Account/.test((await p.evaluate(() => said)).join()), 'the player is told what happened: ' + await p.evaluate(() => said.join('|'))); same((await get('red')).save.save.name, 'NEU', 'and nothing was replaced');
+    },
     async 'live with somebody else'() {
       const a = await account('Anna'), b = await account('Tom'), pa = await page(await device(a), 'red'), pb = await page(await device(b, devices['iPhone 13']), 'blue');
       await make(pa, 'red', 'ANNA', [['MACHOKE', 30], ['PIDGEY', 9]]); await make(pb, 'blue', 'TOM', [['GRAVELER', 30]], 'SocialZone', 12, 11); await zone(pa); await zone(pb); same(await twin(pa), 'none', 'Anna has no BLUE game');

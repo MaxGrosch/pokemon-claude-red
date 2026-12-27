@@ -70,6 +70,7 @@ Dein neues Pokémon entwickelt sich sofort. Das andere liegt im Team der anderen
 - Ein Tausch sichert dein Spiel. Der Server ändert beide Spielstände gemeinsam oder gar nicht.
 - Pokémon wandern unverändert, mit EP, KP und AP. Geheilt werden sie nicht. Eier lassen sich nicht tauschen.
 - Hat ein anderes Gerät noch einen Stand von vor dem Tausch, kann es ihn nicht mehr sichern. Dann im Titelmenü auf den Spielernamen und `SPIELSTAND LADEN` gehen. Was auf dem Gerät seit dem Tausch gespielt wurde, ist verloren.
+- Das gilt auch, wenn im Account inzwischen ein `NEUES SPIEL` begonnen wurde. Ein Stand von **nach** dem Tausch lässt sich weiter sichern.
 - Nach dem Update alle offenen Seiten neu laden. Vor dem ersten Start legt der Server die Kopie `before-trades-claudered.db` im Ordner `backups` an.
 
 ## Tempo
