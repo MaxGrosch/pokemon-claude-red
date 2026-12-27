@@ -5,6 +5,7 @@
   'use strict';
   // ways to get a species that are only in the story scripts; `at` is the town or route to mark on the map
   const SPECIAL = {
+    MEW: [{ kind: 'egg', at: 'CeruleanCity', from: 'MEWTWO' }], // src/game/breeding.js
     BULBASAUR: [{ kind: 'starter', at: 'PalletTown' }], CHARMANDER: [{ kind: 'starter', at: 'PalletTown' }], SQUIRTLE: [{ kind: 'starter', at: 'PalletTown' }],
     EEVEE: [{ kind: 'gift', at: 'CeladonCity' }], LAPRAS: [{ kind: 'gift', at: 'SaffronCity' }],
     HITMONLEE: [{ kind: 'gift', at: 'SaffronCity' }], HITMONCHAN: [{ kind: 'gift', at: 'SaffronCity' }],
@@ -105,7 +106,7 @@
     return out;
   }
   const wildIn = (sp, ed) => !!index(ed).spots[sp] || otherWays(sp, ed).some(w => w.kind === 'prize');
-  // → { spots: [{ area, how, min, max, lo, hi }], ways: [{ kind, ... }] }; both empty only for MEW
+  // → { spots: [{ area, how, min, max, lo, hi }], ways: [{ kind, ... }] }; never both empty
   function of(sp, ed) {
     ed = ed || G.edition.current();
     const spots = index(ed).spots[sp] || [], ways = otherWays(sp, ed);

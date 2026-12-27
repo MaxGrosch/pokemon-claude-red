@@ -32,6 +32,7 @@
       case 'fossil': return { title: town(w.at), sub: G.T('FROM {0}', G.itemName(w.item)), marks };
       case 'trade': return { title: town(w.at), sub: G.T('TRADE FOR {0}', nameOf(w.give)), marks };
       case 'prize': return { title: town(w.at), sub: G.T('GAME CORNER: {0} COINS', w.cost), marks };
+      case 'egg': return { title: town(w.at), sub: G.T('EGG OF {0}', nameOf(w.from)), marks };
       case 'edition': return { title: G.T(G.edition.info(w.ed).title), sub: G.T('ONLY THERE - TRADE FOR IT'), marks };
       default: return { title: nameOf(w.from), sub: w.by === 'level' ? G.T('EVOLVES AT Lv{0}', w.level) : w.by === 'item' ? G.T('EVOLVES WITH {0}', G.itemName(w.item)) : G.T('EVOLVES WHEN TRADED'), marks };
     }
