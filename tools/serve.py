@@ -4,6 +4,7 @@
 #   POST /api/hit, GET /api/hits  the late-90s hit counter
 #   POST /api/account/signup|login|logout, GET|PUT /api/save   accounts + cloud saves (src/game/cloudsave.js)
 #   GET /api/twin, POST /api/trade/self|live|cancel, /api/opened  trades between two saves (tools/trade.py)
+#   /api/live/ws                  who is playing where, and what they achieved; family mode only (tools/live.py)
 #   /api/lounge/*                 the live SOCIAL ZONE: presence, chat, offers, link battles (tools/lounge.py, in memory)
 #   POST /api/events              anonymous gameplay analytics (src/game/analytics.js)
 #
@@ -283,7 +284,7 @@ if len(sys.argv) > 1 and sys.argv[1] == 'set-password':
     db.execute('UPDATE accounts SET pw = ? WHERE id = ?', (hash_pw(pw), row[0])); db.execute('DELETE FROM sessions WHERE account = ?', row); db.commit()
     print('Done. Log in with the new password on every device.'); sys.exit()
 
-import lounge  # after the CLI commands above: it starts the lounge's clock thread
+import live, lounge  # after the CLI commands above: they start threads of their own
 import scoreboard
 from urllib.parse import parse_qs
 
@@ -291,6 +292,11 @@ WEB = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.join(ROOT, 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8784
 db, lock, limits, recent = connect(), threading.Lock(), threading.Lock(), {}
 board = scoreboard.Scoreboard()
+family = None  # the live channel. live.py takes its own lock and this one in turns, so never talk to `family` while holding `lock`
+if FAMILY:
+    db.executescript(live.TABLE)
+    with open(os.path.join(ROOT, 'tools', 'kanto.json'), encoding='utf-8') as f: kanto = json.load(f)
+    news = live.News(db, lock); family = live.Live(live.Rules(kanto['maps'], kanto['species']), news.store, news.after, news.name)
 
 def forward(email):
     def run():
@@ -345,16 +351,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         with lock: db.execute('INSERT INTO sessions VALUES (?, ?, ?)', (tok_hash(t), account, time.time())); db.commit()
         return t
 
+    def upgrade(self):
+        self.close_connection = True
+        self.wfile.write(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '
+                          + lounge.ws_accept(self.headers['Sec-WebSocket-Key']) + '\r\n\r\n').encode())
     def do_GET(self):
         path = self.path.split('?')[0].rstrip('/')
         if path == '/api/lounge/ws':
             if 'websocket' not in (self.headers.get('Upgrade') or '').lower() or not self.headers.get('Sec-WebSocket-Key'): return self.reply(400, {'ok': False})
             if not allow(('lounge', self.ip()), 30, 60): return self.reply(429, {'ok': False, 'error': 'too many tries'})
-            self.close_connection = True
-            self.wfile.write(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '
-                              + lounge.ws_accept(self.headers['Sec-WebSocket-Key']) + '\r\n\r\n').encode())
+            self.upgrade()
             try: lounge.serve_ws(self, self.ip())
             except Exception: pass
+            return
+        if path == '/api/live/ws' and family:
+            if 'websocket' not in (self.headers.get('Upgrade') or '').lower() or not self.headers.get('Sec-WebSocket-Key'): return self.reply(400, {'ok': False})
+            if not live.same_site(self.headers): return self.reply(403, {'ok': False, 'error': 'wrong origin'})
+            if not allow(('live', self.ip()), 60, 60): return self.reply(429, {'ok': False, 'error': 'too many tries'})
+            self.upgrade()
+            try: family.serve(self, self.ip())
+            except OSError: pass  # gone before it said hello
             return
         if path == '/api/lounge/poll':
             q = parse_qs(self.path.partition('?')[2])
@@ -381,7 +397,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
             if not ed: return self.reply(400, {'ok': False, 'error': 'unknown edition'})
             if lounge.live(acc, OTHER[ed]): return self.reply(200, {'ok': True, 'twin': None, 'why': 'live'})
+            running = bool(family and family.playing(acc, OTHER[ed]))  # asked first: never while holding the database lock
             with lock: found, why = trade.twin(db, acc, OTHER[ed])
+            if found: found['running'] = running  # what's played there now would be lost
             return self.reply(200, {'ok': True, 'twin': found, 'why': why})
         if path == '/api/settings':
             acc = self.account()
@@ -428,6 +446,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             db.execute('DELETE FROM opened WHERE account = ? AND edition = ?', (acc, ed))
             db.execute('INSERT OR REPLACE INTO saves (account, edition, data, updated_at) VALUES (?, ?, ?, ?)', (acc, ed, json.dumps({'save': d['save'], 'wtp': d.get('wtp')}), stamp))
             db.commit()
+        if family: family.changed()
         self.reply(200, {'ok': True, 'updatedAt': stamp})
 
     def do_POST(self):
@@ -546,11 +565,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def traded(self, state, acc, *editions):
         """done: with the account's saves as they are now, so the page can take them over"""
         if state != 'done': return self.reply(200, {'ok': True, 'state': state})
+        if family: family.changed()
         with lock: rows = db.execute('SELECT edition, data, updated_at FROM saves WHERE account = ?', (acc,)).fetchall()
         return self.reply(200, {'ok': True, 'state': 'done', 'saves': {ed: {'save': json.loads(data), 'updatedAt': at} for ed, data, at in rows if ed in editions}})
 
     def log_message(self, fmt, *args):  # keep the log to API calls and errors, not every sprite script or lounge message
-        if (self.path.startswith('/api/lounge/') or self.path.startswith('/api/events')) and not (len(args) > 1 and str(args[1])[:1] == '5'): return
+        if (self.path.startswith(('/api/lounge/', '/api/live/')) or self.path.startswith('/api/events')) and not (len(args) > 1 and str(args[1])[:1] == '5'): return
         if self.command in ('POST', 'PUT') or (len(args) > 1 and str(args[1])[:1] in '45'): super().log_message(fmt, *args)
 
 class Server(http.server.ThreadingHTTPServer):
