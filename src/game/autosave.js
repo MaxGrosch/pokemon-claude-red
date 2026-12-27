@@ -96,6 +96,13 @@
     if (env.unsent()) { if (state === 'armed') go('due'); send(); } else if (state === 'due') go('armed');
   }
 
+  // before the page is loaded again (src/game/update.js) → is everything up to now saved in this browser?
+  function flush() {
+    if (!G.state) return true;
+    if (state !== 'off' && state !== 'conflict' && env.ready() && wanted() && safe() && save()) return true;
+    const s = slot(); return !!s && content(s) === content(JSON.stringify(G.packSave())); // saved by the player just now
+  }
+
   // a disk in the corner: for a second after each save, and with a red mark for as long as something is wrong
   const DISK = ['.XXXXXXXX..', 'XbbwwwwbbX.', 'XbbwwXwbbbX', 'XbbwwXwbbbX', 'XbbwwwwbbbX', 'XbbbbbbbbbX', 'XbwwwwwwwbX', 'XbwggggwwbX', 'XbwwwwwwwbX', 'XbwggggwwbX', '.XXXXXXXXX.'];
   const INKS = { X: P.outline, b: hex('#4a78d8'), w: hex('#f8f8f0'), g: hex('#9098b0') };
@@ -112,5 +119,5 @@
   G.runBattle = function () { soon = true; return runBattle.apply(this, arguments); };
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
 
-  G.autosave = { env, tick, begin, arm, stop, wrote, hide, safe, warns, NEXT, get state() { return state; }, get trouble() { return trouble; } };
+  G.autosave = { env, tick, begin, arm, stop, wrote, hide, flush, safe, warns, NEXT, get state() { return state; }, get trouble() { return trouble; } };
 })(window.G);

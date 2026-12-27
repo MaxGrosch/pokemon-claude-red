@@ -39,9 +39,13 @@ def build():
     # a content hash on every script link, so browsers never mix an old file into a new version
     stamp = lambda m: f'<script src="{m[1]}?v={hashlib.sha256((ROOT / m[1]).read_bytes()).hexdigest()[:10]}"></script>'
     html = re.sub(r'<script src="(src/[^"?]+\.js)"></script>', stamp, html)
+    # open pages compare this with version.json and offer to load the new one (src/game/update.js). Same content, same version: a restart alone is no update
+    version = hashlib.sha256(html.encode()).hexdigest()[:16]
+    html = html.replace('</head>', f'<meta name="version" content="{version}">\n</head>')
     shutil.rmtree(WEB, ignore_errors=True)
     shutil.copytree(ROOT / 'src', WEB / 'src')
     (WEB / 'index.html').write_text(html, 'utf-8')
+    (WEB / 'version.json').write_text(json.dumps({'version': version}), 'utf-8')
     for name in ICONS: shutil.copy(ROOT / 'tools' / 'icons' / name, WEB)
     (WEB / 'site.webmanifest').write_text(json.dumps(MANIFEST, ensure_ascii=False, indent=2), 'utf-8')
     page = (ROOT / 'tools' / 'scoreboard.html').read_text('utf-8')

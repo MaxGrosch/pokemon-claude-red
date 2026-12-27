@@ -115,7 +115,7 @@
       // the title shows the saved trainer's look
       if (G.cloud && G.cloud.resume && G.cloud.resume()) { savedLook(); yield* resume(); return; }
       savedLook();
-      const title = new Title();
+      const title = new Title(); title.isTitle = true; // for src/game/update.js
       G.music && G.music('title');
       yield* G.engine.run(title);
       G.sfx && G.sfx('select');

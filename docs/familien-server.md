@@ -66,7 +66,7 @@ Als App läuft das Spiel ohne Browserleisten und hat ein eigenes Symbol. Dafür 
 3. Die App öffnen und **einmal neu einloggen**. Sie hat einen eigenen Speicher, getrennt von Safari. Ein Spielstand ohne Account zieht nicht mit um.
 
 - **Nur kurz Vollbild?** Der Knopf mit den vier Ecken neben oder über dem Bild schaltet es im Browser ein und aus, auch ohne HTTPS. iPhones erlauben das nur Videos, dort zeigt der Knopf den Weg zur App.
-- **Nach einem Update** die App ganz schließen (aus der Übersicht wischen) und neu öffnen. Offline gespeichert wird nichts, sie lädt dann immer die neue Version.
+- **Nach einem Update** meldet sich das Spiel selbst, siehe [unten](#nach-einem-update-des-spiels). Offline gespeichert wird nichts: Beim Öffnen lädt die App immer die neue Version.
 - **Symbole ändern:** Zeichnung in `tools/icons.js` anpassen, dann `node tools/icons.js`. Die Dateien in `tools/icons/` mit einchecken, denn der Server selbst hat kein Node.
 
 ## Automatisch sichern
@@ -251,4 +251,11 @@ uv run tools/familytest.py                    # prüft den Server mit einer Wegw
 
 ## Nach einem Update des Spiels
 
-Server neu starten und das Spiel **auf jedem Gerät neu laden**. Link-Kämpfe rechnen auf beiden Geräten mit; ein Gerät mit altem Stand lehnt der Server deshalb für die Social Zone ab.
+Server neu starten. Offene Spiele zeigen dann **„Neue Version des Spiels“**, sobald man zurückkehrt, spätestens nach 5 Minuten. Nie im Kampf oder während eines Textes.
+
+- **Antippen** sichert und lädt neu. Weiter geht es im Titelmenü mit `WEITERSPIELEN`.
+- **„Nicht alles ist gesichert“:** Ohne Account oder mit ausgeschaltetem `AUTOSAVE` erst `SICHERN`, dann noch einmal tippen.
+- **×** blendet den Hinweis aus, bis man das nächste Mal zum Spiel zurückkehrt.
+- Seiten von vor dieser Funktion kennen den Hinweis nicht, die einmal von Hand neu laden.
+
+Bis dahin läuft die alte Version weiter. Link-Kämpfe rechnen auf beiden Geräten mit; ein Gerät mit altem Stand lehnt der Server deshalb für die Social Zone ab.

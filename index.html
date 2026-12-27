@@ -107,15 +107,18 @@
   /* full screen (src/game/fullscreen.js) */
   #fs-btn { position: absolute; width: 40px; height: 32px; box-sizing: border-box; margin: 0; padding: 5px 9px; border: 2px solid #3a3654; border-radius: 0; background: #1a182e; color: #bab4d8;
     pointer-events: auto; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  #fs-btn[hidden], #fs-hint[hidden] { display: none; }
+  #fs-btn[hidden], .note[hidden] { display: none; }
   #fs-btn:active { background: #2a2544; }
   #fs-btn svg { display: block; width: 18px; height: 18px; fill: currentColor; }
   #fs-btn .in, #fs-btn.on .out { display: none; }
   #fs-btn.on .in { display: inline; }
-  #fs-hint { position: fixed; z-index: 26; left: 50%; top: calc(env(safe-area-inset-top) + 48px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px);
+  .note { position: fixed; z-index: 26; left: 50%; top: calc(env(safe-area-inset-top) + 48px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px);
     padding: 6px 6px 6px 14px; border: 2px solid #f3f0e9; background: #17152c; color: #d8d3ee; font: 14px/1.35 ui-sans-serif, system-ui, -apple-system, sans-serif; }
-  #fs-hint span { display: block; color: #a9a3c9; font-size: 12px; }
-  #fs-hint button { flex: none; width: 40px; height: 40px; border: 0; background: none; color: #e08a5f; font: 700 20px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+  .note span { display: block; color: #a9a3c9; font-size: 12px; }
+  #update { z-index: 25; }
+  .note .go { border: 0; margin: 0; padding: 4px 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #update b { color: #e08a5f; }
+  .note .x { flex: none; width: 40px; height: 40px; border: 0; background: none; color: #e08a5f; font: 700 20px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
 
   /* account box for cloud saves (src/game/cloudsave.js) */
   #acct { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(4, 3, 10, .74); }
@@ -211,7 +214,8 @@
   <button class="pbtn pill" data-btn="start" aria-label="Start">START</button>
   <button id="fs-btn" type="button" hidden><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path class="out" d="M0 0h3v1H1v2H0zM6 0h3v3H8V1H6zM0 6h1v2h2v1H0zM8 6h1v3H6V8h2z"/><path class="in" d="M2 0h1v3H0V2h2zM6 0h1v2h2v1H6zM0 6h3v3H2V7H0zM6 6h3v1H7v2H6z"/></svg></button>
 </div>
-<div id="fs-hint" data-chrome role="status" hidden><div><span></span><b></b></div><button type="button">×</button></div>
+<div id="fs-hint" class="note" data-chrome role="status" hidden><div><span></span><b></b></div><button type="button" class="x">×</button></div>
+<div id="update" class="note" data-chrome role="status" hidden><button type="button" class="go"><span></span><b></b></button><button type="button" class="x">×</button></div>
 <div id="acct" data-chrome hidden>
   <div class="acct-card" role="dialog" aria-modal="true" aria-labelledby="acct-title">
     <div class="acct-head"><h2 id="acct-title"></h2><button type="button" id="acct-skip">Not now</button></div>
@@ -321,6 +325,7 @@
 <script src="src/game/touchpad.js"></script>
 <script src="src/game/controls.js"></script>
 <script src="src/game/cloudsave.js"></script>
+<script src="src/game/update.js"></script>
 <script src="src/game/analytics.js"></script>
 <script src="src/main.js"></script>
 </body>

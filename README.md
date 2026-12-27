@@ -255,6 +255,7 @@ drivers are built on top of it:
 | `node tools/breedtest.js` | Breeding: every species' egg, MEWTWO's only one, saves, everything an egg must stay out of (battles, items, trades, healing), the breeder and hatching by button. |
 | `node tools/controlstest.js` | CONTROLS: rules for keys, the input layer, the screens, and syncing with an account (offline, late answers, changing players). |
 | `node tools/fullscreentest.js` | The full screen button in a real browser (needs Playwright): on, off, refused, the iPhone's hint, installed as an app, and its place at ten screen sizes, clear of everything. |
+| `node tools/updatetest.js` | The notice of a new version in a real browser (needs Playwright): when it shows, that a tap saves before it loads, and what happens when it can't. |
 | `node tools/extrastest.js` | The EXTRAS menu as it ships, and the switched-off GET POKéMON and GET ITEM: every item, all 151 POKéMON and their moves, full boxes, the screens by button, double speed. |
 | `node tools/langtest.js` | The German layer: every name and sentence translated, no value lost, nothing English left over, all characters in the font, rows that fit. |
 | `node tools/editiontest.js` | Red and Blue: the data, separate saves, older saves and links, trades between the two. |

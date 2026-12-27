@@ -100,6 +100,13 @@ class Family(Server):
         for i in m['icons']: code, kind, _, png = get(i['src']); self.assertEqual((code, kind, size(png)), (200, i['type'], i['sizes']), i)
         for f in (TOOLS.parent / 'src').rglob('*.js'): self.assertNotIn('serviceWorker', f.read_text('utf-8'), 'no offline copy: updates arrive at once')
 
+    def test_open_pages_can_tell_a_new_version(self):
+        def versions():
+            with open_url(f'http://127.0.0.1:{self.port}/') as r: page = re.search(r'<meta name="version" content="([0-9a-f]{16})">', r.read().decode())[1]
+            with open_url(f'http://127.0.0.1:{self.port}/version.json') as r: return page, json.load(r)['version']
+        page, now = versions(); self.assertEqual(page, now)
+        self.down(); self.up(); self.assertEqual(versions(), (page, page), 'a restart is no new version')
+
     def test_each_edition_has_its_own_save(self):
         t = self.signup('Zwei')[1]['token']; red, blue = {'name': 'R'}, {'name': 'B', 'edition': 'blue'}
         put = lambda ed, save, **more: self.api('save' + ed, {'save': save, **more}, t, 'PUT')
