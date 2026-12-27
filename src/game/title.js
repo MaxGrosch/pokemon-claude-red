@@ -126,9 +126,12 @@
       yield* G.fadeOut(20);
       G.engine.pop(title);
       if (opts[r] === 'CONTINUE') {
+        if (G.cloud) yield* G.cloud.fresh();
         const st = G.loadSave();
         G.startGame(st);
         yield* G.fadeIn(20);
+        if (G.cloud) G.cloud.opened();
+        yield* G.trade.arrive(true); // POKéMON that came while the other edition was being played
         return;
       }
       yield* G.newGameIntro();

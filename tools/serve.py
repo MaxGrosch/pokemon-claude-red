@@ -3,6 +3,7 @@
 #   POST /api/subscribe           email signup from the Levy St. bar (src/game/topbar.js), forwarded to the newsletter
 #   POST /api/hit, GET /api/hits  the late-90s hit counter
 #   POST /api/account/signup|login|logout, GET|PUT /api/save   accounts + cloud saves (src/game/cloudsave.js)
+#   GET /api/twin, POST /api/trade/self|live|cancel, /api/opened  trades between two saves (tools/trade.py)
 #   /api/lounge/*                 the live SOCIAL ZONE: presence, chat, offers, link battles (tools/lounge.py, in memory)
 #   POST /api/events              anonymous gameplay analytics (src/game/analytics.js)
 #
@@ -24,6 +25,7 @@
 # 256-bit tokens held by the browser; the server keeps only their SHA-256. The database sits outside the web root,
 # is git-ignored, and nothing here reads emails back over HTTP.
 import base64, collections, csv, getpass, hashlib, hmac, http.server, ipaddress, json, os, re, secrets, sqlite3, statistics, sys, threading, time, unicodedata, urllib.error, urllib.request
+import trade
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.environ.get('CLAUDERED_DB', os.path.join(ROOT, 'data', 'claudered.db'))
@@ -45,6 +47,7 @@ def login_id(raw):
     email = str(raw or '').strip().lower()
     return email if len(email) <= 254 and EMAIL.match(email) else None
 
+OTHER = {'red': 'blue', 'blue': 'red'}
 EDITIONS = ('red', 'blue')  # src/core/edition.js; no edition given means RED: older saves, and browsers that still run an older page
 SAVES_TABLE = '''CREATE TABLE IF NOT EXISTS {} (account INTEGER NOT NULL, edition TEXT NOT NULL CHECK (edition IN ('red', 'blue')), data TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (account, edition));'''
 
@@ -68,6 +71,15 @@ def split_saves_by_edition(db):
         db.commit()
     except sqlite3.Error as e:
         db.rollback(); sys.exit(f'The saves in {DB} could not be sorted by edition ({e}). Nothing was changed; a copy is in {folder}.')
+
+def backup_before_trades(db):
+    """one copy of the database as it was before saves could trade with each other"""
+    tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+    if 'trades' in tables or 'saves' not in tables or not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone(): return
+    folder = os.path.join(os.path.dirname(DB), 'backups'); os.makedirs(folder, exist_ok=True)
+    copy = sqlite3.connect(os.path.join(folder, 'before-trades-' + os.path.basename(DB)))
+    try: db.backup(copy)
+    finally: copy.close()
 
 def connect():
     os.makedirs(os.path.dirname(DB), exist_ok=True)
@@ -102,7 +114,7 @@ def connect():
         db.execute('ALTER TABLE subscribers ADD COLUMN synced TEXT')  # newsletter status: NULL = not sent yet, 'ok', or the error
     if 'name' not in [r[1] for r in db.execute('PRAGMA table_info(accounts)')]:
         db.execute('ALTER TABLE accounts ADD COLUMN name TEXT')  # family mode: the name as typed, for the scoreboard (email holds its lower-case form)
-    db.commit(); split_saves_by_edition(db); return db
+    db.commit(); split_saves_by_edition(db); backup_before_trades(db); db.executescript(trade.TABLES); return db
 
 BUTTONS, KEY_CODE = ('up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'), re.compile(r'^[A-Za-z0-9]{1,24}$')
 def clean_settings(d):
@@ -364,6 +376,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not ed: return self.reply(400, {'ok': False, 'error': 'unknown edition'})
             with lock: row = db.execute('SELECT data, updated_at FROM saves WHERE account = ? AND edition = ?', (acc, ed)).fetchone()
             return self.reply(200, {'ok': True, 'save': json.loads(row[0]) if row else None, 'updatedAt': row[1] if row else None})
+        if path == '/api/twin':  # the same account's other edition, if it was saved in the SOCIAL ZONE
+            acc, ed = self.account(), self.edition()
+            if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
+            if not ed: return self.reply(400, {'ok': False, 'error': 'unknown edition'})
+            if lounge.live(acc, OTHER[ed]): return self.reply(200, {'ok': True, 'twin': None, 'why': 'live'})
+            with lock: found, why = trade.twin(db, acc, OTHER[ed])
+            return self.reply(200, {'ok': True, 'twin': found, 'why': why})
         if path == '/api/settings':
             acc = self.account()
             if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
@@ -397,10 +416,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not ed or d['save'].get('edition', 'red') != ed: return self.reply(400, {'ok': False, 'error': 'wrong edition'})  # never into the other one's slot
         with lock:
             row = db.execute('SELECT data, updated_at FROM saves WHERE account = ? AND edition = ?', (acc, ed)).fetchone()
+            old = json.loads(row[0]) if row else {}
+            # a copy from before a trade is refused even with force: it would bring back a POKéMON that has a new home (tools/trade.py)
+            if trade.outdated(d['save'], old.get('save')): return self.reply(409, {'ok': False, 'error': 'traded', 'save': old, 'updatedAt': row[1]})
             # never silently overwrite progress made on another device since this browser last synced
             if row and not d.get('force') and d.get('base') != row[1]:
-                return self.reply(409, {'ok': False, 'error': 'newer save', 'save': json.loads(row[0]), 'updatedAt': row[1]})
-            stamp = now_iso() + '.' + secrets.token_hex(3)  # unique, so two saves in one second never look alike
+                return self.reply(409, {'ok': False, 'error': 'newer save', 'save': old, 'updatedAt': row[1]})
+            stamp = trade.stamp()
+            db.execute('DELETE FROM opened WHERE account = ? AND edition = ?', (acc, ed))
             db.execute('INSERT OR REPLACE INTO saves (account, edition, data, updated_at) VALUES (?, ?, ?, ?)', (acc, ed, json.dumps({'save': d['save'], 'wtp': d.get('wtp')}), stamp))
             db.commit()
         self.reply(200, {'ok': True, 'updatedAt': stamp})
@@ -429,6 +452,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if counted: db.execute("INSERT INTO counters VALUES ('hits', 1) ON CONFLICT(name) DO UPDATE SET value = value + 1"); db.commit()
                 row = db.execute("SELECT value FROM counters WHERE name = 'hits'").fetchone()
             return self.reply(200, {'ok': True, 'hits': row[0] if row else 0})
+        if path in ('/api/opened', '/api/lounge/ticket') or path.startswith('/api/trade/'):
+            acc = self.account()
+            if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
+            return self.trade_post(path, acc)
         if path == '/api/account/logout':
             t = self.token()
             if t:
@@ -478,6 +505,47 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if FAMILY: db.execute('UPDATE accounts SET name = ? WHERE id = ? AND name IS NULL', (shown, row[0])); db.commit()  # accounts from before names were kept
             saves = dict(db.execute('SELECT edition, updated_at FROM saves WHERE account = ?', (row[0],)))
         return self.reply(200, {'ok': True, 'token': self.new_session(row[0]), 'email': shown, 'id': email, 'saves': saves, 'saveAt': saves.get('red')})  # saveAt: for pages from before there were editions
+
+    # ---- trades: tools/trade.py changes the saves, the lounge knows who agreed to what
+    def trade_post(self, path, acc):
+        if not allow(('trade', acc), 1500, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})  # a page that waits asks twice a second
+        if path in ('/api/opened', '/api/lounge/ticket'):
+            ed = self.edition()
+            if not ed: return self.reply(400, {'ok': False, 'error': 'unknown edition'})
+            if path == '/api/lounge/ticket': return self.reply(200, {'ok': True, 'ticket': lounge.ticket(acc, ed)})
+            with lock: db.execute('INSERT OR REPLACE INTO opened VALUES (?, ?, ?)', (acc, ed, now_iso())); db.commit()
+            return self.reply(200, {'ok': True})
+        try: d = self.body()
+        except Exception: return self.reply(400, {'ok': False, 'error': 'bad request'})
+        op, ed = d.get('op'), d.get('edition')
+        if not isinstance(op, str) or not re.match(r'^[A-Za-z0-9-]{8,40}$', op) or ed not in EDITIONS: return self.reply(400, {'ok': False, 'error': 'bad request'})
+        mine = {'account': acc, 'edition': ed, 'at': d.get('at'), 'slot': d.get('slot')}
+        if path == '/api/trade/self':
+            other = d.get('twin') if isinstance(d.get('twin'), dict) else {}
+            theirs = {'account': acc, 'edition': OTHER[ed], 'at': other.get('at'), 'slot': other.get('slot')}
+            live = lounge.live(acc, OTHER[ed])  # asked before taking the database lock, never while holding it
+            with lock: state = trade.swap(db, op, mine, theirs) if not live or trade.known(db, op, acc) else 'live'
+            return self.traded(state, acc, ed, OTHER[ed])
+        if path == '/api/trade/live':
+            state, sides = lounge.agree(op, mine)
+            if state == 'commit':
+                try:
+                    with lock: state = trade.swap(db, op, *sides)
+                finally: lounge.committed(op, state == 'done')
+            elif state == 'gone':
+                with lock: state = 'done' if trade.known(db, op, acc) else 'cancelled'
+            return self.traded(state, acc, ed)
+        if path == '/api/trade/cancel':
+            state = lounge.call_off(op, acc)
+            if state == 'gone':
+                with lock: state = 'done' if trade.known(db, op, acc) else 'cancelled'
+            return self.traded(state, acc, ed)
+        return self.reply(404, {'ok': False, 'error': 'not found'})
+    def traded(self, state, acc, *editions):
+        """done: with the account's saves as they are now, so the page can take them over"""
+        if state != 'done': return self.reply(200, {'ok': True, 'state': state})
+        with lock: rows = db.execute('SELECT edition, data, updated_at FROM saves WHERE account = ?', (acc,)).fetchall()
+        return self.reply(200, {'ok': True, 'state': 'done', 'saves': {ed: {'save': json.loads(data), 'updatedAt': at} for ed, data, at in rows if ed in editions}})
 
     def log_message(self, fmt, *args):  # keep the log to API calls and errors, not every sprite script or lounge message
         if (self.path.startswith('/api/lounge/') or self.path.startswith('/api/events')) and not (len(args) > 1 and str(args[1])[:1] == '5'): return

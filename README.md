@@ -141,6 +141,7 @@ Progress saves to the browser. An optional free account keeps a copy on the serv
   - poison ends at 1 HP while walking, so nobody faints from it outside battle;
   - an HM move can be replaced while its HM is in the bag, and A on a boulder offers STRENGTH;
   - the party shows who can use a TM, HM or evolution stone before you pick.
+- **Trades that can't go wrong, and trading with yourself** (`src/game/trade.js`, `tools/trade.py`): save one edition in the SOCIAL ZONE, go there with the other, and your other self stands there to trade with. The server changes both saves in one database transaction, so no POKéMON is ever copied or lost. Live trades with others work the same way. Both sides need to be logged in.
 - **Play as fast as you like** (`src/game/tempo.js`):
   - BATTLE SPEED: FAST (the default) shortens everything around the moves, such as the wipe, the send-outs and the HP bars. The rules, the numbers and the messages stay the same. Throwing a BALL, evolving and the entrance of leaders and rivals keep their length;
   - TEXT SPEED: INSTANT, in dialogue and in battle;
@@ -242,6 +243,9 @@ drivers are built on top of it:
 | `node -r ./tools/pathaudit.js tools/stepfuzz.js` | Fires every step/enter script on every walkable cell under random story states; flags anyone walking through a wall. |
 | `node tools/komforttest.js` | House rules and comfort features: type changes, critical hits, EXP SHARE, move hints, bag pockets, machines, the SELECT item, the move reminder, rematches. |
 | `node tools/alltagtest.js` | Everyday comforts: boxes that never lose a POKéMON, REPEL, poison while walking, replacing HM moves, STRENGTH at the boulder, who can use a machine or stone. |
+| `uv run tools/tradetest.py` | Trades on the server: 2,000 random ones with breakdowns, old copies and repeats, after which every POKéMON exists exactly once; also `kill -9` in the middle. |
+| `node tools/tradetest.js` | Trades in the game: what travels, arriving and evolving, the other edition's figure, eggs, lost replies. |
+| `node tools/tradesync.js` | Both together in real browsers (needs Playwright): your other edition, live trades, a closed tab, a phone with an old copy. |
 | `node tools/tempotest.js` | The pace: 200 battles end the same in FAST and NORMAL, every scripted scene leaves the same world behind when wound forward, holding B never picks anything, and time budgets for battles and scenes. |
 | `node tools/dextest.js` | The POKéDEX and where POKéMON live: all 151 in both editions against the game's real encounters, the marks on the map, nothing unseen given away, the screens by button and touch. |
 | `node tools/breedtest.js` | Breeding: every species' egg, saves, everything an egg must stay out of (battles, items, trades, healing), the breeder and hatching by button. |

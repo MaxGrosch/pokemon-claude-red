@@ -133,7 +133,7 @@
     const o = { s: m.species, l: lv50 ? 50 : m.level, m: m.moves.map(x => x.id), d: [m.dv.atk, m.dv.def, m.dv.spd, m.dv.spc] };
     if (m.nick) o.k = m.nick;
     if (m.extra) o.g = 1;
-    if (!lv50) Object.assign(o, { x: [m.sexp.hp, m.sexp.atk, m.sexp.def, m.sexp.spd, m.sexp.spc], u: m.moves.map(x => x.ups || 0), o: m.ot, i: m.otId });
+    if (!lv50) Object.assign(o, { x: [m.sexp.hp, m.sexp.atk, m.sexp.def, m.sexp.spd, m.sexp.spc], u: m.moves.map(x => x.ups || 0), o: m.ot, i: m.otId, e: m.exp });
     return o;
   }
   // rebuild a Mon from link data, refusing anything a real Red save couldn't hold
@@ -147,6 +147,7 @@
     if (o.k) m.nick = clean(o.k, 10) || null;
     if (Array.isArray(o.x)) ['hp', 'atk', 'def', 'spd', 'spc'].forEach((k, i) => { m.sexp[k] = int(o.x[i], 0, 65535); });
     if (Array.isArray(o.u)) m.moves.forEach((mv, i) => { mv.ups = int(o.u[i], 0, 3); mv.max = Math.floor(G.DATA.moves[mv.id].pp * (1 + mv.ups / 5)); });
+    if (Number.isFinite(o.e) && m.level < 100) m.exp = int(o.e, m.exp, G.expForLevel(m.sp.growth, m.level + 1) - 1); // links from before this start the level afresh
     m.recalc(true); m.healFull();
     return m;
   }

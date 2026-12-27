@@ -56,6 +56,22 @@ Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
 
 `POKéMON ERHALTEN` und `ITEM ERHALTEN` sind bis auf Weiteres abgeschaltet. Bereits Erhaltenes bleibt in den Spielständen. Zum Einschalten in `src/game/extras.js` `giveaways: false` auf `true` setzen, den Server neu starten und das Spiel auf allen Geräten neu laden.
 
+## Tauschen
+
+**Mit dir selbst, zwischen Rot und Blau**
+1. Mit der einen Edition in die SOCIAL ZONE gehen und dort `SICHERN`.
+2. Im Titelmenü die Edition wechseln und mit der anderen in die SOCIAL ZONE gehen. Dort steht dein anderes Ich mit dem Schild `DEIN BLAU` oder `DEIN ROT`.
+3. Ansprechen, je ein Pokémon aus beiden Teams wählen, bestätigen.
+
+Dein neues Pokémon entwickelt sich sofort. Das andere liegt im Team der anderen Edition und entwickelt sich, sobald du sie wieder lädst. Wurde die andere Edition woanders gesichert, steht dort niemand.
+
+**Mit anderen:** wie bisher in der SOCIAL ZONE ansprechen und `TAUSCH` wählen. Beide müssen angemeldet sein.
+
+- Ein Tausch sichert dein Spiel. Der Server ändert beide Spielstände gemeinsam oder gar nicht.
+- Pokémon wandern unverändert, mit EP, KP und AP. Geheilt werden sie nicht. Eier lassen sich nicht tauschen.
+- Hat ein anderes Gerät noch einen Stand von vor dem Tausch, kann es ihn nicht mehr sichern. Dann im Titelmenü auf den Spielernamen und `SPIELSTAND LADEN` gehen. Was auf dem Gerät seit dem Tausch gespielt wurde, ist verloren.
+- Nach dem Update alle offenen Seiten neu laden. Vor dem ersten Start legt der Server die Kopie `before-trades-claudered.db` im Ordner `backups` an.
+
 ## Tempo
 
 - **KAMPFTEMPO** (START → `OPTIONEN`): `SCHNELL` ist voreingestellt und kürzt alles rund um die Attacken. Regeln, Zahlen und Meldungen bleiben gleich. `NORMAL` bringt die vollen Animationen zurück.

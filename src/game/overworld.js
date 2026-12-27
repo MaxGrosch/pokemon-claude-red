@@ -20,6 +20,7 @@
       flags: {}, toggles: {}, name: names[0], rival: rivals[0], money: 3000, party: [], boxes: [[]], box: 0,
       bag: [], bagPocket: 0, registered: null, rematch: {}, pc: [{ id: 'POTION', n: 1 }], dex: { seen: {}, caught: {} }, badges: [], steps: 0, playTime: 0,
       options: { textSpeed: 4, battleSpeed: 'fast', battleAnim: true, battleStyle: 'shift', expShare: true }, coins: 0, lastHeal: null, breeder: null, repel: 0, repelItem: null,
+      swaps: 0, // trades this save has been through; only the server counts it up (tools/trade.py)
     };
   }
   G.newState = newState;
