@@ -37,7 +37,7 @@
   class PartyScreen {
     constructor(o) {
       this.o = o || {}; this.opaque = true; this.t = 0;
-      this.party = G.state.party; this.sel = this.o.sel || 0; this.done = false; this.result = -1;
+      this.party = this.o.party || G.state.party; this.sel = this.o.sel || 0; this.done = false; this.result = -1; // o.party: somebody else's, with o.pick
       this.swapFrom = -1; this.msg = this.o.msg || G.T(this.o.forced ? 'Bring out which POKéMON?' : 'Choose a POKéMON.');
       this.busy = false;
     }

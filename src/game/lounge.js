@@ -11,7 +11,7 @@
 (function (G) {
   'use strict';
   const SI = G.socialInternals;
-  const ZONE = SI.ZONE, VERSION = 2, DIRS = ['down', 'up', 'left', 'right'];
+  const ZONE = SI.ZONE, VERSION = 3, DIRS = ['down', 'up', 'left', 'right'];
   const { hex, mix } = G.gfx, F = G.font;
   const browser = typeof document !== 'undefined' && !!document.getElementById && typeof WebSocket !== 'undefined' && typeof location !== 'undefined';
   const say = t => G.say(t);
@@ -25,11 +25,16 @@
   }
   function hello() {
     const st = G.state, p = G.ow && G.ow.player;
-    return { t: 'hello', v: VERSION, name: st.name, look: st.look || {}, x: p ? p.x : 11, y: p ? p.y : 12, key: net.key, since: net.since };
+    return { t: 'hello', v: VERSION, name: st.name, look: st.look || {}, x: p ? p.x : 11, y: p ? p.y : 12, key: net.key, since: net.since, ticket: net.ticket };
   }
   function connect() {
     if (!browser || location.protocol === 'file:' || net.error) { net.state = 'offline'; return; }
     net.want = true; net.state = 'connecting'; clearTimeout(net.timer);
+    // a one-time ticket tells the lounge which account and edition this is: trades need to know
+    const turn = net.turn = (net.turn || 0) + 1, go = t => { if (turn === net.turn && net.want) { net.ticket = t || null; open(); } };
+    Promise.resolve(G.cloud && G.cloud.ticket()).then(go, () => go(null));
+  }
+  function open() {
     if (net.mode === 'poll') { pollLoop(); return; }
     const u = apiURL('lounge/ws'); u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
     let ws, opened = false;
@@ -54,7 +59,7 @@
     net.timer = setTimeout(connect, wait);
   }
   function disconnect() {
-    net.want = false; clearTimeout(net.timer);
+    net.want = false; net.turn = (net.turn || 0) + 1; clearTimeout(net.timer);
     if (net.state === 'online') send({ t: 'bye' });
     const ws = net.ws; net.ws = null;
     if (ws) try { ws.close(); } catch (e) {}
@@ -131,7 +136,7 @@
     if (g) { Object.assign(g, { name: p.name, s: p.s }); return g; }
     const key = 'lounge_' + p.id;
     G.CAST[key] = Object.assign({}, G.lookDef(SI.lookIn(p.look)));
-    g = { id: p.id, name: p.name || 'TRAINER', look: p.look, s: p.s || '', path: [], bubble: null };
+    g = { id: p.id, name: p.name || 'TRAINER', look: p.look, s: p.s || '', mine: p.mine, path: [], bubble: null };
     g.actor = new G.Actor({ x: p.x, y: p.y, dir: DIRS[p.d] || 'down', sprite: key, ghost: g });
     ghosts.set(p.id, g);
     if (inZone() && !G.ow.actors.includes(g.actor)) G.ow.actors.push(g.actor);
@@ -158,8 +163,8 @@
         net.error = m.why; net.want = false; net.state = 'offline';
         line({ sys: true, text: m.why === 'version' ? 'A new version of the game is out! Reload the page to join the lounge.' : 'The SOCIAL ZONE is full right now. Try again soon!' });
         break;
-      case 'join': addGhost(m.p); line({ sys: true, text: m.p.name + ' came in.', dim: true }); break;
-      case 'leave': { const g = ghosts.get(m.id); if (g) { removeActor(g); ghosts.delete(m.id); line({ sys: true, text: g.name + ' left.', dim: true }); } break; }
+      case 'join': addGhost(m.p); if (m.p.mine) G.trade.refresh(); line({ sys: true, text: m.p.name + ' came in.', dim: true }); break;
+      case 'leave': { const g = ghosts.get(m.id); if (g) { removeActor(g); ghosts.delete(m.id); line({ sys: true, text: g.name + ' left.', dim: true }); if (g.mine) G.trade.refresh(); } break; }
       case 'pos':
         for (const [id, x, y, d, sp] of m.l) {
           const g = ghosts.get(id); if (!g) continue;
@@ -189,7 +194,8 @@
       case 'declined':
         if (outgoing && (outgoing.id === m.id || outgoing.ref === m.id) && !outgoing.result) {
           const n = outgoing.name;
-          outgoing.result = { msg: { no: n + ' said no this time.', busy: n + ' is busy right now.', timeout: n + " didn't answer.", gone: n + ' has left the lounge.', cancelled: 'You called it off.' }[m.why] || n + " can't right now." };
+          outgoing.result = { msg: { no: n + ' said no this time.', busy: n + ' is busy right now.', timeout: n + " didn't answer.", gone: n + ' has left the lounge.', cancelled: 'You called it off.',
+            login: G.T('Log in on the title screen to trade: both games are kept in your account.'), guest: G.T('{0} has to log in first to trade.', n), same: G.T('That is this very game on another device.') }[m.why] || n + " can't right now." };
         }
         break;
       case 'cancelled': { const i = incoming.findIndex(o => o.id === m.id); if (i >= 0) incoming.splice(i, 1); trades[m.id] = { stage: 'cancel', why: m.why }; break; }
@@ -248,9 +254,10 @@
   }
 
   // ================================================================ drawing: name tags, bubbles, chat, who's online
-  const TAG = { queue: ['LOOKING FOR BATTLE', '#ffe070'], battle: ['IN BATTLE', '#ff8a8a'], trade: ['TRADING', '#80f0a0'], away: ['AWAY', '#9890b8'] };
+  const TAG = { queue: ['LOOKING FOR BATTLE', '#ffe070'], battle: ['IN BATTLE', '#ff8a8a'], trade: ['TRADING', '#80f0a0'], away: ['AWAY', '#9890b8'],
+    red: ['YOUR RED', '#ff9a88'], blue: ['YOUR BLUE', '#8cc4ff'] }; // your own other edition, live or waiting (src/game/trade.js)
   function tag(s, name, x, y, st, t) {
-    const info = TAG[st], label = info ? info[0] : '', w = Math.max(F.measureSmall(name), label ? F.measureSmall(label) : 0) + 6;
+    const info = TAG[st], label = info ? G.label(info[0]) : '', w = Math.max(F.measureSmall(name), label ? F.measureSmall(label) : 0) + 6;
     const h = label ? 15 : 9, x0 = Math.round(x - w / 2), y0 = y - h;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const px = x0 + i, py = y0 + j; if (px >= 0 && py >= 0 && px < s.w && py < s.h && !((i === 0 || i === w - 1) && (j === 0 || j === h - 1))) s.data[py * s.w + px] = mix(s.data[py * s.w + px], hex('#0c0a1c'), 0.62); }
     F.drawSmall(s, name, Math.round(x - F.measureSmall(name) / 2), y0 + 2, hex(st === 'away' ? '#9890b8' : '#ffffff'));
@@ -285,7 +292,7 @@
     for (const g of ghosts.values()) {
       const a = g.actor, fr = a.frame(), x = a.px - cx + 8, top = a.py - cy - (fr.h - 16);
       if (x < -60 || x > 380 || top < -40 || top > 220) continue;
-      const ty = tag(s, g.name, x, top - 1, g.s, t);
+      const ty = tag(s, g.name, x, top - 1, g.s && g.s !== 'menu' ? g.s : g.mine || g.s, t);
       if (g.s === 'menu') dots(s, x, ty - 5, t);
       if (g.bubble && G.frame - g.bubble.t < BUBBLE_T) bubble(s, g.bubble.text, x, ty - (g.s === 'menu' ? 6 : 0));
     }
@@ -419,21 +426,9 @@
     const ok = yield* G.ask(G.T('Trade {0} for {1}?', mine.name, theirs.name));
     send({ t: 'confirm', mid, ok });
     if (!ok) { yield* say(G.T('You called off the trade.')); return; }
-    const done = yield* G.engine.run(waitScene('Trading', () => trades[mid] && trades[mid].stage !== 'confirm' && trades[mid]));
-    if (done.stage !== 'done') { yield* say(G.T('The trade was cancelled.')); return; }
-    yield* doTrade(mine, done.mon, g.name, mid);
-  }
-  function* doTrade(mine, data, from, id) {
-    const theirs = SI.monIn(data, from, 0), st = G.state, s = SI.S();
-    if (!theirs) return;
-    const i = st.party.indexOf(mine); if (i >= 0) st.party.splice(i, 1);
-    yield* say(G.T('{0} sent {1} to {2}!', st.name, mine.name, from));
-    yield* G.tradeAnimation(mine, theirs);
-    s.trades++;
-    G.achieve('trade_' + id, 'trade', { sp: theirs.species, from: mine.species, name: from });
-    G.track && G.track('lounge', { a: 'trade', got: theirs.species, gave: mine.species });
-    yield* SI.receive(theirs);
-    yield* say(G.T('Trade complete! Take good care of {0}!', theirs.name));
+    const go = yield* G.engine.run(waitScene('Trading', () => trades[mid] && trades[mid].stage !== 'confirm' && trades[mid]));
+    if (go.stage !== 'commit') { yield* say(G.T('The trade was cancelled.')); return; }
+    yield* G.trade.live(mid, mine, g.name); // the server changes both saves
   }
   function* answerOffer(o) {
     if (o.kind === 'battle') {
@@ -455,8 +450,8 @@
     if (!pick) { send({ t: 'answer', id: o.id, ok: false }); return; }
     G.track && G.track('lounge', { a: 'accept', kind: o.kind }); send({ t: 'answer', id: o.id, ok: true, mon: SI.monOut(pick[0], false) });
     const r = yield* G.engine.run(waitScene('Waiting for ' + o.name + ' to accept', () => { const m = trades[o.id]; return m && m.stage !== 'wait' && m; }));
-    if (r.stage !== 'done') { yield* say(r.why === 'timeout' || r.why === 'gone' ? G.T('{0} is no longer waiting.', o.name) : G.T('{0} called off the trade.', o.name)); return; }
-    yield* doTrade(pick[0], r.mon, o.name, r.mid);
+    if (r.stage !== 'commit') { yield* say(r.why === 'timeout' || r.why === 'gone' ? G.T('{0} is no longer waiting.', o.name) : G.T('{0} called off the trade.', o.name)); return; }
+    yield* G.trade.live(r.mid, pick[0], o.name);
   }
   function* playerMenu(g) {
     if (!ghosts.has(g.id)) { yield* say(G.T('{0} has left the lounge.', g.name)); return; }
@@ -594,7 +589,7 @@
   const OW = G.Overworld.prototype, origSpawn = OW.spawnActors;
   OW.spawnActors = function () { origSpawn.apply(this, arguments); if (this.map && this.map.name === ZONE) for (const g of ghosts.values()) this.actors.push(g.actor); };
   const origTalkTo = G.talkTo;
-  G.talkTo = function (a) { return a && a.ghost ? playerMenu(a.ghost) : origTalkTo.apply(this, arguments); };
+  G.talkTo = function (a) { return a && a.ghost && !a.twin ? playerMenu(a.ghost) : origTalkTo.apply(this, arguments); };
   const origSelect = G.onSelect;
   G.onSelect = function () { if (inZone()) { G.spawnScript(roster(), 'lounge-roster'); return; } if (origSelect) return origSelect.apply(this, arguments); };
   // any other battle (BATTLE TOWER, VERSUS) takes you out of the queue first
@@ -631,7 +626,8 @@
   };
   talk.SOCIAL_TRADE_CLERK = function* () {
     if (net.state === 'online') yield* say(G.T('TRADE CORNER! To trade with someone in the lounge, just talk to them and choose TRADE.\fYou can also trade with friends anywhere by link:'));
+    yield* G.trade.explain();
     yield* tradeDesk();
   };
-  G.lounge = { net, ghosts, chat, send, receive, Link, seeded, openChat, closeChat, roster, get link() { return link; }, get queued() { return !!queuedAt; } };
+  G.lounge = { net, ghosts, chat, send, receive, Link, seeded, openChat, closeChat, roster, tag, get link() { return link; }, get queued() { return !!queuedAt; } };
 })(window.G);

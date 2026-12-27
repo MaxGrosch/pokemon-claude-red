@@ -3,7 +3,7 @@
 **Zielgruppe:** Coding Agent · **Basis:** `9cc1148` (`main`)
 **Branch:** `feature/editionstausch`, ein Commit je Arbeitspaket
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`), PC-Tastatur und Handy
-**Status:** geplant, wartet auf Freigabe
+**Status:** umgesetzt auf `feature/editionstausch`, wartet auf Freigabe
 **Merge:** nach Freigabe per Squash, also ein Commit auf `main`
 
 ## 1. Ziel und Regeln
@@ -30,6 +30,14 @@ Wer beide Editionen spielt, tauscht mit sich selbst: Blau in der SOCIAL ZONE spe
 - **A4 Keine Heilung:** Heute heilt der Tausch nebenbei. Mit R9 fällt das weg.
 
 **Nicht enthalten:** Kampf gegen das andere Ich, gemeinsame Box, Tausch-Item, Gehorsam nach Orden. Der Tausch per Link (`TRADE CORNER`) bleibt ein Austausch von Kopien und kann technisch nicht atomar sein. Er bekommt nur R9 für die EP.
+
+**Bei der Umsetzung geändert**
+- **`opened` ist eine eigene Tabelle** statt einer neuen Spalte in `saves`. So bleibt die Tabelle mit den Spielständen unberührt.
+- **Alter Stand heißt: kleinerer `swaps`-Wert**, nicht nur ein anderer. Muss die Datenbank einmal aus einer Sicherung zurück, können Geräte mit neuerem Stand trotzdem speichern.
+- **`POST /api/trade/live` und `/cancel`** heißen im Feld `op` statt `mid`, wie bei `/self`.
+- **`CONTINUE` holt vorher den Stand aus dem Account**, höchstens drei Sekunden lang. Sonst könnte ein Gerät, dessen Titelbild noch offen war, den Stand von vor dem Tausch laden.
+- **Die Figur versperrt nie den Weg**, wie die anderen Spieler in der SOCIAL ZONE.
+- **Antwortet der Server zehn Sekunden nicht**, geht es mit B zum Titelmenü. Der Account weiß, wie der Tausch ausging.
 
 ## 2. Ausgangslage, nachgestellt
 

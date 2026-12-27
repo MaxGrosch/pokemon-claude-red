@@ -49,6 +49,7 @@
   };
 
   const labels = {
+    'YOUR RED': 'DEIN ROT', 'YOUR BLUE': 'DEIN BLAU',
     YES: 'JA', NO: 'NEIN', CANCEL: 'ZURÜCK', BACK: 'ZURÜCK', EXIT: 'ZURÜCK', DONE: 'FERTIG', ON: 'AN', OFF: 'AUS', QUIT: 'TSCHÜSS!', 'SEE YA!': 'TSCHÜSS!', 'NO THANKS': 'NEIN DANKE',
     // title and START menu
     CONTINUE: 'WEITERSPIELEN', 'NEW GAME': 'NEUES SPIEL', 'LOG IN': 'EINLOGGEN', 'LOG OUT': 'AUSLOGGEN', 'CREATE ACCOUNT': 'ACCOUNT ANLEGEN', PLAYER: 'SPIELER', 'CLOUD SAVE': 'CLOUD-SPIELSTAND', 'LOAD CLOUD SAVE': 'SPIELSTAND LADEN', 'SAVE TRANSFER': 'SPIELSTAND KOPIEREN', SCOREBOARD: 'BESTENLISTE',
@@ -72,6 +73,19 @@
   };
 
   const messages = {
+    // trades (src/game/trade.js, cloudsave.js, lounge.js)
+    'Log in on the title screen to trade: both games are kept in your account.': 'Zum Tauschen bitte im Titelmenü anmelden: Beide Spiele liegen dann in deinem Account.',
+    "This game traded POKéMON on another device in the meantime, so this older copy can't replace it.\fChoose {0} and then LOAD CLOUD SAVE on the title screen to go on from there.": 'In diesem Spiel wurde inzwischen auf einem anderen Gerät getauscht. Dieser ältere Stand kann es deshalb nicht ersetzen.\fWähle im Titelmenü {0} und dann SPIELSTAND LADEN, um dort weiterzuspielen.',
+    'This browser has no room to save the game.': 'In diesem Browser ist kein Platz zum Sichern.', "Your account couldn't be reached. Nothing was traded.": 'Dein Account ist nicht erreichbar. Es wurde nichts getauscht.',
+    '{0} has to log in first to trade.': '{0} muss sich zum Tauschen erst anmelden.', 'That is this very game on another device.': 'Das ist dasselbe Spiel auf einem anderen Gerät.',
+    '{0} has arrived from {1}!': '{0} ist von {1} angekommen!', 'Trading': 'Tausch läuft', 'B: TITLE SCREEN': 'B: TITELMENÜ',
+    'The other game has been saved again in the meantime. Try once more!': 'Das andere Spiel hat sich inzwischen geändert. Versuche es noch einmal!', 'The trade was cancelled.': 'Der Tausch wurde abgebrochen.',
+    '{0} sent {1} to {2}!': '{0} hat {1} an {2} geschickt!', 'Trade complete! Take good care of {0}!': 'Tausch abgeschlossen! Kümmere dich gut um {0}!',
+    'This is you: {0} from the {1}! Trade a POKéMON?': 'Das bist du: {0} aus der {1}! Ein POKéMON tauschen?', 'There are only EGGs in that party.': 'In dem Team sind nur EIER.',
+    'The {0} was opened at {1} and not saved since. If it is still running somewhere, what was played there will be lost. Trade anyway?': 'Die {0} wurde um {1} geöffnet und seitdem nicht gesichert. Läuft sie noch irgendwo, geht das dort Gespielte verloren. Trotzdem tauschen?',
+    'Trade which POKéMON?': 'Welches POKéMON tauschen?', 'Trade for which one?': 'Gegen welches?', 'Trade {0} for {1}? Your game will be saved.': '{0} gegen {1} tauschen? Dein Spiel wird dabei gesichert.',
+    '{0} will evolve when you play the {1} again.': '{0} entwickelt sich, sobald du die {1} wieder spielst.',
+    'You can trade with your own {0}, too! SAVE it here in the SOCIAL ZONE, then come back with this game.': 'Du kannst auch mit deiner eigenen {0} tauschen! SICHERE sie hier in der SOCIAL ZONE und komm dann mit diesem Spiel zurück.',
     // ---- battle
     'Wild {0}': 'Wildes {0}', 'Enemy {0}': 'Gegn. {0}', 'Wild {0} appeared!': 'Ein wildes {0} erscheint!', '{0} wants to fight!': '{0} möchte kämpfen!', '{0} sent out {1}!': '{0} setzt {1} ein!', 'Go! {0}!': 'Los! {0}!', '{0}, come back!': '{0}, komm zurück!',
     'What will {0} do?': 'Was soll {0} tun?', '{0} used {1}!': '{0} setzt {1} ein!', '{0} used METRONOME!': '{0} setzt METRONOM ein!', '{0} used MIRROR MOVE!': '{0} setzt SPIEGELTRICK ein!', "{0}'s attack missed!": '{0} verfehlt das Ziel!', 'But, it failed!': 'Es ist fehlgeschlagen!',

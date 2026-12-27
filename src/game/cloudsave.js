@@ -16,7 +16,11 @@
   if (acct && !acct.slots) acct.slots = Object.assign(cloudSlots({ red: acct.cloudAt }), { red: { synced: acct.synced || null, cloudAt: acct.cloudAt || null } }); // logged in before there were editions
   // family mode (tools/family.py): accounts go by name, and several people may take turns in one browser
   const FAMILY = !!document.querySelector('meta[name="family"]');
-  const keep = () => acct ? ls.set(ACCT_KEY, JSON.stringify(acct)) : ls.del(ACCT_KEY);
+  // ed: the edition whose sync state changed. Another tab may be playing the other one, so its newer state stays
+  const keep = ed => {
+    if (acct && ed) { let now = null; try { now = JSON.parse(ls.get(ACCT_KEY) || 'null'); } catch (e) {} if (now && now.id === acct.id && now.slots) for (const o of G.edition.IDS) if (o !== ed && now.slots[o]) acct.slots[o] = now.slots[o]; }
+    return acct ? ls.set(ACCT_KEY, JSON.stringify(acct)) : ls.del(ACCT_KEY);
+  };
 
   async function api(path, method, body) {
     try {
@@ -43,7 +47,7 @@
     const mine = () => !!(own && acct && own.id === acct.id);
     const dirty = () => !!raw() && (!own || own.at !== savedAt() || own.wtp !== get('wtp'));
     function synced(at) { // this browser's save and the account's are now the same
-      cloud().synced = at; keep();
+      cloud().synced = at; keep(ed);
       if (FAMILY) setOwn({ id: acct.id, synced: at, at: savedAt(), wtp: get('wtp') });
     }
     function install(d, at) { put('save', JSON.stringify(d.save)); if (d.wtp) put('wtp', JSON.stringify(d.wtp)); else del('wtp'); synced(at); }
@@ -63,7 +67,7 @@
       if (!raw() || !acct) return Promise.resolve({ ok: false, error: 'nothing' });
       const w = get('wtp'), sent = raw(), who = acct.id;
       return api('save?edition=' + ed, 'PUT', { save: JSON.parse(sent), wtp: w ? JSON.parse(w) : null, base: cloud().synced || null, force: !!force })
-        .then(r => { if (r.ok && acct && acct.id === who) { if (raw() === sent) synced(r.updatedAt); else { cloud().synced = r.updatedAt; keep(); } } return r; });
+        .then(r => { if (r.ok && acct && acct.id === who) { if (raw() === sent) synced(r.updatedAt); else { cloud().synced = r.updatedAt; keep(ed); } } return r; });
     }
     // what the account has, unless this browser holds something the account hasn't. True when it brought a save
     const wanted = () => acct && (!raw() || (FAMILY && mine() && !dirty()));
@@ -97,7 +101,7 @@
   // older copy), 'back' (the same, and it had been parked), 'none', 'broken' or 'offline'
   function* bringIn(s) {
     const back = !s.raw() && s.unpark(acct.id);
-    if (s.mine() && s.dirty()) { s.cloud().synced = s.own().synced; keep(); return back ? 'back' : 'newer'; }
+    if (s.mine() && s.dirty()) { s.cloud().synced = s.own().synced; keep(s.ed); return back ? 'back' : 'newer'; }
     const r = yield* waitFor(s.fetchSave);
     if (!r || !r.ok || !acct) return 'offline';
     if (!r.save) return 'none';
@@ -242,19 +246,50 @@
         const who = s.own().id; yield* leave();
         yield* G.say(G.T('This game belongs to {0}. Log in with that name to save it, or switch players on the title screen.', shown(who))); return;
       }
-      if (s.mine()) { s.cloud().synced = s.own().synced; keep(); }
+      if (s.mine()) { s.cloud().synced = s.own().synced; keep(s.ed); }
     }
     if (FAMILY && !s.own()) s.setOwn({ id: acct.id, synced: s.cloud().synced, at: null, wtp: null }); // it's this player's, even if the server can't be reached now
-    let r = yield* waitFor(() => s.upload(false));
-    if (r && r.status === 409 && r.save && r.save.save) { // the account holds a different save (another device)
-      if (yield* G.ask(G.T('Your account already has another save: {0}. Replace it with this game?', describe(r.save.save)))) r = yield* waitFor(() => s.upload(true));
-      else { yield* G.say(G.T('Your account keeps that save. This game is saved on this device.')); return; }
-    }
+    const r = yield* send(s);
+    if (r && (r.kept || r.error === 'traded')) return; // told already
     if (r && r.ok) {
       if (fresh) yield* G.say(G.T('Your save is in the cloud! To play on another device, choose {0} on the title screen{1}', FAMILY ? G.T('LOG IN') : G.T('CLOUD SAVE'), FAMILY ? '.' : G.T(' and log in.')));
       else toast(G.T('☁ Saved to {0}', acct.email));
     } else if (acct) yield* G.say(G.T("Saved on this device, but your account couldn't be reached. It'll sync the next time you SAVE."));
   };
+
+  // sends the save; asks before it replaces another device's, and says so when a trade has made it out of date (tools/trade.py)
+  function* send(s) {
+    let r = yield* waitFor(() => s.upload(false));
+    if (r && r.status === 409 && r.error !== 'traded' && r.save && r.save.save) { // the account holds a different save (another device)
+      if (yield* G.ask(G.T('Your account already has another save: {0}. Replace it with this game?', describe(r.save.save)))) r = yield* waitFor(() => s.upload(true));
+      else { yield* G.say(G.T('Your account keeps that save. This game is saved on this device.')); return { ok: false, kept: true }; }
+    }
+    if (r && r.error === 'traded') yield* G.say(G.T('This game traded POKéMON on another device in the meantime, so this older copy can\'t replace it.\fChoose {0} and then LOAD CLOUD SAVE on the title screen to go on from there.', G.cloudLabel()));
+    return r;
+  }
+
+  // ---------------- trades (src/game/trade.js): the server changes the saves, so they must be there first ----------------
+  Object.assign(G.cloud, {
+    api,
+    loggedIn: () => !!acct,
+    // saves and sends the running game → its version on the server, or null (the player has been told why). quiet: this device's copy will do
+    *commitSave(quiet) {
+      const s = here(), no = function* (t) { if (!quiet) yield* G.say(t); return null; };
+      if (!G.saveGame()) return yield* no(G.T('This browser has no room to save the game.'));
+      if (!acct || (FAMILY && s.own() && !s.mine())) return yield* no(G.T('Log in on the title screen to trade: both games are kept in your account.'));
+      if (FAMILY && !s.own()) s.setOwn({ id: acct.id, synced: s.cloud().synced, at: null, wtp: null });
+      const r = quiet ? yield* waitFor(() => s.upload(false)) : yield* send(s);
+      if (r && r.ok) return r.updatedAt;
+      return r && (r.kept || r.error === 'traded') ? null : yield* no(G.T("Your account couldn't be reached. Nothing was traded."));
+    },
+    // a save the server has just changed. Never over something this device hasn't sent yet: that waits for its own SAVE
+    adopt(ed, got) { const s = slots[ed]; if (!s.raw() || (FAMILY ? s.mine() && !s.dirty() : ed === G.edition.current() || s.cloud().synced)) s.install(got.save, got.updatedAt); },
+    async sendOther() { for (const s of every) if (s !== here() && FAMILY && s.mine() && s.dirty()) await s.upload(false); },
+    opened: () => acct && api('opened?edition=' + G.edition.current(), 'POST', {}),
+    ticket: async () => acct ? (await api('lounge/ticket?edition=' + G.edition.current(), 'POST', {})).ticket : null,
+    // before CONTINUE: a trade or another device may have moved the game on. Not worth more than three seconds
+    *fresh() { if (!acct || !FAMILY) return; let done = false; here().pull().then(() => { done = true; }, () => { done = true; }); const until = Date.now() + 3000; while (!done && Date.now() < until) yield; },
+  });
 
   // ---------------- title screen: CLOUD SAVE ----------------
   function* loadCloud() {
