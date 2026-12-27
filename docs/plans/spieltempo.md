@@ -3,7 +3,7 @@
 **Zielgruppe:** Coding Agent · **Basis:** `755dea1` (`main`)
 **Branch:** `feature/spieltempo`, ein Commit je Arbeitspaket
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`), PC-Tastatur und Handy
-**Status:** geplant
+**Status:** umgesetzt auf `feature/spieltempo`, wartet auf Freigabe
 **Merge:** nach Freigabe per Squash, also ein Commit auf `main`
 
 ## 1. Ziel und Regeln
@@ -32,6 +32,14 @@
 - **T5:** Die Bank zeigt bei SCHNELL keine Wertetafel. Die Werte stehen weiter unter BERICHT.
 
 **Nicht enthalten:** Schnellflucht, selbstlaufender Kampftext, ×3/×4, Sofortsieg, Auto-Kampf (Nr. 4 bis 8 der Übersicht).
+
+**Bei der Umsetzung geändert**
+- **Haltedauer:** B gilt erst nach 15 Bildern (0,25 s) als gehalten. Sonst hätte ein normaler Tipp auf B zwei Seiten umgeblättert.
+- **Gegner-KI:** Sie würfelte mit `Math.random` am Zufallsgenerator des Kampfes vorbei. Jetzt benutzt sie denselben, sonst wäre kein Kampf wiederholbar.
+- **Pausenlängen:** Die Mindestzeit kurzer Meldungen ist 14 Bilder, wo sie heute länger ist. Kürzere bleiben, wie sie sind.
+- **`fast()`** gilt auch in der SOCIAL ZONE und bei offener Lounge-Verbindung nicht.
+- **Vergleich der Szenen:** Statt sechs ausgewählter laufen alle Schritt-Skripte des Spiels, je ohne und mit allen Story-Flags. Kämpfe darin werden im Test übersprungen.
+- **Gemessen am Ende** (zügig, SOFORT): wild 1,9 s, Trainer 2,4 s, Arena 10,0 s, Eichs Szene 4,1 s, Heilen 1,4 statt 3,1 s.
 
 ## 2. Ausgangslage, gemessen
 

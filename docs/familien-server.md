@@ -56,6 +56,13 @@ Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
 
 `POKéMON ERHALTEN` und `ITEM ERHALTEN` sind bis auf Weiteres abgeschaltet. Bereits Erhaltenes bleibt in den Spielständen. Zum Einschalten in `src/game/extras.js` `giveaways: false` auf `true` setzen, den Server neu starten und das Spiel auf allen Geräten neu laden.
 
+## Tempo
+
+- **KAMPFTEMPO** (START → `OPTIONEN`): `SCHNELL` ist voreingestellt und kürzt alles rund um die Attacken. Regeln, Zahlen und Meldungen bleiben gleich. `NORMAL` bringt die vollen Animationen zurück.
+- **TEXTTEMPO: SOFORT** zeigt jede Seite auf einmal, auch im Kampf. Bestehende Spielstände behalten ihr Texttempo, dort bitte selbst umstellen.
+- **B halten** (Tastatur: X, K oder Rücktaste, am Handy der B-Knopf) blättert durch Texte und spult Szenen 4-fach vor, erkennbar an `▶▶▶`. Bei jeder Frage hält es an. B muss dafür neu gedrückt werden: Wer rennend in eine Szene läuft, überspringt nichts.
+- Fangwurf, Entwicklung und der Auftritt von Arenaleitern und Rivale bleiben ungekürzt. Kämpfe gegeneinander laufen im normalen Tempo.
+
 ## Alltag
 
 - **Boxen:** Ist die aktive BOX voll, kommt ein neues Pokémon in die nächste freie, und die ist danach aktiv. Sind alle 12 voll, wird kein Ball geworfen.

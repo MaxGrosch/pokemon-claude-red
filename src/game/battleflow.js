@@ -211,7 +211,7 @@
     if (kind === 'boss') yield* transition(kind); else yield* pace('transition', transition(kind, quick));
     const sc = new G.BattleScene({ bg: opts.bg || G.battleBgFor(ow.map, ow.surfing) });
     G.engine.push(sc);
-    for (let i = 0; i < 10; i++) { G.fadeLevel = 1 - i / 10; yield; } G.fadeLevel = 0;
+    for (let i = 0; i < 10; i += quick && kind !== 'boss' ? 3 : 1) { G.fadeLevel = 1 - i / 10; yield; } G.fadeLevel = 0;
     let result;
     try { result = yield* b.run(sc); }
     catch (e) { console.error(e); result = 'win'; }
