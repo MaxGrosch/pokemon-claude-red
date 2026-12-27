@@ -54,11 +54,11 @@
     constructor(str, opts) {
       opts = opts || {};
       this.pages = paginate(G.fmt ? G.fmt(str) : str);
-      this.page = 0; this.chars = 0; this.done = false; this.opts = opts;
+      this.done = false; this.opts = opts; this.turn(0);
       this.noWait = !!opts.noWait; this.keep = !!opts.keep;
-      this.speed = opts.speed || G.textSpeed || 2;
       this.t = 0; this.closing = false;
     }
+    turn(page) { this.page = page; this.chars = G.tempo.instant() ? this.total() : 0; this.held = G.tempo.pageTimer(); }
     total() { return this.pages[this.page].join('\n').length; }
     update(focused) {
       if (!focused) return;
@@ -66,14 +66,15 @@
       const I = G.input;
       const tot = this.total();
       if (this.chars < tot) {
-        this.chars = Math.min(tot, this.chars + (I.down.a || I.down.b ? 4 : this.speed));
+        this.chars = G.tempo.letters(this.chars, tot);
         if (this.chars >= tot && this.noWait && this.page === this.pages.length - 1) this.done = true;
         return;
       }
       if (this.noWait && this.page === this.pages.length - 1) { this.done = true; return; }
-      if (I.pressed.a || I.pressed.b) {
-        if (G.sfx) G.sfx('blip');
-        if (this.page < this.pages.length - 1) { this.page++; this.chars = 0; }
+      const pressed = I.pressed.a || I.pressed.b;
+      if (pressed || this.held()) {
+        if (pressed && G.sfx) G.sfx('blip');
+        if (this.page < this.pages.length - 1) this.turn(this.page + 1);
         else this.done = true;
       }
     }
@@ -89,10 +90,11 @@
         const last = this.page === this.pages.length - 1;
         F.draw(s, last ? '▼' : '▼', BOX.x + BOX.w - 18, BOX.y + BOX.h - 13 + (Math.floor(this.t / 10) % 2), hex('#d04a4a'), INK_SH);
       }
+      const hint = this.noWait || this.opts.still ? '' : G.tempo.skipHint(); if (hint) F.drawSmall(s, hint, BOX.x + BOX.w - 24 - F.measureSmall(hint), BOX.y + BOX.h - 10, hex('#9a94a8'));
     }
   }
   // Persistent box left on screen under a menu (e.g. question text)
-  class StaticBox { constructor(str) { this.tb = new TextBox(str); this.tb.chars = 9999; this.tb.page = this.tb.pages.length - 1; this.tickBehind = false; } update() {} draw(s) { this.tb.draw(s); } }
+  class StaticBox { constructor(str) { this.tb = new TextBox(str, { still: true }); this.tb.chars = 9999; this.tb.page = this.tb.pages.length - 1; this.tickBehind = false; } update() {} draw(s) { this.tb.draw(s); } }
 
   // ---------------- Choice menu ----------------
   class Menu {

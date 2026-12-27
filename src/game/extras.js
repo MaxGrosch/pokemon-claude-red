@@ -1,4 +1,4 @@
-// EXTRAS menu: a move reminder, EXP SHARE and double speed. GET POKéMON (any species, level, moves) and GET ITEM are
+// EXTRAS menu: a move reminder, EXP SHARE and the switch for double speed (src/game/tempo.js). GET POKéMON (any species, level, moves) and GET ITEM are
 // switched off for now: G.extras.giveaways, at the end of this file.
 // The functions that read or change the save (itemList, giveItem, moveOptions) hold no dialogue, so
 // tools/extrastest.js can check them without the screens. Plan and reasoning: docs/plans/extras-menu.md
@@ -247,23 +247,6 @@
       yield* rows[r][1]();
     }
   }
-
-  // ---------------- double speed ----------------
-  // Asked by the engine after every step (src/core/engine.js). Only the scenes named here speed up, so menus stay
-  // steerable and anything new runs at normal speed; whatever talks to other players keeps the shared 60 steps a second
-  G.turboActive = function () {
-    const S = G.state, top = G.engine.top(), L = G.lounge;
-    if (!S || !S.options || !S.options.turbo || !top) return false;
-    if (G.ow && G.ow.map && G.ow.map.name === G.socialInternals.ZONE) return false;
-    if (L && (L.link || L.net.want)) return false;
-    if (top === G.ow || top instanceof G.ui.TextBox) return true;
-    return top instanceof G.BattleScene && !top.menu;
-  };
-  const prevPost = G.postDraw;
-  G.postDraw = function (s) {
-    if (G.turboActive()) F.drawOutlined(s, '▶▶', 306, 3, P.white, P.outline);
-    if (prevPost) prevPost(s);
-  };
 
   // giveaways: true brings GET POKéMON and GET ITEM back into the menu. What was made with them stays in the saves, and
   // POKéMON keep their mark (Mon.extra), so they never start to count for the POKéDEX or the scoreboard
