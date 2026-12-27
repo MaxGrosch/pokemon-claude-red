@@ -118,6 +118,57 @@ class Family(unittest.TestCase):
         path = old('broken', 3); before = read(path); db = sqlite3.connect(path); db.execute('CREATE VIEW v AS SELECT nowhere FROM saves'); db.commit(); db.close()
         r = run(path); self.assertNotEqual(r.returncode, 0); self.assertIn('Nothing was changed', r.stderr); self.assertEqual(read(path), before, 'nothing is lost'); self.assertEqual(read(path, "SELECT name FROM sqlite_master WHERE name = 'saves_new'"), [])
 
+    def test_trading_with_your_other_edition(self):
+        t = self.signup('Tausch')[1]['token']; mon = lambda sp, **more: {'species': sp, 'level': 30, 'exp': 22260, 'hp': 5, 'dv': {'atk': 1, 'def': 2, 'spd': 3, 'spc': 4}, 'moves': [], **more}
+        game = lambda name, sp, **more: {'name': name, 'trainerId': len(name), 'edition': 'red' if name == 'ROT' else 'blue', 'map': 'SocialZone', 'x': 8, 'y': 9, 'money': 777, 'party': [mon(sp)], **more}
+        put = lambda ed, save, **more: self.api('save?edition=' + ed, {'save': save, **more}, t, 'PUT')
+        twin = lambda: self.api('twin?edition=red', token=t)[1]
+        self.assertEqual((twin()['twin'], twin()['why']), (None, 'none')); r = put('red', game('ROT', 'KADABRA'))[1]['updatedAt']
+        b = put('blue', game('BLAU', 'HAUNTER', map='PalletTown'))[1]['updatedAt']; self.assertEqual(twin()['why'], 'elsewhere')
+        old = game('BLAU', 'HAUNTER'); b = put('blue', old, base=b)[1]['updatedAt']; w = twin()['twin']
+        self.assertEqual((w['name'], w['x'], w['at'], w['opened'], w['party'][0]['species']), ('BLAU', 8, b, None, 'HAUNTER')); self.assertNotIn('money', w, 'only what is needed')
+        self.assertEqual(self.api('opened?edition=blue', {}, t)[0], 200); self.assertRegex(twin()['twin']['opened'], '^20'); b = put('blue', old, base=b)[1]['updatedAt']; self.assertIsNone(twin()['twin']['opened'], 'saved again')
+        ask = {'op': 'op-12345678', 'edition': 'red', 'at': r, 'slot': 0, 'twin': {'at': b, 'slot': 0}}
+        self.assertEqual(self.api('trade/self', ask)[0], 401); self.assertEqual(self.api('trade/self', {**ask, 'op': '<x>'}, t)[0], 400); self.assertEqual(self.api('trade/self', {**ask, 'twin': 5}, t)[1]['state'], 'stale')
+        stranger = self.signup('Fremd')[1]['token']; self.assertEqual(self.api('trade/self', ask, stranger)[1]['state'], 'stale', "nobody reaches another account's saves")
+        code, done = self.api('trade/self', ask, t); self.assertEqual((code, done['state']), (200, 'done')); again = self.api('trade/self', ask, t)[1]; self.assertEqual(again, done, 'asked twice, traded once')
+        red, blue = done['saves']['red'], done['saves']['blue']; self.assertEqual((red['save']['save']['party'][0]['species'], blue['save']['save']['party'][0]['species']), ('HAUNTER', 'KADABRA')); self.assertEqual(blue['save']['save']['party'][0]['exp'], 22260)
+        self.assertNotIn('saves', self.api('trade/self', ask, stranger)[1])
+        # another device still has BLUE from before the trade
+        for more in ({'base': b}, {'force': True}, {'base': blue['updatedAt']}): c, no = put('blue', {**old, 'badges': []}, **more); self.assertEqual((c, no['error'], no['updatedAt']), (409, 'traded', blue['updatedAt']))
+        self.assertEqual(put('blue', blue['save']['save'], base=blue['updatedAt'])[0], 200); self.assertEqual(put('blue', game('BLAU', 'EEVEE', trainerId=99), force=True)[0], 200, 'a NEW GAME may replace it')
+
+    def test_trading_live(self):
+        mon = lambda sp: {'species': sp, 'level': 9, 'dv': {'atk': 1, 'def': 2, 'spd': 3, 'spc': 4}, 'moves': []}; offer = lambda sp: {'s': sp, 'l': 9, 'd': [1, 2, 3, 4]}
+        class Player:
+            def __init__(me, name, sp, ed='red', token=None):
+                me.sp, me.ed, me.t, me.got, me.q = sp, ed, token or self.signup(name)[1]['token'], [], 0; me.save()
+                k = self.api('lounge/ticket?edition=' + ed, {}, me.t)[1]['ticket']; r = self.api('lounge/hello', {'v': 3, 'name': name, 'ticket': k})[1]; me.key, me.id, me.q, me.welcome = r['key'], r['welcome']['id'], r['q'], r['welcome']; me.ticket = k
+            def save(me): me.at = self.api('save?edition=' + me.ed, {'save': {'name': me.sp, 'edition': me.ed, 'map': 'SocialZone', 'party': [mon(me.sp)]}, 'force': True}, me.t, 'PUT')[1]['updatedAt']
+            def send(me, **m): self.api('lounge/send', {'k': me.key, 'm': [m]})
+            def wait(me, what, **like):
+                for _ in range(5):
+                    for m in me.got:
+                        if m['t'] == what and all(m.get(k) == v for k, v in like.items()): me.got.remove(m); return m
+                    new = self.api(f'lounge/poll?k={me.key}&since={me.q}')[1]; me.got += new; me.q = max([m['q'] for m in new] + [me.q])
+                raise AssertionError(f'{what} {like} never came: {me.got}')
+            def trade(me, mid, what='live', **more): return self.api('trade/' + what, {'op': mid, 'edition': me.ed, 'at': me.at, 'slot': 0, **more}, me.t)[1]
+            def party(me): return self.api('save?edition=' + me.ed, token=me.t)[1]['save']['save']['party'][0]['species']
+        a, b = Player('Live A', 'ABRA'), Player('Live B', 'MEW'); self.assertNotIn('mine', b.welcome['players'][0], "others aren't told whose games belong together")
+        def agree(ok=True):
+            a.send(t='offer', to=b.id, kind='trade', ref='r', mon=offer(a.sp)); b.send(t='answer', id=b.wait('offer')['id'], ok=True, mon=offer(b.sp)); mid = a.wait('trade', stage='confirm')['mid']
+            self.assertEqual(a.trade(mid)['state'], 'cancelled', 'not before both agreed'); a.send(t='confirm', mid=mid, ok=ok); return mid
+        mid = agree(); a.wait('trade', stage='commit'); b.wait('trade', stage='commit'); self.assertEqual([a.trade(mid)['state'], a.trade(mid)['state'], b.party()], ['waiting', 'waiting', 'MEW'])
+        self.assertEqual(Player('Live C', 'PIDGEY').trade(mid)['state'], 'cancelled', 'a third player has no say'); self.assertEqual(b.trade(mid)['state'], 'done'); self.assertEqual((a.party(), b.party()), ('MEW', 'ABRA'))
+        d = a.trade(mid); self.assertEqual((d['state'], list(d['saves'])), ('done', ['red'])); self.assertEqual(a.trade(mid, 'cancel')['state'], 'done', 'too late to call off')
+        for p in (a, b): p.sp = p.party(); p.at = self.api('save', token=p.t)[1]['updatedAt']
+        mid = agree(ok=False); a.wait('trade', stage='cancel'); self.assertEqual(a.trade(mid)['state'], 'cancelled')
+        mid = agree(); a.trade(mid); self.assertEqual(b.trade(mid, 'cancel')['state'], 'cancelled'); self.assertEqual([a.trade(mid)['state'], b.trade(mid)['state'], a.party()], ['cancelled', 'cancelled', 'MEW'])
+        mid = agree(); a.trade(mid); self.assertEqual(b.trade(mid, at='old')['state'], 'stale'); self.assertEqual((a.trade(mid)['state'], a.party()), ('cancelled', 'MEW'))
+        guest = self.api('lounge/hello', {'v': 3, 'name': 'GAST', 'ticket': a.ticket})[1]['welcome']['id']; a.send(t='offer', to=guest, kind='trade', ref='g', mon=offer('MEW')); a.wait('declined', id='g', why='guest')
+        blue = Player('X', 'EEVEE', 'blue', a.t); self.assertEqual([p.get('mine') for p in blue.welcome['players'] if p['id'] in (a.id, b.id)], ['red', None]); self.assertEqual(self.api('twin?edition=red', token=a.t)[1]['why'], 'live')
+        blue.send(t='bye'); self.assertEqual(self.api('twin?edition=red', token=a.t)[1]['twin']['name'], 'EEVEE')
+
     def test_settings_follow_the_account(self):
         t = self.signup('Tasten')[1]['token']
         self.assertEqual(self.api('settings', token=t), (200, {'ok': True, 'settings': None}))

@@ -7,10 +7,10 @@
 #
 # Link battles run on both players' games: each game resolves the turn from the two picks and a shared random seed
 # (src/game/battle.js), so the server only matches players and relays their picks. It never sees a password, an
-# email or a save.
+# email, a login or a save: a one-time ticket says which account and edition somebody plays, and serve.py makes the trades.
 import base64, collections, hashlib, json, re, secrets, struct, threading, time
 
-VERSION = 2              # bump with any change to battle rules, so two different builds never battle each other
+VERSION = 3              # bump with any change to battle rules or trades, so two different builds never battle each other
 ROOM_CAP = 40            # a room full of avatars; the next player opens SOCIAL ZONE 2
 AWAY_GRACE = 30          # seconds a dropped player keeps their place (and their battle)
 OFFER_TTL = 45           # seconds an unanswered battle/trade offer stays open
@@ -23,6 +23,8 @@ players, by_key, rooms, offers, matches, queue = {}, {}, {}, {}, {}, []
 moved = {}               # room -> {player id: [x, y, dir]} since the last position broadcast
 recent_chat = {}         # room -> last lines, for players who join
 next_id = [1]
+tickets = {}             # ticket -> (account, edition, until): serve.py hands them out, hello uses them up
+committing = set()       # trades whose saves are being changed right now: neither done nor off
 
 NAME = re.compile(r"[^A-Z0-9 .\-'ÉÄÖÜ]")
 HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
@@ -59,6 +61,7 @@ class Player:
         self.id = next_id[0]; next_id[0] += 1
         self.key = secrets.token_urlsafe(18)
         self.name, self.look, self.ip = name, look, ip
+        self.account = self.edition = None  # from the ticket; without one there's no trading
         self.x, self.y, self.dir = 11, 12, 0
         self.status = ''            # '' | 'menu' | 'queue' | 'battle' | 'trade' | 'away'
         self.room = None
@@ -72,8 +75,10 @@ class Player:
         self.team = None            # queued team
         self.chat_times = []
         self.last_line = ('', 0)
-    def public(self):
-        return {'id': self.id, 'name': self.name, 'look': self.look, 'x': self.x, 'y': self.y, 'd': self.dir, 's': self.status}
+    def public(self, viewer):
+        out = {'id': self.id, 'name': self.name, 'look': self.look, 'x': self.x, 'y': self.y, 'd': self.dir, 's': self.status}
+        if self.account is not None and viewer.account == self.account: out['mine'] = self.edition  # your own other game; nobody else is told
+        return out
     def online(self, now):
         return self.conn is not None or now - self.polled < 35
 
@@ -110,16 +115,59 @@ def join(hello, ip):
     while len(rooms.get(room, ())) >= ROOM_CAP: room += 1
     p.room = room
     p.x, p.y = num(hello.get('x', 11), 0, 23), num(hello.get('y', 12), 0, 13)
-    room_cast(room, {'t': 'join', 'p': p.public()})
+    until = tickets.pop(hello.get('ticket'), None) if isinstance(hello.get('ticket'), str) else None
+    if until and until[2] > now: p.account, p.edition = until[:2]
+    for i in rooms.get(room, ()): push(players[i], {'t': 'join', 'p': p.public(players[i])})
     rooms.setdefault(room, set()).add(p.id)
     players[p.id], by_key[p.key] = p, p
     return p, None
 def welcome(p):
     now = time.time()
-    others = [players[i].public() for i in rooms.get(p.room, ()) if i != p.id]
+    others = [players[i].public(p) for i in rooms.get(p.room, ()) if i != p.id]
     chat = [c for c in recent_chat.get(p.room, ()) if now - c['at'] < 600]
     return {'t': 'welcome', 'id': p.id, 'key': p.key, 'room': p.room, 'players': others, 'chat': chat,
             'queue': sum(1 for i in queue if players[i].room == p.room)}
+def ticket(account, edition):
+    with LOCK:
+        now = time.time()
+        for k in [k for k, t in tickets.items() if t[2] < now]: del tickets[k]
+        k = secrets.token_urlsafe(18); tickets[k] = (account, edition, now + 60)
+        return k
+def live(account, edition):
+    """is this game in the lounge right now?"""
+    with LOCK: return any(p.account == account and p.edition == edition for p in players.values())
+
+# ---- the last step of a trade. Both games have saved and say which version and which POKéMON; serve.py then changes both saves.
+# LOCK is never held together with the database's lock: two threads taking them in turns could wait for each other forever
+def agree(mid, side):
+    """→ ('waiting', None), ('commit', both sides) for whoever comes second, or ('gone', None): done or called off, the database knows"""
+    with LOCK:
+        if mid in committing: return 'waiting', None
+        mm = matches.get(mid)
+        if not mm or mm['kind'] != 'trade' or not mm.get('agreed'): return 'gone', None
+        for k in ('a', 'b'):
+            p = players.get(mm[k])
+            if p and (p.account, p.edition) == (side['account'], side['edition']): mm['sides'][k] = {**side, 'offer': mm['give']['ab'.index(k)]}; break
+        else: return 'gone', None
+        if len(mm['sides']) < 2: return 'waiting', None
+        committing.add(mid)
+        return 'commit', (mm['sides']['a'], mm['sides']['b'])
+def committed(mid, ok):
+    with LOCK:
+        committing.discard(mid); mm = matches.get(mid)
+        if not mm: return
+        a, b = players.get(mm['a']), players.get(mm['b'])
+        if ok and a and b: sys_line(a.room, f'{a.name} and {b.name} traded POKéMON!')
+        end_match(mid, None, 'done')
+def call_off(mid, account):
+    """→ 'cancelled', 'waiting' (too late: the saves are being changed) or 'gone'"""
+    with LOCK:
+        if mid in committing: return 'waiting'
+        mm = matches.get(mid)
+        if not mm or mm['kind'] != 'trade' or not any(p and p.account == account for p in (players.get(mm['a']), players.get(mm['b']))): return 'gone'
+        end_match(mid, None, 'cancelled')
+        return 'cancelled'
+
 def leave(p, why='left'):
     if p.id not in players: return
     if p.match: end_match(p.match, p, 'gone')
@@ -161,14 +209,14 @@ def end_match(mid, by, result):
     if not m: return
     a, b = players.get(m['a']), players.get(m['b'])
     other = b if by is a else a
+    if m['kind'] == 'trade' and result != 'done':
+        for p in (a, b):
+            if p: push(p, {'t': 'trade', 'mid': mid, 'stage': 'cancel'})
     for p in (a, b):
         if p and p.match == mid:
             p.match = None
             if p.status in ('battle', 'trade'): set_status(p, '')
-    if not other: return
-    if m['kind'] == 'trade':
-        if result != 'done': push(other, {'t': 'trade', 'mid': mid, 'stage': 'cancel'})
-        return
+    if not other or m['kind'] == 'trade': return
     if result in ('gone', 'stale'): push(other, {'t': 'gone', 'mid': mid})
     else: push(other, {'t': 'ended', 'mid': mid, 'r': result})  # normally their game got there too; if not, it stops waiting
     if not by: return
@@ -205,6 +253,8 @@ def handle(p, m):
         oid = secrets.token_hex(5)
         if any(o['from'] == p.id for o in offers.values()) or p.match: return push(p, {'t': 'declined', 'id': m.get('ref'), 'why': 'busy'})
         if not to or to is p or to.room != p.room: return push(p, {'t': 'declined', 'id': m.get('ref'), 'why': 'gone'})
+        if kind == 'trade' and (p.account is None or to.account is None): return push(p, {'t': 'declined', 'id': m.get('ref'), 'why': 'login' if p.account is None else 'guest'})
+        if kind == 'trade' and (p.account, p.edition) == (to.account, to.edition): return push(p, {'t': 'declined', 'id': m.get('ref'), 'why': 'same'})
         if to.match or to.status in ('away',) or payload is None: return push(p, {'t': 'declined', 'id': m.get('ref'), 'why': 'busy'})
         offers[oid] = {'id': oid, 'from': p.id, 'to': to.id, 'kind': kind, 'payload': payload, 'at': now}
         push(p, {'t': 'offered', 'id': oid, 'ref': m.get('ref')})
@@ -228,7 +278,7 @@ def handle(p, m):
             return start_battle(a, o['payload'], p, mine)
         # trade: the offerer sees what comes back and has the last word
         mid = secrets.token_hex(6)
-        matches[mid] = {'id': mid, 'kind': 'trade', 'a': a.id, 'b': p.id, 'give': (o['payload'], mine), 'at': now}
+        matches[mid] = {'id': mid, 'kind': 'trade', 'a': a.id, 'b': p.id, 'give': (o['payload'], mine), 'sides': {}, 'at': now}
         a.match = p.match = mid
         set_status(a, 'trade'); set_status(p, 'trade')
         push(a, {'t': 'trade', 'mid': mid, 'ref': o['id'], 'stage': 'confirm', 'mon': mine, 'name': p.name})
@@ -237,14 +287,11 @@ def handle(p, m):
         mm = matches.get(m.get('mid'))
         if not mm or mm['kind'] != 'trade' or mm['a'] != p.id: return
         b = players.get(mm['b'])
-        if m.get('ok') and b:
-            push(p, {'t': 'trade', 'mid': mm['id'], 'stage': 'done', 'mon': mm['give'][1], 'name': b.name})
-            push(b, {'t': 'trade', 'mid': mm['id'], 'stage': 'done', 'mon': mm['give'][0], 'name': p.name})
-            sys_line(p.room, f'{p.name} and {b.name} traded POKéMON!')
-        else:
-            for q in (p, b):
-                if q: push(q, {'t': 'trade', 'mid': mm['id'], 'stage': 'cancel'})
-        end_match(mm['id'], p, 'done')
+        if mm.get('agreed'): return
+        if m.get('ok') and b:  # both games save now and then ask serve.py for the trade (agree)
+            mm['agreed'], mm['at'] = True, now
+            for q in (p, b): push(q, {'t': 'trade', 'mid': mm['id'], 'stage': 'commit'})
+        else: end_match(mm['id'], None, 'cancelled')
     elif t == 'queue':
         if m.get('on'):
             team = clip_json(m.get('team'))
@@ -291,9 +338,7 @@ def tick():
                 if now - o['at'] > OFFER_TTL: close_offer(o, 'timeout')
             for mm in list(matches.values()):
                 if mm['kind'] == 'trade' and now - mm['at'] > OFFER_TTL + 30:  # the offerer never confirmed
-                    a = players.get(mm['a'])
-                    if a: push(a, {'t': 'trade', 'mid': mm['id'], 'stage': 'cancel'})
-                    end_match(mm['id'], a, 'timeout')
+                    if mm['id'] not in committing: end_match(mm['id'], None, 'timeout')
                 elif now - mm['at'] > 3 * 3600: end_match(mm['id'], None, 'stale')
 threading.Thread(target=tick, daemon=True).start()
 
