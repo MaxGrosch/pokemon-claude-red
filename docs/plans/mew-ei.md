@@ -2,9 +2,14 @@
 
 **Zielgruppe:** Coding Agent · **Basis:** `82ed767` (`main`) · **Branch:** `feature/mew-ei`
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`)
-**Status:** wartet auf Freigabe
+**Status:** umgesetzt
 **Merge:** nach Freigabe per Squash, also ein Commit auf `main`
 **Vorgänger:** [`pokemon-zuechter.md`](pokemon-zuechter.md). Dessen Regeln R1 bis R11 und E1 bis E5 gelten weiter, außer hier steht etwas anderes.
+
+Abweichungen bei der Umsetzung:
+- Hat man MEWTU schon abgeholt, sagt die Züchterin zum übrigen Ei auch einen eigenen Satz.
+- `livetest.js` schlug abends fehl, schon auf `main`: Glühwürmchen aus dem ersten Vergleichslauf verbrauchten im zweiten Zufallszahlen. Eigener Commit, geprüft wird jetzt bei Tag und bei Nacht.
+- Ein altes Gerät hat noch seinen eigenen Stand. Nach dem Neuladen fragt es, welcher gilt, wie nach jedem Spiel auf zwei Geräten.
 
 ## 1. Ziel
 

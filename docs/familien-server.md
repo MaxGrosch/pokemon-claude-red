@@ -136,13 +136,14 @@ Ab dem Quellorden in AZURIA CITY, im grünen Haus neben dem Supermarkt. Sie hat 
 
 1. Pokémon abgeben und 500 Schritte laufen. Wer es früher holt, bekommt es ohne Ei zurück.
 2. Pokémon (kostenlos) und Ei (500 ¥) abholen, zusammen oder einzeln.
-3. Das Ei im Team tragen. Je nach Art schlüpft es nach 640 bis 5.120 Schritten als Grundform auf Level 5, die Starter nach 2.560.
+3. Das Ei im Team tragen. Je nach Art schlüpft es meist nach 640 bis 5.120 Schritten als Grundform auf Level 5, die Starter nach 2.560.
 
 - VERTEIDIGUNG und SPEZIAL werden als Anlage vererbt, Attacken nicht.
-- Keine Eier gibt es von ARKTOS, ZAPDOS, LAVADOS, MEWTU, MEW und DITTO.
+- Keine Eier gibt es von ARKTOS, ZAPDOS, LAVADOS, MEW und DITTO.
+- **Ein besonderes Ei:** Bei MEWTU findet die Züchterin genau **ein** Ei je Spielstand, Rot und Blau zählen getrennt. So eines hat sie noch nie gesehen. Es braucht 10.240 Schritte, mit dem Rad rund 18 Minuten. Wer MEWTU zu früh zurückholt, darf es noch einmal versuchen: Es zählt erst, wenn das Ei abgeholt ist.
 - In der PC-Box brütet ein Ei nicht. Tauschen und freilassen kann man es nicht, das geschlüpfte Pokémon schon.
 - Geschlüpfte Pokémon zählen für POKéDEX und Bestenliste, Eier nicht.
-- **Nach dem Update das Spiel auf jedem Gerät neu laden.** Ältere Versionen kennen keine Eier und würden daraus besiegte Pokémon machen.
+- **Nach dem Update das Spiel auf jedem Gerät neu laden.** Ältere Versionen kennen keine Eier und würden daraus besiegte Pokémon machen. Einen Stand mit MEWTUs Ei nennt eine alte Seite „nicht lesbar“. Der Stand im Account bleibt dabei unberührt.
 
 Alle Werte stehen oben in `src/game/breeding.js`.
 
