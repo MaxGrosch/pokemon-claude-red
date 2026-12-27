@@ -18,7 +18,8 @@
 #
 # CLAUDERED_HOST is the address to listen on (default 127.0.0.1: this computer only). CLAUDERED_FAMILY=1 is for playing
 # on a home network, set by tools/family.py: accounts have a name instead of an email, nothing is forwarded to the
-# newsletter or logged as analytics, and only private addresses may connect.
+# newsletter or logged as analytics, and only private addresses may connect. CLAUDERED_PROXY=1 is for running behind a
+# reverse proxy (Caddy): the visitor's address is the last one in X-Forwarded-For. Only set it when nobody can get past the proxy.
 #
 # Newsletter: every signup is kept here first, then forwarded to the Levy Street list on Notifuse in the background
 # (NEWSLETTER_URL / NEWSLETTER_WORKSPACE / NEWSLETTER_LIST override the defaults below; its status is in `synced`).
@@ -34,7 +35,7 @@ DB = os.environ.get('CLAUDERED_DB', os.path.join(ROOT, 'data', 'claudered.db'))
 EMAIL = re.compile(r'^[^@\s"<>]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
 NAME = re.compile(r"^[^\W_][\w .'-]{0,18}[^\W_]$")  # family mode: 2-20 letters (any language), digits, spaces, _ . ' -
 SESSION_DAYS, MAX_SAVE = 365, 512 * 1024
-HOST, FAMILY = os.environ.get('CLAUDERED_HOST', '127.0.0.1'), os.environ.get('CLAUDERED_FAMILY') == '1'
+HOST, FAMILY, PROXY = os.environ.get('CLAUDERED_HOST', '127.0.0.1'), os.environ.get('CLAUDERED_FAMILY') == '1', os.environ.get('CLAUDERED_PROXY') == '1'
 NEWSLETTER_URL = os.environ.get('NEWSLETTER_URL', 'https://notifuse.mogged.email/subscribe')
 NEWSLETTER_WORKSPACE = os.environ.get('NEWSLETTER_WORKSPACE', 'levystreet')
 NEWSLETTER_LIST = os.environ.get('NEWSLETTER_LIST', 'levystreetainewsletter')
@@ -84,11 +85,17 @@ def backup_before(db, table, what):
     finally: copy.close()
 
 def connect():
+    """opens the database and brings it up to date. Every change is one transaction and can be repeated; a failure ends the process (rules: CLAUDE.md)"""
     os.makedirs(os.path.dirname(DB), exist_ok=True)
     old = os.path.join(os.path.dirname(DB), 'subscribers.db')  # the first version's file name
     if not os.path.exists(DB) and os.path.exists(old): os.rename(old, DB)
-    db = sqlite3.connect(DB, check_same_thread=False)
-    db.executescript('''
+    db = sqlite3.connect(DB, check_same_thread=False, timeout=30)  # the daily backup holds up writers for as long as the disk takes
+    try: basic_tables(db); db.commit()
+    except BaseException: db.rollback(); raise
+    split_saves_by_edition(db); backup_before(db, 'trades', 'trades'); backup_before(db, 'history', 'history'); trade.prepare(db); return db
+
+def basic_tables(db):
+    db.executescript('''BEGIN IMMEDIATE;
       CREATE TABLE IF NOT EXISTS subscribers (
         email TEXT PRIMARY KEY,   -- lower-cased
         created_at TEXT NOT NULL, -- UTC, ISO 8601
@@ -116,7 +123,6 @@ def connect():
         db.execute('ALTER TABLE subscribers ADD COLUMN synced TEXT')  # newsletter status: NULL = not sent yet, 'ok', or the error
     if 'name' not in [r[1] for r in db.execute('PRAGMA table_info(accounts)')]:
         db.execute('ALTER TABLE accounts ADD COLUMN name TEXT')  # family mode: the name as typed, for the scoreboard (email holds its lower-case form)
-    db.commit(); split_saves_by_edition(db); backup_before(db, 'trades', 'trades'); backup_before(db, 'history', 'history'); trade.prepare(db); return db
 
 BUTTONS, KEY_CODE = ('up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'), re.compile(r'^[A-Za-z0-9]{1,24}$')
 def clean_settings(d):
@@ -334,7 +340,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         d = json.loads(self.rfile.read(n))
         if not isinstance(d, dict): raise ValueError('not an object')
         return d
-    def ip(self): return (not FAMILY and self.headers.get('CF-Connecting-IP')) or self.client_address[0]  # the tunnel passes the visitor's address
+    def ip(self):
+        if PROXY:  # the last entry is the proxy's own; the ones before it are whatever the visitor sent
+            try: return str(ipaddress.ip_address(','.join(self.headers.get_all('X-Forwarded-For', [])).split(',')[-1].strip()))
+            except ValueError: return self.client_address[0]
+        return (not FAMILY and self.headers.get('CF-Connecting-IP')) or self.client_address[0]  # the tunnel passes the visitor's address
     def token(self):
         m = re.match(r'Bearer ([A-Za-z0-9_-]{20,100})$', self.headers.get('Authorization') or '')
         return m and m.group(1)
@@ -592,7 +602,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.command in ('POST', 'PUT') or (len(args) > 1 and str(args[1])[:1] in '45'): super().log_message(fmt, *args)
 
 class Server(http.server.ThreadingHTTPServer):
-    def verify_request(self, request, client):  # family mode has no HTTPS: never answer the internet, even if a router forwards the port
+    def verify_request(self, request, client):  # family mode has no HTTPS of its own: never answer the internet, even if a router forwards the port. This is the direct connection, so behind a proxy it's the proxy's address
         return not FAMILY or ipaddress.ip_address(client[0]).is_private
 
 server = Server((HOST, PORT), Handler)
