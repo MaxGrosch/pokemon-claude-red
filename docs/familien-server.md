@@ -25,6 +25,25 @@ Das Skript zeigt die Adresse für die anderen Geräte an, z. B. `http://192.168.
 - **Standby:** Solange der Server läuft, verhindert das Skript den automatischen Standby. Den Deckel offen lassen.
 - **Anderer Port:** `uv run tools/family.py start --port 9000`
 
+## Als Container
+
+Statt auf dem Laptop kann der Server dauerhaft als Container laufen, z. B. auf einem Raspberry Pi 5 hinter Caddy unter `https://pokemon.home.ma-lindner.de`. Das `Dockerfile` liegt hier, Compose-Datei, Caddy und Update-Befehl in einem anderen Repo.
+
+```sh
+docker build -t claudered .
+docker run -d --name claudered --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --tmpfs /tmp --tmpfs /app/dist-lan:uid=1000,gid=1000 -v /pfad/zu/data:/data -e CLAUDERED_PROXY=1 claudered
+docker exec claudered python3 tools/family.py accounts                  # verwalten wie unten beschrieben
+docker exec -it claudered python3 tools/family.py set-password Anna
+```
+
+- **Daten:** Alles liegt im Ordner, der als `/data` eingebunden ist. Er muss dem Benutzer 1000:1000 gehören. Für den Umzug den Laptop-Server beenden und `data/claudered.db` dorthin kopieren.
+- **`CLAUDERED_PROXY=1`** gehört hinter einen Proxy. Sonst sieht der Server nur dessen Adresse, und alle Geräte teilen sich 8 Live-Verbindungen und die Login-Versuche. Gezählt wird der letzte Eintrag in `X-Forwarded-For`, denn nur den schreibt der Proxy selbst.
+- **Port 8784 dann nicht veröffentlichen.** Wer am Proxy vorbeikommt, könnte sich jede Adresse geben. Caddy erreicht den Container über das gemeinsame Docker-Netz.
+- **Nur im Heimnetz:** Hinter dem Proxy sieht die Sperre für öffentliche Adressen nur noch den Proxy. Fremde fernhalten müssen also Router und Caddy.
+- **Neue Adresse, neuer Browser-Speicher:** Vor dem Wechsel auf jedem Gerät unter der alten Adresse `SICHERN`, danach unter der neuen einloggen. Spielstände ohne Account ziehen nicht mit um.
+- Die Adressen im Startprotokoll gelten im Container nur für ihn selbst.
+
 ## Spielen
 
 1. Im Titelmenü `EINLOGGEN` → `ACCOUNT ANLEGEN`. Name: 2 bis 20 Zeichen, Groß- und Kleinschreibung egal. Passwort: mindestens 8 Zeichen.
@@ -177,9 +196,9 @@ Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängi
 
 ## Bestenliste auf dem Fernseher
 
-`http://<Adresse>:8784/scoreboard` zeigt allen im WLAN **ohne Login** links die Bestenliste, rechts die Karte mit allen, die gerade spielen, und darunter die Neuigkeiten. Der Link steht auch im Titelmenü. Handy und Tablet zeigen dasselbe untereinander, dazu das stärkste Pokémon.
+`http://<Adresse>:8784/scoreboard` (als Container `https://pokemon.home.ma-lindner.de/scoreboard`) zeigt allen im WLAN **ohne Login** links die Bestenliste, rechts die Karte mit allen, die gerade spielen, und darunter die Neuigkeiten. Der Link steht auch im Titelmenü. Handy und Tablet zeigen dasselbe untereinander, dazu das stärkste Pokémon.
 
-- **Am besten:** Laptop per HDMI anschließen und F11 drücken. Der Browser des Fernsehers geht meist auch. Den Bildschirmschoner am Gerät ausschalten, die Seite kann das ohne HTTPS nicht.
+- **Am besten:** Laptop per HDMI anschließen und F11 drücken. Der Browser des Fernsehers geht meist auch. Den Bildschirmschoner am Gerät ausschalten, die Seite tut das nicht.
 - **Oben rechts steht, wie aktuell das Bild ist:** `Live` (Änderungen erscheinen sofort), `Alle 10 s` (ohne Live-Verbindung) oder `Server weg` (Bild wird grau, unten steht die Uhrzeit des Stands).
 - Ab 11 Zeilen blättert die Liste alle 12 Sekunden.
 
@@ -200,7 +219,7 @@ uv run tools/familytest.py                    # prüft den Server mit einer Wegw
 ## Daten und Backup
 
 - Alles liegt in `data/claudered.db` (SQLite). Die Datei entsteht beim ersten Start und wird von Git ignoriert.
-- Der erste Start eines Tages legt eine Kopie in `data/backups/` ab, die letzten 14 bleiben erhalten.
+- Einmal am Tag entsteht eine Kopie in `data/backups/`, beim Start oder im laufenden Betrieb. Die letzten 14 bleiben erhalten. Schlägt das im Betrieb fehl, steht `backup failed` im Protokoll, und der Server versucht es alle 10 Minuten wieder.
 - `before-editions-claudered.db` in diesem Ordner ist der Stand vor der Umstellung auf zwei Editionen. Der erste Start danach legt sie einmalig an.
 - `before-history-claudered.db` ist der Stand vor den automatischen Sicherungen, ebenfalls einmalig.
 - Frühere Stände brauchen im ungünstigsten Fall rund 2,5 MB je Account und Edition, meist viel weniger.
@@ -210,10 +229,10 @@ uv run tools/familytest.py                    # prüft den Server mit einer Wegw
 ## Sicherheit
 
 - Passwörter liegen nur als gesalzener scrypt-Hash in der Datenbank.
-- Es gibt **kein HTTPS**: Im WLAN laufen Passwörter unverschlüsselt. Keine Passwörter nehmen, die ihr woanders nutzt.
-- Keine Portfreigabe im Router einrichten. Zusätzlich lehnt der Server Verbindungen von öffentlichen Adressen ab.
+- **HTTPS** gibt es nur [als Container](#als-container) hinter Caddy. Auf dem Laptop laufen Passwörter unverschlüsselt durchs WLAN: Keine nehmen, die ihr woanders nutzt.
+- Keine Portfreigabe im Router einrichten. Zusätzlich lehnt der Server direkte Verbindungen von öffentlichen Adressen ab.
 - Newsletter und Statistik des Originals sind abgeschaltet, es wird nichts nach außen gesendet.
-- Manche Browser erlauben Gamepads nur über HTTPS. Am Laptop selbst klappt es über `http://localhost:8784`.
+- Manche Browser erlauben Gamepads nur über HTTPS. Als Container geht das auf jedem Gerät, sonst nur am Laptop selbst über `http://localhost:8784`.
 
 ## Nach einem Update des Spiels
 

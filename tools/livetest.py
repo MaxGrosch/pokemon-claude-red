@@ -99,10 +99,10 @@ class Alone(unittest.TestCase):
 
 class WS:
     """a browser's end of a WebSocket"""
-    def __init__(self, port, hello, origin=True, host='127.0.0.1'):
+    def __init__(self, port, hello, origin=True, host='127.0.0.1', headers=''):
         self.s = socket.create_connection(('127.0.0.1', port), 5, (host, 0))  # host: this browser's own address
         self.buf = b''; self.msgs = []; o = f'http://127.0.0.1:{port}' if origin is True else origin
-        self.s.sendall((f'GET /api/live/ws HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\n' + (f'Origin: {o}\r\n' if o else '') + '\r\n').encode())
+        self.s.sendall((f'GET /api/live/ws HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\n' + (f'Origin: {o}\r\n' if o else '') + headers + '\r\n').encode())
         while b'\r\n\r\n' not in self.buf: self.fill()
         head, self.buf = self.buf.split(b'\r\n\r\n', 1); self.code = int(head.split()[1])
         if self.code == 101 and hello: self.send(hello)

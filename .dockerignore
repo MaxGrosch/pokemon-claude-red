@@ -1,0 +1,12 @@
+# only what the server needs; everything else (.git, data/ with the database, dist/ ...) stays out
+*
+!index.html
+!src/
+!tools/
+
+# and never these, wherever they turn up (src/data/ is part of the game)
+**/*.db
+**/*.db-*
+**/.git
+**/__pycache__
+**/node_modules

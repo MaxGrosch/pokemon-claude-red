@@ -11,12 +11,14 @@ TOOLS = Path(__file__).resolve().parent
 open_url = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
 
 
-class Family(unittest.TestCase):
+class Server(unittest.TestCase):
+    more = {}  # environment
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.db = Path(cls.tmp.name) / 'data' / 'test.db'
-        cls.env = {**os.environ, 'CLAUDERED_DB': str(cls.db)}
+        cls.env = {**{k: v for k, v in os.environ.items() if k != 'CLAUDERED_PROXY'}, 'CLAUDERED_DB': str(cls.db), **cls.more}
         with socket.socket() as s: s.bind(('127.0.0.1', 0)); cls.port = s.getsockname()[1]
         cls.up()
 
@@ -46,6 +48,8 @@ class Family(unittest.TestCase):
 
     def signup(self, name, pw='geheim123'): return self.api('account/signup', {'email': name, 'password': pw, 'updates': True})
 
+
+class Family(Server):
     def test_names(self):
         code, r = self.signup('  Jörg  Peter ')
         self.assertEqual((code, r['email'], r['id']), (200, 'Jörg Peter', 'jörg peter'))
@@ -114,9 +118,29 @@ class Family(unittest.TestCase):
         kept = path.parent / 'backups' / 'before-editions-old.db'; self.assertEqual(read(kept), before); self.assertEqual(kept.stat().st_mode & 0o077, 0)
         stamp = kept.stat().st_mtime_ns; self.assertEqual(run(path).returncode, 0); self.assertEqual(kept.stat().st_mtime_ns, stamp, 'the second start changes nothing'); self.assertEqual(len(read(path)), 5)
         path = old('empty', 0); self.assertEqual(run(path).returncode, 0); self.assertEqual(read(path), [])
+        # databases from before the newsletter status, the names and the trades, each start again and again
+        db = sqlite3.connect(path); db.executescript('DROP TABLE subscribers; CREATE TABLE subscribers (email TEXT PRIMARY KEY, created_at TEXT NOT NULL, source TEXT, referrer TEXT, consent TEXT); DROP TABLE trades; DROP TABLE played; DROP TABLE history'); db.close()
+        schema = lambda: read(path, 'SELECT type, name, sql FROM sqlite_master ORDER BY name'); self.assertEqual(run(path).returncode, 0); first = schema(); self.assertEqual(run(path).returncode, 0); self.assertEqual(schema(), first)
+        self.assertLessEqual({'subscribers', 'trades', 'played', 'history'}, {n for _, n, _ in first}); self.assertIn('synced', [c[1] for c in read(path, 'PRAGMA table_info(subscribers)')])
         # something goes wrong half way: a view that needs the old table makes the rename fail
         path = old('broken', 3); before = read(path); db = sqlite3.connect(path); db.execute('CREATE VIEW v AS SELECT nowhere FROM saves'); db.commit(); db.close()
         r = run(path); self.assertNotEqual(r.returncode, 0); self.assertIn('Nothing was changed', r.stderr); self.assertEqual(read(path), before, 'nothing is lost'); self.assertEqual(read(path, "SELECT name FROM sqlite_master WHERE name = 'saves_new'"), [])
+        self.assertNotEqual(self.refuses(path), 0)
+
+    def refuses(self, path):
+        """→ the exit code of a server that must not start with this database"""
+        with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
+        r = subprocess.run([sys.executable, TOOLS / 'family.py', 'start', '--port', str(port)], env={**self.env, 'CLAUDERED_DB': str(path)}, capture_output=True, text=True, timeout=20); self.assertNotIn('serving', r.stdout); return r.returncode
+
+    def test_a_failed_migration_changes_nothing(self):
+        """each step is all or nothing: views in the way make the last statement of a step fail"""
+        for i, (before, view, absent) in enumerate((('CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw TEXT NOT NULL, created_at TEXT NOT NULL, source TEXT)', 'events', 'sessions'), ('', 'history', 'trades'))):
+            path = Path(self.tmp.name) / f'half{i}' / 'old.db'; path.parent.mkdir(); db = sqlite3.connect(path); db.executescript(before + f'; CREATE VIEW {view} AS SELECT 1 AS x'); db.close()
+            self.assertNotEqual(self.refuses(path), 0); db = sqlite3.connect(path); names = {r[0] for r in db.execute('SELECT name FROM sqlite_master')}; self.assertIn(view, names); self.assertNotIn(absent, names)
+            db.execute(f'DROP VIEW {view}'); db.commit(); db.close(); self.assertEqual(subprocess.run([sys.executable, TOOLS / 'family.py', 'accounts'], env={**self.env, 'CLAUDERED_DB': str(path)}, capture_output=True).returncode, 0, 'and the next start does all of it')
+
+    def test_without_a_proxy_the_header_counts_for_nothing(self):
+        self.assertEqual(crowd(self, [f'10.0.0.{i}' for i in range(9)], host='127.0.0.77'), ['welcome'] * 8 + ['error'], 'nine names, one device')
 
     def test_trading_with_your_other_edition(self):
         t = self.signup('Tausch')[1]['token']; mon = lambda sp, **more: {'species': sp, 'level': 30, 'exp': 22260, 'hp': 5, 'dv': {'atk': 1, 'def': 2, 'spd': 3, 'spc': 4}, 'moves': [], **more}
@@ -261,6 +285,47 @@ class Family(unittest.TestCase):
 
     def test_second_start_explains_itself(self):
         r = self.cli('start', '--port', str(self.port)); self.assertNotEqual(r.returncode, 0); self.assertIn('already running', r.stderr)
+
+
+def crowd(test, forwarded, host='127.0.0.1'):
+    """scoreboards that connect one after another and stay, each with its X-Forwarded-For → the first answer of each"""
+    from livetest import WS
+    out, all_ = [], []
+    try:
+        for ip in forwarded:
+            w = WS(test.port, {'t': 'watch', 'v': 1}, host=host, headers=f'X-Forwarded-For: {ip}\r\n'); all_.append(w); w.s.settimeout(5); out.append(json.loads(w.frame()[1])[0]['t'])
+    finally: [w.close() for w in all_]
+    return out
+
+
+class Container(Server):
+    """behind a proxy and up for weeks"""
+    more = {'CLAUDERED_PROXY': '1', 'CLAUDERED_BACKUP_CHECK': '0.2'}
+
+    def test_every_device_counts_for_itself(self):
+        self.signup('Proxy'); login = lambda ip: self.api('account/login', {'email': 'proxy', 'password': 'falsch123'}, headers={'X-Forwarded-For': ip})[0]
+        self.assertEqual([login('192.168.1.10') for _ in range(11)], [401] * 10 + [429]); self.assertEqual(login('192.168.1.11'), 401)
+        self.assertEqual(login('192.168.1.12, 192.168.1.10'), 429, 'the last entry is the one the proxy wrote'); self.assertEqual(login('192.168.1.10, fd00::12'), 401)
+
+    def test_a_header_that_makes_no_sense(self):
+        board = lambda ip=None: self.api('scoreboard', headers={'X-Forwarded-For': ip} if ip is not None else None)[0]
+        self.assertEqual({board(('', 'quatsch', '1.2.3', '10.0.0.1:80', '10.0.0.1,', '999.1.1.1')[i % 6]) for i in range(120)}, {200}); self.assertEqual(board(), 429, 'they all counted for the direct connection'); self.assertEqual(board('10.0.0.1'), 200)
+
+    def test_a_full_house(self):
+        self.assertEqual(crowd(self, [f'192.168.2.{i}' for i in range(12)]), ['welcome'] * 12); self.assertEqual(crowd(self, ['192.168.3.1'] * 9), ['welcome'] * 8 + ['error'])
+
+    def test_a_backup_every_day(self):
+        folder = self.db.parent / 'backups'; folder.mkdir(exist_ok=True); log = lambda: Path(self.log.name).read_text()
+        def until(what, secs=10):
+            end = time.time() + secs
+            while not what() and time.time() < end: time.sleep(0.05)
+            self.assertTrue(what(), log())
+        daily = lambda: sorted(p.name for p in folder.glob('test-*.db')); until(daily); today = folder / daily()[-1]
+        self.signup('Backup'); others = ['before-history-test.db', 'update-2020-01-01.db']; [(folder / n).write_text('x') for n in others + [f'test-2020-01-{i:02}.db' for i in range(1, 21)]]
+        today.unlink(); until(today.exists); until(lambda: len(daily()) == 14); self.assertEqual(daily(), [f'test-2020-01-{i:02}.db' for i in range(8, 21)] + [today.name]); self.assertTrue(all((folder / n).exists() for n in others))
+        db = sqlite3.connect(today); self.assertEqual(db.execute("SELECT COUNT(*) FROM accounts WHERE email = 'backup'").fetchone()[0], 1, 'as it was a moment ago'); db.close(); self.assertEqual(today.stat().st_mode & 0o077, 0)
+        away = folder.with_name('away'); self.assertNotIn('backup failed', log()); folder.rename(away); folder.write_text('in the way'); until(lambda: 'backup failed' in log())
+        self.assertEqual(self.api('hits')[0], 200, 'the server goes on'); folder.unlink(); until(lambda: len(daily()) == 1)
 
 
 if __name__ == '__main__':

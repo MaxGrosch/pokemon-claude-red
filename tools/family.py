@@ -11,15 +11,16 @@
   uv run tools/family.py set-password <name>    for a forgotten password
 
 Needs nothing but uv: no Node, no packages, no internet. Accounts and saves live in data/claudered.db, which is created
-on the first start; each day's first start keeps a copy in data/backups/. The server itself is tools/serve.py.
+on the first start; once a day, at the start or while it runs, a copy goes to data/backups/. The server itself is tools/serve.py.
 """
-import argparse, datetime, hashlib, ipaddress, json, os, re, runpy, shutil, signal, socket, sqlite3, subprocess, sys
+import argparse, datetime, hashlib, ipaddress, json, os, re, runpy, shutil, signal, socket, sqlite3, subprocess, sys, threading, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / 'dist-lan'  # generated, git-ignored; only this folder is served, never the repository with the database
 DB = Path(os.environ.get('CLAUDERED_DB', ROOT / 'data' / 'claudered.db'))
 KEEP_BACKUPS = 14
+BACKUP_CHECK = float(os.environ.get('CLAUDERED_BACKUP_CHECK', 600))  # seconds between two looks whether today's copy is there; the tests don't wait that long
 
 
 def build():
@@ -40,11 +41,12 @@ def build():
     (WEB / 'scoreboard.html').write_text(page, 'utf-8')
 
 
-def backup():
-    """check the database, then copy it once a day (SQLite's own backup, safe at any moment)"""
-    if not DB.exists(): return
-    folder = DB.parent / 'backups'
-    target = folder / f'{DB.stem}-{datetime.date.today():%Y-%m-%d}.db'
+def todays_copy(): return DB.parent / 'backups' / f'{DB.stem}-{datetime.date.today():%Y-%m-%d}.db'
+
+
+def copy_database():
+    """check the database, then copy it once a day (SQLite's own backup, safe at any moment). Raises when something is wrong"""
+    target = todays_copy(); folder = target.parent
     src = sqlite3.connect(DB)
     try:
         if src.execute('PRAGMA quick_check').fetchone()[0] != 'ok': raise sqlite3.DatabaseError('quick_check failed')
@@ -55,10 +57,25 @@ def backup():
             try: src.backup(dst)
             finally: dst.close()
             part.replace(target)
-    except sqlite3.DatabaseError as e:
-        sys.exit(f'The database {DB} is damaged ({e}).\nMove it away and copy the newest file from {folder} in its place.')
     finally: src.close()
-    for old in sorted(folder.glob(f'{DB.stem}-*.db'))[:-KEEP_BACKUPS]: old.unlink()
+    for old in sorted(folder.glob(f'{DB.stem}-*.db'))[:-KEEP_BACKUPS]: old.unlink()  # only the daily ones: before-*.db and update-*.db stay
+
+
+def backup():
+    """at the start: a damaged database stops it"""
+    if not DB.exists(): return
+    try: copy_database()
+    except sqlite3.DatabaseError as e:
+        sys.exit(f'The database {DB} is damaged ({e}).\nMove it away and copy the newest file from {DB.parent / "backups"} in its place.')
+
+
+def backup_daily():
+    """while the server runs, which may be for weeks. Has its own connection; whatever goes wrong is logged and tried again, the game goes on"""
+    while True:
+        time.sleep(BACKUP_CHECK)
+        try:
+            if DB.exists() and not todays_copy().exists(): copy_database(); print(f'backup: {todays_copy()}', flush=True)
+        except Exception as e: print(f'backup failed, next try in {BACKUP_CHECK:g} s: {e!r}', file=sys.stderr, flush=True)
 
 
 def lan():
@@ -88,6 +105,7 @@ def stay_awake():
 
 
 def start(port):
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # stop as cleanly as with Ctrl+C, also when a shell started it with & and SIGINT is ignored. First of all: as a container's process 1 it would otherwise not be stopped by SIGTERM at all
     with socket.socket() as s:  # find out before building, and say so in plain words
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try: s.bind(('0.0.0.0', port))
@@ -104,7 +122,7 @@ def start(port):
     if firewall_on(): print(f'\n  The firewall is on. If other devices get no answer, run once:\n    sudo ufw allow from {net or "192.168.0.0/16"} to any port {port} proto tcp')
     print('\n  Ctrl+C stops the server. Accounts and saves are kept.\n', flush=True)
     os.environ['CLAUDERED_HOST'] = '0.0.0.0'
-    signal.signal(signal.SIGTERM, signal.default_int_handler)  # stop as cleanly as with Ctrl+C, also when a shell started it with & and SIGINT is ignored
+    threading.Thread(target=backup_daily, daemon=True).start()
     serve(str(port), str(WEB))
 
 

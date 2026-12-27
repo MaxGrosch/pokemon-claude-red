@@ -34,11 +34,10 @@ def outdated(db, account, edition, save):
 
 
 def prepare(db):
-    """creates the tables. Databases from before `played` learn it from their saves, in one step: a table that's there is a filled one"""
-    db.executescript(TABLES + history.TABLE)
-    if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'played'").fetchone(): return
-    db.execute('BEGIN IMMEDIATE')
+    """creates the tables, all in one step. Databases from before `played` learn it from their saves: a table that's there is a filled one"""
     try:
+        db.executescript('BEGIN IMMEDIATE;' + TABLES + history.TABLE)
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'played'").fetchone(): return db.commit()
         db.execute(PLAYED)
         for account, edition, data in db.execute('SELECT account, edition, data FROM saves').fetchall():
             try: save = json.loads(data).get('save')
