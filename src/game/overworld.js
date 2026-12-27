@@ -106,6 +106,8 @@
       this.startQueued = false;
       if (G.glitch) G.glitch.onMapLoad(this.map); // wild data RAM + a trainer script left waiting (src/game/glitches.js)
     }
+    // where only a swimmer can be; bridges and docks can be walked on
+    onWater() { const p = this.player; return !!this.map.isWater(p.x, p.y) && !this.map.passable(p.x, p.y); }
     spawnActors() {
       const S = G.state;
       this.actors = [];
