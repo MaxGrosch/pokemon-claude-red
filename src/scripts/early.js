@@ -526,7 +526,7 @@
       CERULEANBADGEHOUSE_MIDDLE_AGED_MAN: function* () {
         yield* S.say('CeruleanBadgeHouseMiddleAgedManText');
         for (;;) {
-          const r = yield* menuWithText('CeruleanBadgeHouseMiddleAgedManWhichBadgeText', BADGES, { x: 184, y: -4, w: 130 }); // B = CANCEL
+          const r = yield* menuWithText('CeruleanBadgeHouseMiddleAgedManWhichBadgeText', BADGES.map(b => G.itemName(b)), { x: 184, y: -4, w: 130 }); // B = CANCEL
           if (r < 0 || r >= BADGES.length) break;
           const n = BADGES[r].replace('BADGE', '');
           yield* S.say('CeruleanBadgeHouse' + n[0] + n.slice(1).toLowerCase() + 'BadgeText');

@@ -2,8 +2,13 @@
 
 **Zielgruppe:** Coding Agent · **Basis:** `6807df3` (`main`) · **Branch:** `feature/gehorsam`
 **Nutzung:** privat, im Familienkreis, über den Heimserver (`tools/family.py`)
-**Status:** wartet auf Freigabe
+**Status:** umgesetzt
 **Merge:** nach Freigabe per Squash, also ein Commit auf `main`
+
+Abweichungen bei der Umsetzung:
+- Das Menü im Ordenhaus zeigte die Orden englisch an. Jetzt heißen sie dort wie in den Dialogen.
+- `pvpfuzz.js` lässt einen Spieler mit allen Orden gegen einen ohne antreten. Vorher wäre ein Wurf im Link-Kampf nicht aufgefallen.
+- Bei der Gegenprobe „auch unter der Grenze würfeln“ zeigte sich der erste Test als zu schwach. Er zählt jetzt die Würfe einer Attacke, die selbst keinen braucht.
 
 ## 1. Ziel
 
