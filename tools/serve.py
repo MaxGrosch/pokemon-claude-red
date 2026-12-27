@@ -407,7 +407,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
             if not ed: return self.reply(400, {'ok': False, 'error': 'unknown edition'})
             if not allow(('history', acc), 300, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
-            with lock: found, at = history.rows(db, acc, ed), saves.current(db, acc, ed)[1]
+            with lock: now, at = saves.current(db, acc, ed); found = history.rows(db, acc, ed, now)
             return self.reply(200, {'ok': True, 'states': found, 'updatedAt': at})
         if path == '/api/settings':
             acc = self.account()

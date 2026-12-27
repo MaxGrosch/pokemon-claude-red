@@ -85,7 +85,7 @@
     G.engine.pop(sc);
     return ok;
   }
-  G.saveTransfer = { validSave, confirmImport };
+  G.saveTransfer = { validSave, confirmImport, summary, backdrop };
   // boot: #importsave=... link
   G.saveImportLanding = function () {
     const h = String((typeof location !== 'undefined' && location.hash) || '');

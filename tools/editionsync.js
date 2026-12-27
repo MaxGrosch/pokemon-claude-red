@@ -23,7 +23,7 @@ let srv;
     p.on('pageerror', e => errors.push(String(e)));
     const d = { p, ctx };
     d.open = async () => { await p.goto(U); await p.waitForFunction(() => window.G && G.engine.top()); await p.waitForTimeout(400);
-      await p.evaluate(() => { window.said = []; const say = G.say, ask = G.ask; G.say = function* (t) { said.push(t); }; G.ask = function* (t) { said.push(t); return window.answer !== false; }; window.realSay = say;
+      await p.evaluate(() => { window.said = []; const say = G.say, ask = G.ask; G.say = function* (t) { said.push(t); }; G.ask = function* (t) { said.push(t); return window.answer !== false; }; const choose = G.choose; G.choose = function* (l, o) { return Array.isArray(l[0]) ? (said.push(l.join(' / ')), window.answer === false ? 1 : 0) : yield* choose(l, o); }; window.realSay = say;
         window.run = gen => new Promise((res, rej) => G.spawnScript((function* () { try { res(yield* gen); } catch (e) { rej(e); } })(), 'test')); }); };
     d.run = (f, a) => { let h; const at = new Error('hangs: ' + String(f).slice(0, 90)); return Promise.race([p.evaluate(f, a), new Promise((_, no) => { h = setTimeout(() => no(at), 12000); })]).finally(() => clearTimeout(h)); };
     // choose rows of the menus a script opens, by text
@@ -52,8 +52,8 @@ let srv;
   let told = await phone.login('Max'); same(await phone.has(), ['MAXR', 'MAXB'], 'the login brings both'); ok(/^Willkommen zurück/.test(told) && !/nicht erreichbar/.test(told), told);
   await phone.save('MAXR2'); await pc.open(); await pc.p.waitForTimeout(500); same(await pc.has(), ['MAXR2', 'MAXB'], 'progress on the phone reaches the PC, also for the edition not on the screen');
   // both devices play on: asked before anything is replaced, and only that edition
-  await phone.edition('blue'); await phone.save('PHONE'); await pc.run(() => { answer = false; }); told = await pc.save('PC'); ok(/BLAUE EDITION/.test(told), told); same(await server('Max'), ['MAXR2', 'PHONE'], 'no: the account keeps its save');
-  await pc.run(() => { answer = true; }); await pc.save('PC'); same(await server('Max'), ['MAXR2', 'PC'], 'yes: replaced');
+  await phone.edition('blue'); await phone.save('PHONE'); await pc.run(() => { answer = false; window.old = true; }); pc.save('PC').catch(() => {}); await pc.p.waitForFunction(() => !window.old && window.G && G.ow && G.state); same(await pc.p.evaluate(() => [G.edition.current(), G.state.name]), ['blue', 'PHONE'], "the other one: this device goes on with it"); same(await server('Max'), ['MAXR2', 'PHONE'], 'and the account keeps it');
+  await phone.save('PHONE2'); await pc.open(); await pc.p.waitForTimeout(400); await phone.save('PHONE3'); told = await pc.save('PC'); ok(/Welcher Stand gilt.*PC, .*PHONE3, /.test(told), told); same(await server('Max'), ['MAXR2', 'PC'], 'this one: replaced');
 
   // ---- two players take turns in one browser
   told = await pc.logout(); same(await pc.has(), [null, null], 'logging out takes both along'); ok(/sicher im Account/.test(told), told);
@@ -67,8 +67,8 @@ let srv;
   told = await pc.save('MAXR3'); ok(/nicht erreichbar/.test(told), told); await pc.edition('blue'); same(await pc.has(), ['MAXR3', 'PC'], 'switching works offline'); await pc.save('PC3');
   told = await pc.logout(); ok(/wartet hier/.test(told), told); same(await pc.has(), [null, null], 'both are set aside'); await up();
   await pc.login('Anna'); same(await pc.has(), ['ANNAR', 'ANNAB'], 'Anna can play meanwhile'); await pc.logout();
-  told = await pc.login('Max'); same(await pc.has(), ['MAXR3', 'PC3'], 'both come back'); ok(/ROTE EDITION/.test(told) && /BLAUE EDITION/.test(told), told);
-  await pc.save('PC4'); same(await server('Max'), ['MAXR2', 'PC4'], 'BLUE is sent'); await pc.logout(); same(await server('Max'), ['MAXR3', 'PC4'], 'RED goes along with the logout, though BLUE was on the screen');
+  told = await pc.login('Max'); same(await pc.has(), ['MAXR3', 'PC3'], 'both come back'); ok(/ROTE EDITION/.test(told) && /BLAUE EDITION/.test(told), told); same(await server('Max'), ['MAXR3', 'PC3'], 'and go to the account by themselves');
+  await pc.save('PC4'); same(await server('Max'), ['MAXR3', 'PC4'], 'BLUE is sent'); await pc.edition('red'); await pc.offline('MAXR3'); await pc.edition('blue'); await pc.logout(); same(await server('Max'), ['MAXR3', 'PC4'], 'RED goes along with the logout, though BLUE was on the screen');
 
   // ---- games from before the login, and other people's
   const tab = await device(); await tab.offline('GAST'); await tab.edition('blue'); await tab.offline('GASTB');

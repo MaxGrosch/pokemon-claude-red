@@ -61,9 +61,9 @@ def traded(db, account, edition, data, now=None):
     copy(db, account, edition, 'trade', data, now)
 
 
-def rows(db, account, edition):
-    """what there is to go back to, newest first, without the saves themselves. The same state isn't listed twice"""
-    out, seen = [], []
+def rows(db, account, edition, now=None):
+    """what there is to go back to, newest first, without the saves themselves. The same state isn't listed twice, nor is the one the account holds (now)"""
+    out, seen = [], [progress(now['save'])] if isinstance(now, dict) and isinstance(now.get('save'), dict) else []
     for id_, kind, data, at in db.execute(f'SELECT id, kind, data, at FROM history WHERE {OF} ORDER BY at DESC, id DESC', (account, edition)):
         save = json.loads(data)['save']; p = progress(save)
         if p in seen: continue

@@ -97,6 +97,7 @@
   class StaticBox { constructor(str) { this.tb = new TextBox(str, { still: true }); this.tb.chars = 9999; this.tb.page = this.tb.pages.length - 1; this.tickBehind = false; } update() {} draw(s) { this.tb.draw(s); } }
 
   // ---------------- Choice menu ----------------
+  // a row is a text, or several in columns: opts.cols says where each starts
   class Menu {
     constructor(items, opts) {
       opts = opts || {};
@@ -136,7 +137,7 @@
       frame(s, this.x, this.y, this.w, this.h, this.opts.theme);
       for (let k = 0; k < this.rows; k++) {
         const i = this.top + k;
-        text(s, G.label(this.items[i]), this.x + 18, this.y + 8 + k * 15);
+        [].concat(this.items[i]).forEach((c, j) => text(s, G.label(c), this.x + 18 + (j ? this.opts.cols[j] : 0), this.y + 8 + k * 15));
         if (i === this.sel) cursor(s, this.x + 8, this.y + 8 + k * 15);
       }
       const ax = this.x + this.w - 14, blink = Math.floor(G.frame / 20) % 2;
