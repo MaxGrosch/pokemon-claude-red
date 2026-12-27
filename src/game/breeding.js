@@ -17,8 +17,12 @@
     CATERPIE: 15, WEEDLE: 15, PIDGEY: 15, RATTATA: 15, SPEAROW: 15, ZUBAT: 15, GEODUDE: 15,
     ONIX: 25, HITMONLEE: 25, HITMONCHAN: 25, MR_MIME: 25, SCYTHER: 25, JYNX: 25, ELECTABUZZ: 25, MAGMAR: 25, PINSIR: 25,
     OMANYTE: 30, KABUTO: 30, EEVEE: 35, AERODACTYL: 35, CHANSEY: 40, LAPRAS: 40, SNORLAX: 40, DRATINI: 40,
+    MEW: 80, // 120 in the original
   };
-  const NO_EGGS = new Set(['ARTICUNO', 'ZAPDOS', 'MOLTRES', 'MEWTWO', 'MEW', 'DITTO']);
+  const NO_EGGS = new Set(['ARTICUNO', 'ZAPDOS', 'MOLTRES', 'MEW', 'DITTO']);
+  // One egg per save, and not of its own kind. MEW doesn't evolve into MEWTWO, so the evolutions know nothing of this.
+  // The flag is set when the egg is taken, not when it's laid: who fetches the POKéMON early gets no egg and may try again.
+  const ONCE = { MEWTWO: { child: 'MEW', flag: 'EVENT_GOT_MEW_EGG' } };
 
   // ---------------- rules ----------------
   let pre = null; // species → what it evolves from, read off the evolutions
@@ -27,11 +31,21 @@
     while (pre[sp]) sp = pre[sp];
     return sp;
   }
-  const canBreed = m => !m.isEgg && !m.sp.glitch && !NO_EGGS.has(m.species);
+  const childOf = sp => ONCE[sp] ? ONCE[sp].child : baseForm(sp);
+  // why there will be no egg: 'never', 'again' (it had its one), or null when there will. One from the EXTRAS menu can't have
+  // the only egg: what hatches would never count
+  function refusal(m) {
+    if (m.isEgg || m.sp.glitch || NO_EGGS.has(m.species)) return 'never';
+    const o = ONCE[m.species];
+    return !o ? null : m.extra ? 'never' : G.flag(o.flag) ? 'again' : null;
+  }
+  const canBreed = m => !refusal(m);
+  const onlyOne = e => Object.values(ONCE).find(o => o.child === e.species); // e: an egg, also as saved
+  function taken(e) { const o = onlyOne(e); if (o) G.setFlag(o.flag); }
   const hatchSteps = sp => (OTHER_CYCLES[baseForm(sp)] || CYCLES) * CYCLE;
   // DEFENSE and SPECIAL come from the parent, the other DVs are rolled. A POKéMON from the EXTRAS menu passes its mark on.
   function makeEgg(parent) {
-    const roll = () => Math.floor(Math.random() * 16), sp = baseForm(parent.species);
+    const roll = () => Math.floor(Math.random() * 16), sp = childOf(parent.species);
     const m = new G.Mon(sp, HATCH_LEVEL, { dvs: { atk: roll(), def: parent.dv.def, spd: roll(), spc: parent.dv.spc }, extra: parent.extra });
     m.egg = hatchSteps(sp); m.hp = 0;
     return m;
@@ -102,5 +116,5 @@
   }
   G.hatchEggs = function* () { for (const m of G.state.party.slice()) if (m.isEgg && m.egg <= 0) yield* hatch(m); };
 
-  G.breeding = { EGG_READY, PRICE, HATCH_LEVEL, baseForm, canBreed, hatchSteps, makeEgg, hint, validEgg, validBreeder, ready };
+  G.breeding = { EGG_READY, PRICE, HATCH_LEVEL, baseForm, refusal, canBreed, onlyOne, taken, hatchSteps, makeEgg, hint, validEgg, validBreeder, ready };
 })(window.G);
