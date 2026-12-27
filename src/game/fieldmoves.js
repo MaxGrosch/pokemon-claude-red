@@ -311,7 +311,7 @@
     const tx = b.x + dx, ty = b.y + dy;
     const lbl = ow.map.label(tx, ty);
     if (!(ow.map.passable(tx, ty) || lbl === 'hole') || ow.actorAt(tx, ty)) return false;
-    b.startMove(dir, 1); G.sfx && G.sfx('boulder');
+    b.startMove(dir, 1); ow.moved = true; G.sfx && G.sfx('boulder');
     G.spawnScript((function* () {
       ow.locks++;
       while (b.moving) { yield; }

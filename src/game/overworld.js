@@ -85,6 +85,7 @@
       if (this.map.outdoor) { S.lastOutdoor = name; S.visited = S.visited || {}; if (G.FLY_SPOTS && G.FLY_SPOTS[name]) S.visited[name] = true; }
       if (this.prevMapName !== name) { const pm = this.prevMapName && G.maps.cache[this.prevMapName]; if (pm && pm.overrides && (Object.keys(pm.overrides).length || (pm.passOverride && Object.keys(pm.passOverride).length))) { pm.overrides = {}; pm.passOverride = {}; delete MR.cache[pm.name]; } if (this.map.outdoor) { this.strength = false; this.flashed = false; } } // FLASH and STRENGTH last until you're back outside, not just to the next floor
       this.prevMapName = name;
+      this.moved = false; // no boulder here is anywhere but in its place (src/game/autosave.js)
       this.autoPath = null;
       this.arrived = null; // set by doWarp: the way we came through a door or stairs, until the first step
       if (!this.player) this.player = new Actor({ sprite: 'red', isPlayer: true });
@@ -213,6 +214,7 @@
       } else this.lockIdle = 0;
       if (!focused || this.locks > 0 || G.scriptRunning) { this.startQueued = false; return; } // a warp or cutscene took the step
       if (p.moving) { if (G.input.pressed.start) this.startQueued = true; return; }
+      if (G.autosave) G.autosave.tick(); // the one safe moment: standing in the world, nothing else going on
       const I = G.input, Pt = G.pointer;
       const noStart = G.glitch && G.glitch.blocked(); // spotted by a trainer you escaped from: START and talking are off
       // mouse / touch: click a tile to walk there (or up to a person/sign/object and interact); right click = START

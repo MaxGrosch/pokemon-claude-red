@@ -131,7 +131,7 @@
   .acct-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   #acct-skip { flex: none; border: 0; background: none; color: #8a83a8; font: 600 13px/1 ui-sans-serif, system-ui, sans-serif; padding: 6px 0 6px 8px; cursor: pointer; }
   #cloud-toast { position: fixed; z-index: 30; left: 50%; top: 54px; transform: translate(-50%, -8px); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
-    padding: 8px 14px; border-radius: 18px; background: #17152c; border: 1px solid #2f2950; color: #5fd3b0; font: 600 13px/1 ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }
+    padding: 8px 14px; border-radius: 18px; background: #17152c; border: 1px solid #2f2950; color: #5fd3b0; font: 600 13px/1.3 ui-sans-serif, system-ui, sans-serif; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; text-align: center; }
   #cloud-toast.show { opacity: 1; transform: translate(-50%, 0); }
   /* what the canvas shows, in words: for screen readers and search engines (the game itself is pixels) */
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -297,6 +297,7 @@
 <script src="src/game/live.js"></script>
 <script src="src/game/lounge.js"></script>
 <script src="src/game/extras.js"></script>
+<script src="src/game/autosave.js"></script>
 <script src="src/game/follower.js"></script>
 <script src="src/game/wtp.js"></script>
 <script src="src/game/savetransfer.js"></script>

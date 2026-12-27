@@ -4,7 +4,9 @@ A browser never sends a POKéMON, only which save, which version of it and which
 stored POKéMON from one save to the other, so nothing about it can change or get lost on the way, and none is ever there twice.
 Used by tools/serve.py for trades with your own other edition and for live trades. Plan: docs/plans/editionstausch.md
 """
-import json, secrets, time
+import json
+import history
+from history import game, stamp, swaps
 
 ZONE = 'SocialZone'
 TABLES = '''
@@ -17,22 +19,6 @@ TABLES = '''
 PLAYED = '''CREATE TABLE played (  -- how many trades each game has been through. Its save can be replaced by a NEW GAME, this stays
   account INTEGER NOT NULL, edition TEXT NOT NULL, game TEXT NOT NULL, swaps INTEGER NOT NULL, PRIMARY KEY (account, edition, game))'''
 checkpoint = lambda where: None  # the tests stop the server here
-
-
-def stamp():
-    """a save's version. Unique, so two saves in one second never look alike"""
-    return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()) + '.' + secrets.token_hex(3)
-
-
-def swaps(save):
-    """how many trades this save has been through; only swap() counts it up"""
-    n = save.get('swaps')
-    return n if type(n) is int and n > 0 else 0
-
-
-def game(save):
-    """which adventure a save belongs to: a NEW GAME in the same edition is another one"""
-    return json.dumps([save.get('trainerId'), save.get('name')])
 
 
 def note(db, account, edition, save):
@@ -49,7 +35,7 @@ def outdated(db, account, edition, save):
 
 def prepare(db):
     """creates the tables. Databases from before `played` learn it from their saves, in one step: a table that's there is a filled one"""
-    db.executescript(TABLES)
+    db.executescript(TABLES + history.TABLE)
     if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'played'").fetchone(): return
     db.execute('BEGIN IMMEDIATE')
     try:
@@ -109,6 +95,7 @@ def swap(db, op, a, b):
         for side, data in ((a, da), (b, dbb)):
             data['save']['swaps'] = swaps(data['save']) + 1; note(db, side['account'], side['edition'], data['save'])
             db.execute('UPDATE saves SET data = ?, updated_at = ? WHERE account = ? AND edition = ?', (json.dumps(data), stamp(), side['account'], side['edition'])); checkpoint('saved')
+            history.traded(db, side['account'], side['edition'], data); checkpoint('copied')
             db.execute('DELETE FROM opened WHERE account = ? AND edition = ?', (side['account'], side['edition']))
         db.execute('INSERT INTO trades VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (op, stamp()[:20], a['account'], a['edition'], json.dumps(ma), b['account'], b['edition'], json.dumps(mb))); checkpoint('noted')
         db.commit(); checkpoint('done')

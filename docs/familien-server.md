@@ -28,12 +28,36 @@ Das Skript zeigt die Adresse für die anderen Geräte an, z. B. `http://192.168.
 ## Spielen
 
 1. Im Titelmenü `EINLOGGEN` → `ACCOUNT ANLEGEN`. Name: 2 bis 20 Zeichen, Groß- und Kleinschreibung egal. Passwort: mindestens 8 Zeichen.
-2. Spielen und im START-Menü **SICHERN** wählen. Nur dabei wird gespeichert, es gibt kein automatisches Speichern.
+2. Spielen. Das erste Spiel sichert sich ab dem ersten Pokémon selbst, siehe [Automatisch sichern](#automatisch-sichern).
 3. An einem anderen Gerät einloggen: Der Spielstand ist da.
 
 **Mehrere Personen an einem Gerät:** im Titelmenü `SPIELER: NAME` → `AUSLOGGEN`, dann loggt sich die nächste Person ein. War der Server beim Ausloggen nicht erreichbar, bleibt der Spielstand auf diesem Gerät liegen und kommt beim nächsten Login zurück.
 
-**Zwei Geräte gleichzeitig mit einem Account:** vermeiden. Beim Speichern fragt das Spiel dann, welcher Stand gelten soll.
+**Zwei Geräte gleichzeitig mit demselben Spiel:** vermeiden. Das Spiel fragt dann, welcher Stand gilt, `HIER WEITER` oder `ANDEREN LADEN`. Der andere bleibt unter `FRÜHERER STAND`.
+
+## Automatisch sichern
+
+- Das Spiel sichert sich **alle 30 Sekunden**, nach einem Kampf oder auf einer neuen Karte schon nach 10. Es wartet immer auf einen ruhigen Moment: nie im Kampf, in Texten oder Menüs. Unten rechts erscheint kurz eine **Diskette**.
+- **SICHERN** gibt es weiterhin. Vor einem legendären Pokémon oder einer anderen wichtigen Entscheidung lohnt es sich: Bewusst gesicherte Stände bleiben länger erhalten.
+- **NEUES SPIEL**, obwohl es schon eines gibt: Das alte bleibt, bis du einmal `SICHERN` wählst. Erst danach sichert sich das neue selbst.
+- **Verschobene Felsen:** Bis du die Karte verlässt, wird nicht automatisch gesichert. Nach dem Laden lägen die Felsen wieder am Anfang.
+- **Diskette mit rotem Zeichen:** Der Laptop ist seit 2 Minuten nicht erreichbar, der Browser hat keinen Platz, oder das Spiel läuft auf einem anderen Gerät oder in einem anderen Tab. Ohne Laptop kannst du weiterspielen. Das Gerät sichert selbst und sendet später.
+- Ausschalten: START → `EXTRAS` → `AUTOSAVE`. Der Schalter gilt für diesen Spielstand und wird mit ihm gesichert. Nach dem Ausschalten also einmal `SICHERN`.
+- Ohne Account sichert sich nichts selbst, denn dann gäbe es keinen Weg zurück.
+
+### Früherer Stand
+
+Titelmenü → `SPIELER: NAME` → **`FRÜHERER STAND`**: Liste mit Uhrzeit, Art, Ort und Team. Der jetzige Stand kommt dabei selbst in die Liste, das Zurückgehen lässt sich also rückgängig machen.
+
+| Art | Was | Aufbewahrt je Spiel |
+|---|---|---|
+| `GESICHERT` | mit `SICHERN` | die letzten 3 |
+| `AUTOMATISCH` | alle 10 Minuten einer | die letzten 6 |
+| `ERSETZT` | was ein anderer Stand verdrängt hat | die letzten 2 |
+| `NACH TAUSCH` | direkt nach einem Tausch | der letzte |
+
+- Auch die letzten zwei Spiele, die ein `NEUES SPIEL` ersetzt hat, bleiben erhalten.
+- **Hinter einen Tausch geht es nicht zurück.** Sonst gäbe es ein Pokémon doppelt.
 
 ## Rot und Blau
 
@@ -52,7 +76,7 @@ Pokémon, Attacken, Items, Orte, Menüs und Kampfmeldungen sind deutsch, mit den
 
 ## Extras
 
-Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
+Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER`, `TEMPO ×2`, `AUTOSAVE` und `FAMILIE`.
 
 `POKéMON ERHALTEN` und `ITEM ERHALTEN` sind bis auf Weiteres abgeschaltet. Bereits Erhaltenes bleibt in den Spielständen. Zum Einschalten in `src/game/extras.js` `giveaways: false` auf `true` setzen, den Server neu starten und das Spiel auf allen Geräten neu laden.
 
@@ -67,7 +91,7 @@ Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
 ## Tauschen
 
 **Mit dir selbst, zwischen Rot und Blau**
-1. Mit der einen Edition in die SOCIAL ZONE gehen und dort `SICHERN`.
+1. Mit der einen Edition in die SOCIAL ZONE gehen und dort `SICHERN`. Danach nicht wieder hinausgehen, denn das würde sich auch sichern.
 2. Im Titelmenü die Edition wechseln und mit der anderen in die SOCIAL ZONE gehen. Dort steht dein anderes Ich mit dem Schild `DEIN BLAU` oder `DEIN ROT`.
 3. Ansprechen, je ein Pokémon aus beiden Teams wählen, bestätigen.
 
@@ -75,10 +99,10 @@ Dein neues Pokémon entwickelt sich sofort. Das andere liegt im Team der anderen
 
 **Mit anderen:** wie bisher in der SOCIAL ZONE ansprechen und `TAUSCH` wählen. Beide müssen angemeldet sein.
 
-- Läuft deine andere Edition gerade auf einem anderen Gerät, warnt das Spiel vor dem Tausch. Dort zuerst `SICHERN`.
+- Läuft deine andere Edition gerade auf einem anderen Gerät, warnt das Spiel vor dem Tausch. Dort kurz warten, bis die Diskette erscheint, oder `SICHERN`.
 - Ein Tausch sichert dein Spiel. Der Server ändert beide Spielstände gemeinsam oder gar nicht.
 - Pokémon wandern unverändert, mit EP, KP und AP. Geheilt werden sie nicht. Eier lassen sich nicht tauschen.
-- Hat ein anderes Gerät noch einen Stand von vor dem Tausch, kann es ihn nicht mehr sichern. Dann im Titelmenü auf den Spielernamen und `SPIELSTAND LADEN` gehen. Was auf dem Gerät seit dem Tausch gespielt wurde, ist verloren.
+- Hat ein anderes Gerät noch einen Stand von vor dem Tausch, sagt es das und macht mit dem richtigen weiter. Was dort seit dem Tausch gespielt wurde, ist verloren.
 - Das gilt auch, wenn im Account inzwischen ein `NEUES SPIEL` begonnen wurde. Ein Stand von **nach** dem Tausch lässt sich weiter sichern.
 - Nach dem Update alle offenen Seiten neu laden. Vor dem ersten Start legt der Server die Kopie `before-trades-claudered.db` im Ordner `backups` an.
 
@@ -141,7 +165,7 @@ Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängi
 - Ab 11 Zeilen blättert die Liste alle 12 Sekunden.
 
 - Wer beide Editionen spielt, hat zwei Zeilen: ROT und BLAU.
-- Es zählt der letzte mit SICHERN gespeicherte Stand **im Account**.
+- Es zählt der letzte gesicherte Stand **im Account**, von selbst oder mit SICHERN.
 - Reihenfolge: Orden, Champ, gefangene Pokémon, höchstes Level. Bei Gleichstand teilen sich Spieler den Platz.
 - Pokémon, die früher mit `POKéMON ERHALTEN` erzeugt wurden, zählen nicht, auch nicht nach Entwicklung oder Tausch. Glitch-Pokémon ebenso wenig.
 - Die Daten gibt es als JSON unter `/api/scoreboard`.
@@ -159,6 +183,8 @@ uv run tools/familytest.py                    # prüft den Server mit einer Wegw
 - Alles liegt in `data/claudered.db` (SQLite). Die Datei entsteht beim ersten Start und wird von Git ignoriert.
 - Der erste Start eines Tages legt eine Kopie in `data/backups/` ab, die letzten 14 bleiben erhalten.
 - `before-editions-claudered.db` in diesem Ordner ist der Stand vor der Umstellung auf zwei Editionen. Der erste Start danach legt sie einmalig an.
+- `before-history-claudered.db` ist der Stand vor den automatischen Sicherungen, ebenfalls einmalig.
+- Frühere Stände brauchen im ungünstigsten Fall rund 2,5 MB je Account und Edition, meist viel weniger.
 - Wiederherstellen: Server beenden, dann z. B. `cp data/backups/claudered-2026-12-26.db data/claudered.db`.
 - `git clean -x` löscht ignorierte Dateien, also auch die Datenbank.
 

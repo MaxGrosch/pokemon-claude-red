@@ -32,7 +32,7 @@
       })(), 'wtp');
       return;
     }
-    if (G.titleScreen && !m && !window.HEADLESS) { (G.playIntro || G.titleScreen)(); return; }
+    if (G.titleScreen && !m && !window.HEADLESS) { (G.playIntro && !(G.cloud && G.cloud.resume && G.cloud.resume(true)) ? G.playIntro : G.titleScreen)(); return; }
     G.startGame(st);
     // dev helpers: ?battle=SPECIES&lv=N starts a wild battle with a sample party; ?hour=H forces time of day
     if (param('hour')) G.forceHour = +param('hour');

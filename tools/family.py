@@ -104,7 +104,7 @@ def start(port):
     if firewall_on(): print(f'\n  The firewall is on. If other devices get no answer, run once:\n    sudo ufw allow from {net or "192.168.0.0/16"} to any port {port} proto tcp')
     print('\n  Ctrl+C stops the server. Accounts and saves are kept.\n', flush=True)
     os.environ['CLAUDERED_HOST'] = '0.0.0.0'
-    signal.signal(signal.SIGTERM, lambda *_: signal.raise_signal(signal.SIGINT))  # stop as cleanly as with Ctrl+C
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # stop as cleanly as with Ctrl+C, also when a shell started it with & and SIGINT is ignored
     serve(str(port), str(WEB))
 
 

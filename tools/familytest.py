@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 """Checks tools/family.py + tools/serve.py against a throwaway database:  uv run tools/familytest.py"""
-import json, os, signal, socket, sqlite3, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
+import json, os, signal, socket, sqlite3, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -194,6 +194,32 @@ class Family(unittest.TestCase):
         s = self.api('settings', token=t)[1]['settings']; self.assertEqual((s['keys']['a'], s['keys']['b'], s['touch']['size']), (['KeyA', 'KeyB', 'KeyC'], [], 'M'))
         self.assertEqual(self.api('settings')[0], 401); self.assertEqual(self.api('settings', {'settings': mine}, 'wrong', 'PUT')[0], 401)
         self.assertEqual(self.api('settings', token=self.signup('Andere')[1]['token'])[1]['settings'], None, 'nobody else sees them')
+
+    def test_earlier_states(self):
+        t, other = self.signup('Frueher')[1]['token'], self.signup('Anders')[1]['token']; game = lambda n, **more: {'name': 'ROT', 'trainerId': 5, 'map': 'PalletTown', 'badges': ['BOULDERBADGE'], 'n': n, 'party': [{'species': 'ABRA', 'level': n, 'moves': [1]}], **more}
+        put = lambda save, base, **more: self.api('save?edition=red', {'save': save, 'base': base, **more}, t, 'PUT'); states = lambda who=t, ed='red': self.api('history?edition=' + ed, token=who)
+        back = lambda id_, base, who=t, ed='red': self.api('history/restore?edition=' + ed, {'id': id_, 'base': base}, who)
+        self.assertEqual(states()[1]['states'], []); a = put(game(1), None)[1]['updatedAt']; self.assertEqual(states()[1]['states'], [], 'the state as it is now is nothing to go back to'); b = put(game(2), a)[1]['updatedAt']; c = put(game(3), b, auto=True)[1]['updatedAt']; d = put(game(4), c, auto=True)[1]['updatedAt']
+        got = states()[1]; self.assertEqual([(s['kind'], s['party']) for s in got['states']], [(k, [{'species': 'ABRA', 'level': n}]) for k, n in (('auto', 3), ('manual', 2), ('manual', 1))]); self.assertEqual(got['updatedAt'], d)
+        first = got['states'][-1]; self.assertEqual((first['map'], first['badges'], first['name']), ('PalletTown', 1, 'ROT')); self.assertNotIn('n', first, 'not the whole save'); self.assertEqual(states(ed='blue')[1]['states'], []); self.assertEqual(states(other)[1]['states'], [])
+        for args, code in (((first['id'], c), 409), ((first['id'], d, other), 409), ((first['id'], d, t, 'blue'), 409), ((first['id'], d, None), 401), (('1', d), 400), ((True, d), 400), ((first['id'], d, t, 'x'), 400)): self.assertEqual(back(*args)[0], code, args)
+        self.assertEqual(states(None)[0], 401); self.assertEqual(states(ed='x')[0], 400); self.assertEqual(self.api('save?edition=red', token=t)[1]['updatedAt'], d, 'nothing has changed')
+        self.assertEqual(put(game(7), 'old', aside=True)[0], 200); self.assertEqual(self.api('save?edition=red', token=t)[1]['updatedAt'], d, 'put aside: the save stays'); self.assertEqual(states()[1]['states'][0]['party'][0]['level'], 7)
+        r = back(first['id'], d)[1]; now = self.api('save?edition=red', token=t)[1]; self.assertEqual((r['save'], r['updatedAt']), (now['save'], now['updatedAt'])); self.assertEqual(now['save']['save'], game(1))
+        r = put(game(5), d); self.assertEqual((r[0], r[1]['error']), (409, 'newer save'), 'a game still running somewhere is told'); self.assertEqual([s['party'][0]['level'] for s in states()[1]['states'] if s['kind'] == 'replaced'], [4, 7], 'and what was replaced can come back')
+
+    def test_eight_players_save_all_evening(self):
+        """an hour with a save every 30 seconds and then some: nobody is turned away"""
+        codes = []
+        def play(i):
+            t, at = self.signup(f'Dauer{i}')[1]['token'], None
+            for n in range(150): c, r = self.api('save', {'save': {'name': 'A', 'n': n}, 'base': at, 'auto': n % 5 != 0}, t, 'PUT'); at = r.get('updatedAt'); codes.append(c)
+        ts = [threading.Thread(target=play, args=(i,)) for i in range(8)]; [x.start() for x in ts]; [x.join() for x in ts]; self.assertEqual((set(codes), len(codes)), ({200}, 1200))
+
+    def test_a_copy_before_the_first_history(self):
+        path = Path(self.tmp.name) / 'hist' / 'old.db'; path.parent.mkdir(); run = lambda: subprocess.run([sys.executable, TOOLS / 'family.py', 'accounts'], env={**self.env, 'CLAUDERED_DB': str(path)}, capture_output=True, text=True).returncode
+        self.assertEqual(run(), 0); kept = path.parent / 'backups' / 'before-history-old.db'; self.assertFalse(kept.exists(), 'nothing to keep yet'); db = sqlite3.connect(path); db.execute("INSERT INTO saves VALUES (1, 'red', '{}', 'v')"); db.execute('DROP TABLE history'); db.commit(); db.close()
+        self.assertEqual(run(), 0); db = sqlite3.connect(kept); self.assertEqual(db.execute('SELECT * FROM saves').fetchall(), [(1, 'red', '{}', 'v')]); db.close(); at = kept.stat().st_mtime_ns; self.assertEqual(run(), 0); self.assertEqual(kept.stat().st_mtime_ns, at, 'once')
 
     def test_scoreboard(self):
         def play(name, save):

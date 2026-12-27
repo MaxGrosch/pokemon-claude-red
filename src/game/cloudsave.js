@@ -6,7 +6,7 @@
 (function (G) {
   'use strict';
   if (typeof document === 'undefined' || !document.getElementById || window.HEADLESS) return;
-  const ACCT_KEY = 'claudered_account', SKIP_KEY = 'claudered_acct_skip';
+  const ACCT_KEY = 'claudered_account', SKIP_KEY = 'claudered_acct_skip', RESUME_KEY = 'claudered_resume';
   const box = document.getElementById('acct'); if (!box) return;
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
@@ -24,8 +24,11 @@
 
   async function api(path, method, body) {
     try {
-      const signal = method === 'GET' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined; // a laptop that's asleep must not hold up the title screen
-      const r = await fetch(base + path, { method, signal, headers: Object.assign({ 'Content-Type': 'application/json' }, acct ? { Authorization: 'Bearer ' + acct.token } : {}), body: body ? JSON.stringify(body) : undefined });
+      if (body && typeof body !== 'string') body = JSON.stringify(body);
+      // a laptop that's asleep must not hold up the title screen, nor every save after this one
+      const save = /^save\?/.test(path) && method === 'PUT', signal = (method === 'GET' || save) && AbortSignal.timeout ? AbortSignal.timeout(save ? 20000 : 8000) : undefined;
+      const keepalive = save && document.hidden && new Blob([body]).size < 60000; // outlives the page; browsers allow 64 KB for that
+      const r = await fetch(base + path, { method, signal, keepalive, headers: Object.assign({ 'Content-Type': 'application/json' }, acct ? { Authorization: 'Bearer ' + acct.token } : {}), body });
       const j = await r.json().catch(() => ({ ok: false, error: 'server' }));
       if (r.status === 401 && acct && !/^account\//.test(path)) { acct = null; keep(); } // the session ran out
       return Object.assign({ status: r.status }, j);
@@ -40,7 +43,8 @@
   function saveSlot(ed) {
     const get = (f, id) => G.slots.get(ed, f, id), put = (f, v, id) => G.slots.set(ed, f, v, id), del = (f, id) => G.slots.del(ed, f, id);
     const raw = () => get('save');
-    const savedAt = () => { try { return JSON.parse(raw()).savedAt || 0; } catch (e) { return 0; } };
+    // read off the text when there's just one: a full save takes a phone a while to parse, and this is asked all the time
+    const stampOf = text => { const l = String(text).match(/"savedAt":\d+/g) || []; if (l.length === 1) return +l[0].slice(10); try { return JSON.parse(text).savedAt || 0; } catch (e) { return 0; } }, savedAt = () => stampOf(raw());
     let own = null; if (FAMILY) try { own = JSON.parse(get('owner') || 'null'); } catch (e) {}
     const setOwn = o => { own = o; if (o) put('owner', JSON.stringify(o)); else del('owner'); };
     const cloud = () => acct.slots[ed]; // { synced, cloudAt }: the account's save this browser last had; what the account held at the login
@@ -63,12 +67,33 @@
       setOwn(p.own); del('parked', id); return true;
     }
     const fetchSave = () => api('save?edition=' + ed, 'GET');
-    function upload(force) {
-      if (!raw() || !acct) return Promise.resolve({ ok: false, error: 'nothing' });
-      const w = get('wtp'), sent = raw(), who = acct.id;
-      return api('save?edition=' + ed, 'PUT', { save: JSON.parse(sent), wtp: w ? JSON.parse(w) : null, base: cloud().synced || null, force: !!force })
-        .then(r => { if (r.ok && acct && acct.id === who) { if (raw() === sent) synced(r.updatedAt); else { cloud().synced = r.updatedAt; keep(ed); } } return r; });
+    // the account's state is one this browser sent itself, only the reply never came: nothing to ask anybody about
+    const sentBefore = (d, tried) => { try { return d.save.trainerId === JSON.parse(raw()).trainerId && tried.includes(d.save.savedAt); } catch (e) { return false; } };
+    async function transfer(force, auto) {
+      if (!raw() || !acct) return { ok: false, error: 'nothing' };
+      if (FAMILY && own && !mine()) return { ok: false, error: 'foreign' };
+      if (auto && own && !dirty()) return { ok: true, updatedAt: own.synced }; // sent meanwhile, maybe for a trade: a new version now would be one the trade doesn't know
+      const w = get('wtp'), sent = raw(), who = acct.id, tried = ((own && own.tried) || []).concat(stampOf(sent)).slice(-8), me = () => acct && acct.id === who;
+      if (own) setOwn(Object.assign({}, own, { tried }));
+      const put = () => api('save?edition=' + ed, 'PUT', `{"save":${sent},"wtp":${w || 'null'},"base":${JSON.stringify(cloud().synced || null)},"force":${!!force},"auto":${!!auto}}`);
+      let r = await put();
+      if (r.status === 409 && r.error === 'newer save' && me() && own && sentBefore(r.save, tried)) { cloud().synced = r.updatedAt; keep(ed); r = await put(); }
+      if (r.ok && me()) {
+        if (raw() === sent) synced(r.updatedAt);
+        else { cloud().synced = r.updatedAt; keep(ed); if (own) setOwn({ id: own.id, synced: r.updatedAt, at: own.at, wtp: own.wtp }); } // saved again meanwhile: still something to send
+      }
+      return r;
     }
+    // one at a time: each needs the version the one before it got. What saves itself waits at most once, and then sends the newest
+    let line = Promise.resolve(), waiting = null;
+    function upload(force, auto) {
+      if (auto && waiting) return waiting;
+      const turn = line.then(() => { if (waiting === turn) waiting = null; return transfer(force, auto); });
+      if (auto) waiting = turn;
+      line = turn.catch(() => {}); return turn;
+    }
+    // a copy of what's here for EARLIER STATE, before the account's save takes its place
+    const aside = (d = raw(), w = get('wtp')) => api('save?edition=' + ed, 'PUT', { save: JSON.parse(d), wtp: w ? JSON.parse(w) : null, aside: true });
     // what the account has, unless this browser holds something the account hasn't. True when it brought a save
     const wanted = () => acct && (!raw() || (FAMILY && mine() && !dirty()));
     async function pull() {
@@ -77,7 +102,7 @@
       if (!r.ok || !readable(ed, r.save) || !wanted() || acct.id !== who || (own && own.synced === r.updatedAt) || (G.ow && G.edition.current() === ed)) return false;
       install(r.save, r.updatedAt); return true;
     }
-    return { ed, raw, own: () => own, setOwn, cloud, mine, dirty, synced, install, clear, park, unpark, fetchSave, upload, pull, wtp: () => get('wtp') };
+    return { ed, raw, own: () => own, setOwn, cloud, mine, dirty, synced, install, clear, park, unpark, fetchSave, upload, idle: () => line, aside, pull, wtp: () => get('wtp'), sentBefore: d => sentBefore(d, (own && own.tried) || []) };
   }
   const readable = (ed, d) => !!(d && d.save && G.saveTransfer && G.saveTransfer.validSave(d.save) && G.edition.of(d.save) === ed);
   const slots = Object.fromEntries(G.edition.IDS.map(ed => [ed, saveSlot(ed)])), every = Object.values(slots);
@@ -98,18 +123,22 @@
     return s.park(own ? own.id : GUEST) ? 'parked' : 'full';
   }
   // puts this player's save in the slot: 'loaded', 'newer' (played on without reaching the server: never replaced by an
-  // older copy), 'back' (the same, and it had been parked), 'none', 'broken' or 'offline'
+  // older copy), 'back' (the same, and it had been parked), 'sent' (the same, and now the account has it), 'both' (the account
+  // has gone on, too: CONTINUE asks), 'none', 'broken' or 'offline'
   function* bringIn(s) {
     const back = !s.raw() && s.unpark(acct.id);
-    if (s.mine() && s.dirty()) { s.cloud().synced = s.own().synced; keep(s.ed); return back ? 'back' : 'newer'; }
+    if (s.mine() && s.dirty()) {
+      s.cloud().synced = s.own().synced; keep(s.ed);
+      const u = yield* waitFor(() => s.upload(false, true)); return u && u.ok ? 'sent' : u && u.status === 409 ? 'both' : back ? 'back' : 'newer';
+    }
     const r = yield* waitFor(s.fetchSave);
     if (!r || !r.ok || !acct) return 'offline';
     if (!r.save) return 'none';
     if (!readable(s.ed, r.save)) return 'broken';
     s.install(r.save, r.updatedAt); return 'loaded';
   }
-  const newer = () => G.T('It is newer than your account. CONTINUE, then SAVE to send it!');
-  const TOLD = { newer, back: () => G.T('Your last game on this device is back. ') + newer(), sent: () => G.T('Your game is saved to your account now!'),
+  const newer = () => G.T('Your account doesn\'t have it yet. It will be sent as soon as it can be reached.');
+  const TOLD = { newer, both: () => G.T('It was played on another device, too. CONTINUE lets you choose.'), back: () => G.T('Your last game on this device is back. ') + newer(), sent: () => G.T('Your game is saved to your account now!'),
     unsent: () => G.T("Your account couldn't be reached. SAVE in-game to try again."), broken: () => G.T("The save in your account couldn't be read.") };
   // after logging in on the title screen: put this player's games in the browser
   function* switchIn() {
@@ -167,9 +196,9 @@
 
   // a game script waits on a promise frame by frame (the account box can take a while to fill in)
   function* waitFor(fn) { let done = false, val = null; fn().then(v => { val = v; done = true; }, () => { done = true; }); while (!done) yield; return val; }
-  function toast(text) {
+  function toast(text, ms = 2600) {
     const t = document.getElementById('cloud-toast'); if (!t) return;
-    t.textContent = text; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600);
+    t.textContent = text; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms);
   }
   G.cloud = { email: () => acct && acct.email };
   if (FAMILY) G.scoreboard = () => location.assign('scoreboard'); // everyone's badges and Pokédex (tools/scoreboard.py)
@@ -251,6 +280,7 @@
     if (FAMILY && !s.own()) s.setOwn({ id: acct.id, synced: s.cloud().synced, at: null, wtp: null }); // it's this player's, even if the server can't be reached now
     const r = yield* send(s);
     if (r && (r.kept || r.error === 'traded')) return; // told already
+    if (r && r.error === 'foreign') { yield* G.say(G.T('This game belongs to {0}. Log in with that name to save it, or switch players on the title screen.', shown(s.own().id))); return; }
     if (r && r.ok) {
       if (fresh) yield* G.say(G.T('Your save is in the cloud! To play on another device, choose {0} on the title screen{1}', FAMILY ? G.T('LOG IN') : G.T('CLOUD SAVE'), FAMILY ? '.' : G.T(' and log in.')));
       else toast(G.T('☁ Saved to {0}', acct.email));
@@ -261,12 +291,102 @@
   function* send(s) {
     let r = yield* waitFor(() => s.upload(false));
     if (r && r.status === 409 && r.error !== 'traded' && r.save && r.save.save) { // the account holds a different save (another device)
+      if (FAMILY) return yield* clash(s, r, true);
       if (yield* G.ask(G.T('Your account already has another save: {0}. Replace it with this game?', describe(r.save.save)))) r = yield* waitFor(() => s.upload(true));
       else { yield* G.say(G.T('Your account keeps that save. This game is saved on this device.')); return { ok: false, kept: true }; }
     }
+    if (FAMILY && r && r.error === 'traded') return yield* traded(s, r, true);
     if (r && r.error === 'traded' && r.replaced) yield* G.say(G.T('This game traded POKéMON on another device and was then replaced in your account by a different game. This older copy can\'t be saved there any more.'));
     else if (r && r.error === 'traded') yield* G.say(G.T('This game traded POKéMON on another device in the meantime, so this older copy can\'t replace it.\fChoose {0} and then LOAD CLOUD SAVE on the title screen to go on from there.', G.cloudLabel()));
     return r;
+  }
+
+  // ---------------- one game on two devices (family mode) ----------------
+  // running: the game is being played here. Going on with another state then starts the page over, so nothing of this one is left
+  function* switchTo(s, got, running) {
+    s.install(got.save, got.updatedAt);
+    if (!running) return 'there';
+    if (G.autosave) G.autosave.stop();
+    yield* G.fadeOut(20); ss.set(RESUME_KEY, s.ed); location.reload(); while (true) yield;
+  }
+  const progress = d => JSON.stringify(Object.assign({}, d, { playTime: 0, savedAt: 0, edition: 0 }));
+  // the account has gone on with a different state: the player says which one counts, and the other one stays under EARLIER
+  // STATE. got: { save, updatedAt }. → the reply to storing this one ({ ok }), 'there' when the account's is used now, or
+  // { kept } when nothing could be settled: then both are still where they were
+  function* clash(s, got, running) {
+    const here = JSON.parse(s.raw());
+    if (!readable(s.ed, got.save)) { yield* G.say(G.T("The save in your account couldn't be read.")); return { ok: false, kept: true }; }
+    const lost = function* () { yield* G.say(G.T("Your account couldn't be reached. You'll be asked again later.")); return { ok: false, kept: true }; };
+    let pick = 0;
+    if (progress(here) !== progress(got.save.save)) {
+      const there = got.save.save, other = here.name !== there.name || here.trainerId !== there.trainerId;
+      const line = (d, at) => G.live.fit([other ? d.name : null, G.live.ago({ t: at }), place(d.map)].filter(Boolean).join(', '), 190);
+      const q = G.T('This game was also played on another device.\fWhich one counts? The other one stays under EARLIER STATE.');
+      yield* G.say(q, { noWait: true }); const bg = G.engine.push(new G.ui.StaticBox(q));
+      pick = yield* G.choose([[running ? 'PLAY ON HERE' : 'THIS DEVICE', line(here, here.savedAt)], [running ? 'LOAD THE OTHER' : 'ACCOUNT', line(there, Date.parse(got.updatedAt.replace(/\.\w+$/, '')))]], { x: 6, y: 84, w: 308, cols: [0, 96], noCancel: true });
+      G.engine.pop(bg);
+    }
+    if (pick === 0) {
+      const r = yield* waitFor(() => s.upload(true));
+      if (r && r.error === 'traded') return yield* traded(s, r, running);
+      return r && r.ok ? r : yield* lost();
+    }
+    // asked for again: the other device may have gone on while the question was on the screen
+    const kept = yield* waitFor(() => s.aside()), now = kept && (kept.ok || kept.error === 'traded') ? yield* waitFor(s.fetchSave) : null;
+    return now && now.ok && readable(s.ed, now.save) ? yield* switchTo(s, now, running) : yield* lost();
+  }
+  // this copy is from before one of the game's trades, so there is nothing to choose
+  function* traded(s, r, running) {
+    yield* G.say(r.replaced ? G.T('This game traded POKéMON on another device and was then replaced by a different one. This older copy can\'t go on. What it was after the trade is under EARLIER STATE.')
+      : G.T('This game traded POKéMON on another device in the meantime. It goes on from there.'));
+    return readable(s.ed, r.save) ? yield* switchTo(s, r, running) : { ok: false, error: 'traded' };
+  }
+  // before CONTINUE: a trade or another device may have moved the game on. Not worth more than three seconds
+  function* fresh() {
+    const s = here(); if (!acct || !FAMILY || !s.raw() || (s.own() && !s.mine())) return;
+    let r = null; s.idle().then(s.fetchSave).then(x => { r = x; }, () => { r = {}; }); const until = Date.now() + 3000; while (!r && Date.now() < until) yield;
+    if (!r || !r.ok || !acct || !readable(s.ed, r.save) || (s.own() && s.own().synced === r.updatedAt)) return; // what this device hasn't sent goes on its own
+    if (!s.dirty()) { s.install(r.save, r.updatedAt); return; }
+    if (s.sentBefore(r.save)) return;
+    const a = JSON.parse(s.raw()), b = r.save.save;
+    if (a.trainerId === b.trainerId && a.name === b.name && (a.swaps || 0) < (b.swaps || 0)) yield* traded(s, r, false); else yield* clash(s, r, false);
+  }
+
+  // ---------------- EARLIER STATE (tools/history.py) ----------------
+  const place = map => G.MAPDATA.maps[map] ? G.mapDisplayName(G.maps.getMap(map)) : '?';
+  const KIND = { manual: 'SAVED', auto: 'AUTOMATIC', replaced: 'REPLACED', trade: 'AFTER A TRADE' };
+  function clock(at) {
+    const d = new Date(at), two = n => String(n).padStart(2, '0'), day = x => Math.floor((x.getTime() - x.getTimezoneOffset() * 60000) / 86400000), ago = day(new Date()) - day(d);
+    return (ago === 0 ? '' : ago === 1 ? G.T('YESTERDAY') + ' ' : two(d.getDate()) + '.' + two(d.getMonth() + 1) + '. ') + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+  function* earlier() {
+    const s = here(), away = () => G.say(acct ? G.T("Couldn't reach your account. Try again in a moment.") : G.T('Please log in again.'));
+    if (s.raw() && s.mine() && s.dirty()) { // what's here must be in the account first, or going back would lose it
+      const u = yield* waitFor(() => s.upload(false, true));
+      if (u && u.status === 409) { if (u.error === 'traded') yield* traded(s, u, false); else if ((yield* clash(s, u, false)).kept) return; }
+      else if (!u || !u.ok) { yield* away(); return; }
+    }
+    if (s.raw() && !s.mine()) { yield* G.say(G.T('The game on this device belongs to somebody else. Log out and in again first.')); return; }
+    const r = yield* waitFor(() => api('history?edition=' + s.ed, 'GET'));
+    if (!r || !r.ok) { yield* away(); return; }
+    const list = r.states.filter(x => G.MAPDATA.maps[x.map]);
+    if (!list.length) { yield* G.say(G.T('There are no earlier states yet. They are kept whenever the game is saved.')); return; }
+    const { summary, backdrop } = G.saveTransfer, hex = G.gfx.hex; let sel = 0;
+    const sc = G.engine.push(backdrop(sf => {
+      const x = list[sel]; if (!x) return;
+      summary({ name: x.name, badges: Array(x.badges).fill(0), party: x.party, map: x.map }, 300).forEach((l, i) => G.font.drawOutlined(sf, l, 12, 126 + i * 13, hex(i ? '#d8e4ff' : '#ffe070'), hex('#0a0e24')));
+    }, G.label('EARLIER STATE')));
+    try {
+      for (;;) {
+        const n = yield* G.choose(list.map(x => [clock(x.at * 1000), G.T(KIND[x.kind] || ''), G.live.fit(place(x.map), 120)]), { x: 6, y: 28, w: 308, rows: 5, sel, cols: [0, 88, 168], onMove: i => { sel = i; } });
+        if (n < 0) return;
+        if (!(yield* G.ask(G.T('Go back to {0}? The game as it is now stays in this list.', clock(list[n].at * 1000))))) continue;
+        const got = yield* waitFor(() => api('history/restore?edition=' + s.ed, 'POST', { id: list[n].id, base: r.updatedAt }));
+        if (!got || !got.ok) { if (got && got.status === 409) yield* G.say(G.T('This game has just been saved on another device. Look at the list again!')); else yield* away(); return; }
+        s.install(got.save, got.updatedAt); G.sfx && G.sfx('save');
+        yield* G.say(G.T('Done! Choose CONTINUE to play on from {0}.', clock(list[n].at * 1000))); return;
+      }
+    } finally { G.engine.pop(sc); }
   }
 
   // ---------------- trades (src/game/trade.js): the server changes the saves, so they must be there first ----------------
@@ -288,8 +408,27 @@
     async sendOther() { for (const s of every) if (s !== here() && FAMILY && s.mine() && s.dirty()) await s.upload(false); },
     opened: () => acct && api('opened?edition=' + G.edition.current(), 'POST', {}),
     ticket: async () => acct ? (await api('lounge/ticket?edition=' + G.edition.current(), 'POST', {})).ticket : null,
-    // before CONTINUE: a trade or another device may have moved the game on. Not worth more than three seconds
-    *fresh() { if (!acct || !FAMILY) return; let done = false; here().pull().then(() => { done = true; }, () => { done = true; }); const until = Date.now() + 3000; while (!done && Date.now() < until) yield; },
+    fresh,
+    // the game that was being played goes on after switchTo() started the page over
+    resume(ask) { const ed = ss.get(RESUME_KEY); if (!ed || ask) return !!ed; ss.set(RESUME_KEY, ''); if (!G.edition.known(ed) || !G.hasSave(ed)) return false; G.edition.select(ed); return true; },
+  });
+
+  // ---------------- the game saves itself (src/game/autosave.js) ----------------
+  if (FAMILY && G.autosave) Object.assign(G.autosave.env, {
+    // a session that ran out while playing: it goes on here, and is sent after the next login
+    ready: () => { const s = here(); return !!s.own() && (!acct || s.mine()); },
+    loggedIn: () => !!acct,
+    unsent: () => here().dirty(),
+    // in a picture of its own, unless there won't be another
+    send: () => new Promise(r => document.hidden ? r() : setTimeout(r, 40)).then(() => here().upload(false, true)),
+    // is there really no game yet, here or in the account? Then the new one is this player's from its first save on
+    async vacant() {
+      const s = here(); if (!acct || s.raw()) return false;
+      const who = acct.id, r = await s.fetchSave(); if (!r.ok || r.save || !acct || acct.id !== who || s.raw()) return false;
+      s.cloud().synced = null; keep(s.ed); s.setOwn({ id: who, synced: null, at: null, wtp: null }); return true;
+    },
+    settle: r => r.error === 'traded' ? traded(here(), r, true) : clash(here(), r, true),
+    tell: text => toast(text, 7000),
   });
 
   // ---------------- title screen: CLOUD SAVE ----------------
@@ -298,9 +437,9 @@
     if (!r || !r.ok) { yield* G.say(r && r.status === 401 ? G.T('Please log in again.') : G.T("Couldn't reach your account. Try again in a moment.")); return; }
     if (!r.save || !r.save.save) { yield* G.say(G.T('Your account has no save yet. Play and choose SAVE to put one there.')); return; }
     if (!readable(s.ed, r.save)) { yield* G.say(G.T("The save in your account couldn't be read.")); return; }
-    const p = { v: 1, save: r.save.save, wtp: r.save.wtp };
+    const p = { v: 1, save: r.save.save, wtp: r.save.wtp }, was = FAMILY && s.mine() && s.dirty() ? [s.raw(), s.wtp()] : null;
     if (s.raw() && s.raw() === JSON.stringify(p.save)) { s.synced(r.updatedAt); yield* G.say(G.T('Your cloud save is already on this device. Choose CONTINUE!')); return; }
-    if (yield* G.saveTransfer.confirmImport(p, { title: G.T('CLOUD SAVE'), ask: G.T('Load your cloud save?'), replace: G.T('Replace the save on this device with your cloud save?'), done: G.T('Cloud save loaded! Choose CONTINUE to pick up where you left off.') })) s.synced(r.updatedAt);
+    if (yield* G.saveTransfer.confirmImport(p, { title: G.T('CLOUD SAVE'), ask: G.T('Load your cloud save?'), replace: G.T('Replace the save on this device with your cloud save?'), done: G.T('Cloud save loaded! Choose CONTINUE to pick up where you left off.') })) { s.synced(r.updatedAt); if (was) yield* waitFor(() => s.aside(...was)); }
   }
   G.cloudLabel = () => !FAMILY ? 'CLOUD SAVE' : acct ? G.T('PLAYER: {0}', shown(acct.email).slice(0, 12)) : 'LOG IN';
   G.cloudMenu = function* () {
@@ -314,10 +453,11 @@
       yield* G.say(G.T('You’re in as {0}! Your account has no save yet. SAVE in-game to put one there.', acct.email));
       return;
     }
-    const r = yield* G.choose(['LOAD CLOUD SAVE', 'LOG OUT', 'CANCEL'], { x: 6, y: 6, w: 170 });
-    if (r === 0) yield* loadCloud();
-    else if (r === 1 && FAMILY) yield* switchOut();
-    else if (r === 1) {
+    const rows = ['LOAD CLOUD SAVE', ...(FAMILY ? ['EARLIER STATE'] : []), 'LOG OUT', 'CANCEL'], r = rows[yield* G.choose(rows, { x: 6, y: 6, w: 170 })];
+    if (r === 'LOAD CLOUD SAVE') yield* loadCloud();
+    else if (r === 'EARLIER STATE') yield* earlier();
+    else if (r === 'LOG OUT' && FAMILY) yield* switchOut();
+    else if (r === 'LOG OUT') {
       const who = acct.email; yield* leave();
       yield* G.say(G.T('Logged out of {0}. The save on this device is still here.', who));
     }
@@ -325,5 +465,7 @@
 
   // a browser that lost its saves but still has the session (or a fresh login elsewhere) gets them back on its own
   // (family mode also fetches progress made on another device, unless this browser has something the server hasn't)
+  // what never reached the account goes there now, if nothing newer is there; otherwise CONTINUE asks
+  if (acct && FAMILY) for (const s of every) if (s.mine() && s.dirty()) s.upload(false, true);
   if (acct) Promise.all(every.map(s => s.pull())).then(got => { if (got.includes(true)) toast(G.T('☁ Loaded your cloud save')); });
 })(window.G);

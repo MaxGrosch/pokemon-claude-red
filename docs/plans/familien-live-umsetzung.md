@@ -2,7 +2,7 @@
 
 **Zielgruppe:** Coding Agent · **Basis:** `d9ddfd0` (`main`)
 **Konzept und Regeln R1–R11:** [`familien-live.md`](familien-live.md). Bei Widerspruch gilt dieses Dokument.
-**Status:** Schritte 1 bis 9 umgesetzt (Teil A auf `feature/familien-live`). Teil B wartet auf Freigabe
+**Status:** Alle Schritte umgesetzt (Teil A auf `feature/familien-live`, Teil B auf `feature/autosave`)
 
 **Abweichungen in Teil A**
 - `GET /api/twin` meldet `running` als eigenes Feld statt über `opened`. So kann das Spiel „läuft gerade“ und „wurde um … geöffnet“ unterscheiden.
@@ -10,6 +10,17 @@
 - Zum Ping schickt der Server eine leere Liste: Skripte sehen Pings nicht und merken sonst erst nach Minuten, dass das WLAN weg ist.
 - Die TV-Tafel zeigt weder stärkstes Pokémon noch Speicherzeit, damit Namen und Orte Platz haben. Auf Handy und Tablet stehen beide.
 - Der Dauerlauf dauerte 50 s mit 8.453 Nachrichten statt 10 min Spielzeit.
+
+**Abweichungen in Teil B**
+- Sichern und Zurückholen liegen in `tools/saves.py`, die Kopien in `tools/history.py`. So lässt sich jede Änderung ohne Server und mit `kill -9` testen.
+- `history` hat statt `trainer` und `name` die Spalten `game` und `swaps`, mit demselben Schlüssel wie `played`. Aufbewahrt wird **je Spiel**, dazu die letzten zwei ersetzten Spiele: Sonst hätten zwei Klicks auf Zurückholen ein altes Spiel verdrängt.
+- Mehrfaches `SICHERN` an derselben Stelle belegt nur einen Platz. Der jetzige Stand steht nicht in der Liste.
+- Neu ist `aside` im `PUT`: Wer den Stand aus dem Account wählt, legt den eigenen vorher als Kopie ab.
+- Ging nur die Antwort verloren, ist das kein Konflikt: Das Gerät merkt sich, welche Stände es gesendet hat.
+- Kommt ein Autosave an die Reihe und ist schon alles gesendet, sendet er nichts. Sonst entwertete er die Version, mit der gerade getauscht wird. Der Browsertest hat das gefunden.
+- `ANDEREN LADEN` lädt die Seite neu und spielt direkt weiter, damit nichts vom alten Spiel übrig bleibt.
+- Autosave gibt es nur im Familienmodus und nur mit Account, denn sonst fehlt der Rückweg.
+- `family.py` ließ sich nicht beenden, wenn es mit `&` gestartet war. Behoben.
 
 ## 1. Kritische Prüfung des Konzepts
 

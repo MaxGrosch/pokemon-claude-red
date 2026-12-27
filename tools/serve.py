@@ -4,6 +4,7 @@
 #   POST /api/hit, GET /api/hits  the late-90s hit counter
 #   POST /api/account/signup|login|logout, GET|PUT /api/save   accounts + cloud saves (src/game/cloudsave.js)
 #   GET /api/twin, POST /api/trade/self|live|cancel, /api/opened  trades between two saves (tools/trade.py)
+#   GET /api/history, POST /api/history/restore  earlier states of a save; family mode only (tools/history.py)
 #   /api/live/ws                  who is playing where, and what they achieved; family mode only (tools/live.py)
 #   /api/lounge/*                 the live SOCIAL ZONE: presence, chat, offers, link battles (tools/lounge.py, in memory)
 #   POST /api/events              anonymous gameplay analytics (src/game/analytics.js)
@@ -26,7 +27,7 @@
 # 256-bit tokens held by the browser; the server keeps only their SHA-256. The database sits outside the web root,
 # is git-ignored, and nothing here reads emails back over HTTP.
 import base64, collections, csv, getpass, hashlib, hmac, http.server, ipaddress, json, os, re, secrets, sqlite3, statistics, sys, threading, time, unicodedata, urllib.error, urllib.request
-import trade
+import history, saves, trade
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.environ.get('CLAUDERED_DB', os.path.join(ROOT, 'data', 'claudered.db'))
@@ -73,12 +74,12 @@ def split_saves_by_edition(db):
     except sqlite3.Error as e:
         db.rollback(); sys.exit(f'The saves in {DB} could not be sorted by edition ({e}). Nothing was changed; a copy is in {folder}.')
 
-def backup_before_trades(db):
-    """one copy of the database as it was before saves could trade with each other"""
+def backup_before(db, table, what):
+    """one copy of the database as it was before something new: `table` arrives with it"""
     tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
-    if 'trades' in tables or 'saves' not in tables or not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone(): return
+    if table in tables or 'saves' not in tables or not db.execute('SELECT 1 FROM saves LIMIT 1').fetchone(): return
     folder = os.path.join(os.path.dirname(DB), 'backups'); os.makedirs(folder, exist_ok=True)
-    copy = sqlite3.connect(os.path.join(folder, 'before-trades-' + os.path.basename(DB)))
+    copy = sqlite3.connect(os.path.join(folder, f'before-{what}-' + os.path.basename(DB)))
     try: db.backup(copy)
     finally: copy.close()
 
@@ -115,7 +116,7 @@ def connect():
         db.execute('ALTER TABLE subscribers ADD COLUMN synced TEXT')  # newsletter status: NULL = not sent yet, 'ok', or the error
     if 'name' not in [r[1] for r in db.execute('PRAGMA table_info(accounts)')]:
         db.execute('ALTER TABLE accounts ADD COLUMN name TEXT')  # family mode: the name as typed, for the scoreboard (email holds its lower-case form)
-    db.commit(); split_saves_by_edition(db); backup_before_trades(db); trade.prepare(db); return db
+    db.commit(); split_saves_by_edition(db); backup_before(db, 'trades', 'trades'); backup_before(db, 'history', 'history'); trade.prepare(db); return db
 
 BUTTONS, KEY_CODE = ('up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'), re.compile(r'^[A-Za-z0-9]{1,24}$')
 def clean_settings(d):
@@ -401,6 +402,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             with lock: found, why = trade.twin(db, acc, OTHER[ed])
             if found: found['running'] = running  # what's played there now would be lost
             return self.reply(200, {'ok': True, 'twin': found, 'why': why})
+        if path == '/api/history' and family:  # earlier states of a save (tools/history.py)
+            acc, ed = self.account(), self.edition()
+            if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
+            if not ed: return self.reply(400, {'ok': False, 'error': 'unknown edition'})
+            if not allow(('history', acc), 300, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
+            with lock: now, at = saves.current(db, acc, ed); found = history.rows(db, acc, ed, now)
+            return self.reply(200, {'ok': True, 'states': found, 'updatedAt': at})
         if path == '/api/settings':
             acc = self.account()
             if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
@@ -426,28 +434,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not s: return self.reply(400, {'ok': False, 'error': 'bad request'})
             with lock: db.execute('INSERT OR REPLACE INTO settings VALUES (?, ?, ?)', (acc, json.dumps(s), now_iso())); db.commit()
             return self.reply(200, {'ok': True})
-        if not allow(('save', acc), 120, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
+        if not allow(('save', acc), 600 if family else 120, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
         try: d = self.body(MAX_SAVE)
         except Exception: return self.reply(400, {'ok': False, 'error': 'bad request'})
         if not isinstance(d.get('save'), dict): return self.reply(400, {'ok': False, 'error': 'bad request'})
         ed = self.edition()
         if not ed or d['save'].get('edition', 'red') != ed: return self.reply(400, {'ok': False, 'error': 'wrong edition'})  # never into the other one's slot
-        with lock:
-            row = db.execute('SELECT data, updated_at FROM saves WHERE account = ? AND edition = ?', (acc, ed)).fetchone()
-            old = json.loads(row[0]) if row else {}
-            # a copy from before a trade is refused even with force: it would bring back a POKéMON that has a new home (tools/trade.py)
-            if trade.outdated(db, acc, ed, d['save']):
-                now = old.get('save')  # replaced: the account has gone on with another game, so there's no newer copy of this one to load
-                return self.reply(409, {'ok': False, 'error': 'traded', 'replaced': not isinstance(now, dict) or trade.game(now) != trade.game(d['save']), 'save': old or None, 'updatedAt': row and row[1]})
-            # never silently overwrite progress made on another device since this browser last synced
-            if row and not d.get('force') and d.get('base') != row[1]:
-                return self.reply(409, {'ok': False, 'error': 'newer save', 'save': old, 'updatedAt': row[1]})
-            stamp = trade.stamp()
-            db.execute('DELETE FROM opened WHERE account = ? AND edition = ?', (acc, ed))
-            db.execute('INSERT OR REPLACE INTO saves (account, edition, data, updated_at) VALUES (?, ?, ?, ?)', (acc, ed, json.dumps({'save': d['save'], 'wtp': d.get('wtp')}), stamp))
-            db.commit()
-        if family: family.changed()
-        self.reply(200, {'ok': True, 'updatedAt': stamp})
+        if d.get('aside') is True:  # {save, aside}: only a copy, the account keeps its save
+            if not family: return self.reply(400, {'ok': False, 'error': 'bad request'})
+            with lock: state, = saves.aside(db, acc, ed, {'save': d['save'], 'wtp': d.get('wtp')})
+            return self.reply(200 if state == 'ok' else 409, {'ok': state == 'ok', 'error': None if state == 'ok' else state})
+        with lock: state, *got = saves.store(db, acc, ed, {'save': d['save'], 'wtp': d.get('wtp')}, d.get('base'), bool(d.get('force')), auto=d.get('auto') is True, copies=bool(family))
+        if state == 'ok':
+            if family: family.changed()
+            return self.reply(200, {'ok': True, 'updatedAt': got[0]})
+        old, at = got; more = {}
+        if state == 'traded':  # replaced: the account has gone on with another game, so there's no newer copy of this one to load
+            now = (old or {}).get('save'); more = {'replaced': not isinstance(now, dict) or trade.game(now) != trade.game(d['save'])}
+        self.reply(409, {'ok': False, 'error': state, 'save': old, 'updatedAt': at, **more})
 
     def do_POST(self):
         path = self.path.split('?')[0].rstrip('/')
@@ -477,6 +481,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             acc = self.account()
             if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
             return self.trade_post(path, acc)
+        if path == '/api/history/restore' and family: return self.restore_post()
         if path == '/api/account/logout':
             t = self.token()
             if t:
@@ -524,8 +529,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         with limits: recent.pop(tries, None)
         with lock:
             if FAMILY: db.execute('UPDATE accounts SET name = ? WHERE id = ? AND name IS NULL', (shown, row[0])); db.commit()  # accounts from before names were kept
-            saves = dict(db.execute('SELECT edition, updated_at FROM saves WHERE account = ?', (row[0],)))
-        return self.reply(200, {'ok': True, 'token': self.new_session(row[0]), 'email': shown, 'id': email, 'saves': saves, 'saveAt': saves.get('red')})  # saveAt: for pages from before there were editions
+            versions = dict(db.execute('SELECT edition, updated_at FROM saves WHERE account = ?', (row[0],)))
+        return self.reply(200, {'ok': True, 'token': self.new_session(row[0]), 'email': shown, 'id': email, 'saves': versions, 'saveAt': versions.get('red')})  # saveAt: for pages from before there were editions
+
+    def restore_post(self):
+        """back to an earlier state {id, base}: base is the version the player was looking at, so nothing newer gets replaced unseen"""
+        acc, ed = self.account(), self.edition()
+        if not acc: return self.reply(401, {'ok': False, 'error': 'log in'})
+        if not allow(('history', acc), 300, 3600): return self.reply(429, {'ok': False, 'error': 'too many tries'})
+        try: d = self.body()
+        except Exception: d = {}
+        if not ed or type(d.get('id')) is not int: return self.reply(400, {'ok': False, 'error': 'bad request'})
+        with lock: state, *got = saves.restore(db, acc, ed, d['id'], d.get('base'))
+        if state != 'ok': return self.reply(409, {'ok': False, 'error': state})
+        family.changed()
+        self.reply(200, {'ok': True, 'updatedAt': got[0], 'save': got[1]})
 
     # ---- trades: tools/trade.py changes the saves, the lounge knows who agreed to what
     def trade_post(self, path, acc):

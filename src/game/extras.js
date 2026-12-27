@@ -237,7 +237,7 @@
       const O = G.state.options;
       const rows = [...(G.extras.giveaways ? [['GET POKéMON', getMon], ['GET ITEM', getItem]] : []), ['REMIND MOVE', remind],
         ['EXP SHARE: ' + (O.expShare !== false ? 'ON' : 'OFF'), () => { O.expShare = O.expShare === false; }, 'switch'],
-        ['SPEED ×2: ' + (O.turbo ? 'ON' : 'OFF'), () => { O.turbo = !O.turbo; }, 'switch'], ...(G.live.family ? [['FAMILY', G.live.screen, 'look']] : []), ['CANCEL']];
+        ['SPEED ×2: ' + (O.turbo ? 'ON' : 'OFF'), () => { O.turbo = !O.turbo; }, 'switch'], ...(G.live.family ? [['AUTOSAVE: ' + (O.autosave !== false ? 'ON' : 'OFF'), () => { O.autosave = O.autosave === false; }, 'switch'], ['FAMILY', G.live.screen, 'look']] : []), ['CANCEL']];
       const r = yield* G.choose(rows.map(x => x[0]), { x: 190, y: 20, w: 124, sel });
       if (r < 0 || !rows[r][1]) return;
       sel = r;

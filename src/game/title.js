@@ -102,9 +102,18 @@
     if (G.cloudEditionChanged && (yield* G.cloudEditionChanged()) === 'full') select(was); // somebody else's save is in the way
     savedLook();
   };
+  function* resume() {
+    G.startGame(G.loadSave());
+    if (G.autosave) G.autosave.begin(false);
+    yield* G.fadeIn(20);
+    if (G.cloud) G.cloud.opened();
+    yield* G.trade.arrive(true); // POKéMON that came while the other edition was being played
+  }
   G.titleScreen = function () {
+    if (G.autosave) G.autosave.stop();
     G.spawnScript((function* () {
       // the title shows the saved trainer's look
+      if (G.cloud && G.cloud.resume && G.cloud.resume()) { savedLook(); yield* resume(); return; }
       savedLook();
       const title = new Title();
       G.music && G.music('title');
@@ -121,25 +130,19 @@
         if (opts[r] === 'SAVE TRANSFER') { yield* G.saveTransferMenu(); continue; }
         if (opts[r] === 'OPTION') { G.state = G.state || G.newState(); yield* G.optionsMenu(); continue; }
         if (opts[r] === "WHO'S THAT POKéMON?") { yield* G.whosThatPokemon(); G.music && G.music('title'); continue; }
+        if (opts[r] === 'CONTINUE' && G.cloud) { yield* G.cloud.fresh(); savedLook(); }
         break;
       }
       yield* G.fadeOut(20);
       G.engine.pop(title);
-      if (opts[r] === 'CONTINUE') {
-        if (G.cloud) yield* G.cloud.fresh();
-        const st = G.loadSave();
-        G.startGame(st);
-        yield* G.fadeIn(20);
-        if (G.cloud) G.cloud.opened();
-        yield* G.trade.arrive(true); // POKéMON that came while the other edition was being played
-        return;
-      }
+      if (opts[r] === 'CONTINUE') { yield* resume(); return; }
       yield* G.newGameIntro();
     })(), 'title');
   };
 
   G.newGameIntro = function* () {
     G.state = G.newState();
+    if (G.autosave) G.autosave.begin(true);
     if (G.applyLook) G.applyLook(G.state.look);
     G.state.trainerId = Math.floor(Math.random() * 65536);
     const sc = new OakIntro();
