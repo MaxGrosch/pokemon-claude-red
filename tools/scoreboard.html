@@ -8,9 +8,10 @@
 <style>
   :root { --paper: #f8f4e8; --line: #3a3a4c; --dim: #6f6552; --red: #b83434; --gold: #e8b030; --row: #efe6d0; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; padding: max(20px, env(safe-area-inset-top)) 16px 32px; color: var(--line); font: 17px/1.4 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  body { margin: 0; min-height: 100vh; padding: 20px 16px 32px; padding-top: max(20px, env(safe-area-inset-top)); color: var(--line); font: 17px/1.4 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
     background: repeating-linear-gradient(135deg, #5a88d0 0 14px, #6a9ae0 14px 28px) fixed; }
-  main { max-width: 1080px; margin: 0 auto; background: var(--paper); border: 4px solid var(--line); border-radius: 10px; box-shadow: 0 0 0 4px var(--red), 0 0 0 7px var(--line); padding: 20px; }
+  main { max-width: 1080px; margin: 0 auto; }
+  .panel { margin-bottom: 22px; background: var(--paper); border: 4px solid var(--line); border-radius: 10px; box-shadow: 0 0 0 4px var(--red), 0 0 0 7px var(--line); padding: 20px; }
   header { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
   h1 { margin: 0; font-size: 26px; letter-spacing: .06em; color: var(--red); }
   a { color: var(--red); font-weight: 700; padding: 8px 0; }
@@ -22,7 +23,8 @@
   .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rank { font-size: 22px; font-weight: 800; width: 3ch; }
   .rank.r1 { color: #a87400; }
-  .name { font-weight: 800; font-size: 19px; overflow-wrap: anywhere; }
+  .line { display: flex; align-items: center; }
+  .name { font-weight: 800; font-size: 19px; overflow-wrap: break-word; min-width: 0; }
   .ed { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 700; letter-spacing: .05em; color: #fff; vertical-align: 2px; }
   .ed.red { background: #b3261e; } .ed.blue { background: #2350a8; }
   small { display: block; color: var(--dim); font-size: 13px; font-weight: 400; }
@@ -34,8 +36,40 @@
   #note.bad { color: var(--red); font-weight: 700; }
   #empty { padding: 30px 0; text-align: center; }
   [hidden] { display: none !important; }
-  @media (max-width: 760px) { /* phones: a card for each player */
-    main { padding: 14px; } h1 { font-size: 21px; }
+  #state { font-size: 14px; font-weight: 700; margin-left: auto; } #state::before { content: "○ "; } #state.live { color: #2c7a43; } #state.live::before { content: "● "; } #state.gone { color: var(--red); } #state.gone::before { content: "✕ "; } #state.poll { color: var(--dim); }
+  #page { color: var(--dim); font-size: 14px; }
+  .crown { display: none; }
+  .now { color: #2c7a43; font-weight: 700; } .now.idle { display: none; } .dot { display: inline-block; width: .6em; height: .6em; margin-right: .4em; border-radius: 50%; background: currentColor; }
+  /* the map keeps to whole steps: 158 x 166 pixels, 2, 3, 4 or 8 times as big */
+  main { --zoom: 2; } #map { position: relative; width: calc(158px * var(--zoom)); height: calc(166px * var(--zoom)); margin: 0 auto; }
+  #map img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  #lines, #plates { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } #lines path { stroke: #fff; stroke-width: 2; } #lines circle { fill: #fff; stroke: #1c1c28; stroke-width: 2; }
+  .plate { position: absolute; display: flex; max-width: 13em; white-space: nowrap; font-size: 14px; line-height: 1.35; font-weight: 700; color: #fff; border: 2px solid #fff; border-radius: 4px; }
+  .plate b { padding: 0 .35em; background: rgba(0, 0, 0, .35); } .plate span { padding: 0 .4em; overflow: hidden; text-overflow: ellipsis; }
+  .plate.red { background: #b3261e; } .plate.blue { background: #2350a8; } .plate.away { opacity: .65; } .plate.shine { z-index: 1; box-shadow: 0 0 0 4px #ffd84a; }
+  #nobody { margin: 0; text-align: center; color: var(--dim); font-size: 14px; } #nobody:not(:empty) { margin-top: 8px; }
+  h2 { margin: 0 0 8px; font-size: 17px; letter-spacing: .06em; color: var(--red); } #list { list-style: none; margin: 0; padding: 0; }
+  #list li { display: flex; align-items: baseline; justify-content: space-between; padding: 5px 8px; border-left: 6px solid #b3261e; margin-bottom: 4px; } #list li.blue { border-color: #2350a8; } #list li.none { border: 0; padding: 0; color: var(--dim); }
+  #list li small { flex: none; margin-left: 1em; } #list li.shine { background: #ffe88a; font-weight: 700; } #list .text { overflow-wrap: anywhere; }
+  .stale #board, .stale #map, .stale #list { opacity: .45; filter: grayscale(1); }
+  @media (min-width: 700px) { main { --zoom: 3; } }
+  @media (prefers-reduced-motion: no-preference) { #list li.shine, .plate.shine { animation: shine .5s 3 alternate; } @keyframes shine { from { opacity: .4; } } }
+  @media (min-aspect-ratio: 3/2) and (min-width: 1100px) { /* TV, laptop: everything on one screen. 1rem is the smallest text: 24 pixels at 1080 */
+    html { font-size: 2.25vh; } body { height: 100vh; overflow: hidden; padding: 5vh 5vw; font-size: 1rem; line-height: 1.25; }
+    main { max-width: none; height: 90vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(158px * var(--zoom) + 1.6rem), 36%); grid-template-rows: auto minmax(0, 1fr); grid-gap: 1rem 1.2rem; }
+    .panel { margin: 0; padding: .5rem; min-width: 0; min-height: 0; } #rank { grid-row: 1 / 3; padding: .6rem .8rem; display: flex; flex-direction: column; } #news { display: flex; flex-direction: column; padding: .25rem .7rem; } #where[hidden] ~ #news { grid-row: 1 / 3; }
+    main { --zoom: 2; } .crown { display: inline; } .more { display: none; } header { flex-wrap: nowrap; margin: 0; } header a, caption, .as, .t, .s, .d small, .b small { display: none; } h1 { font-size: 1.5rem; } h2 { font-size: 1rem; margin-bottom: .1rem; line-height: 1.15; } small, th, #note, #page, #state, #nobody { font-size: 1rem; } #nobody:not(:empty) { margin-top: .2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(158px * var(--zoom)); margin-left: auto; margin-right: auto; }
+    th { padding: .2rem .4rem; } th.r { visibility: hidden; } td { padding: 0 .4rem; height: 7.1vh; } .big td { height: 13.4vh; } #note { margin: auto 0 0; padding-top: .3rem; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rank { font-size: 1.4rem; } td.who { width: 100%; max-width: 0; } .name { font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ed { flex: none; font-size: 1rem; } .now, .now.idle { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .now.idle { color: var(--dim); font-weight: 400; } .word { display: none; }
+    .badges { grid-template-columns: repeat(8, 1rem); grid-gap: .15rem; } .badges svg { width: 1rem; height: 1rem; } .bar { height: .45rem; margin-top: .15rem; } .d, .p { font-size: 1.05rem; }
+    .big .rank { font-size: 2.2rem; } .big .name { font-size: 1.6rem; } .big .badges { grid-template-columns: repeat(4, 1.6rem); grid-gap: .25rem; } .big .badges svg { width: 1.6rem; height: 1.6rem; } .big td.d, .big td.p { font-size: 1.3rem; } .big .bar { height: .7rem; margin-top: .3rem; }
+    .plate { font-size: 1rem; line-height: 1.2; } #list { flex: 1; min-height: 0; overflow: hidden; } #list li { padding: .1rem .5rem; margin-bottom: .2rem; line-height: 1.15; }
+  }
+  @media (min-aspect-ratio: 3/2) and (min-width: 1390px) and (min-height: 840px) { main { --zoom: 3; } }
+  @media (min-aspect-ratio: 3/2) and (min-width: 1850px) and (min-height: 1000px) { main { --zoom: 4; } }
+  @media (min-aspect-ratio: 3/2) and (min-width: 3700px) and (min-height: 2000px) { main { --zoom: 8; } }
+  @media (max-width: 1000px) and (max-aspect-ratio: 3/2), (max-width: 760px) { /* phones, tablets: a card for each player */
+    .panel { padding: 14px; } h1 { font-size: 21px; }
     thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     table, tbody, tr, td { display: block; } caption { display: block; }
     tbody tr { display: grid; grid-template-columns: 3ch 1fr 1fr; gap: 10px 12px; padding: 14px 10px; border-bottom: 2px solid var(--line); }
@@ -46,56 +80,23 @@
 </head>
 <body>
 <main>
-  <header><h1>BESTENLISTE</h1><a href="/">Zum Spiel</a></header>
-  <table id="board" hidden>
-    <caption>Reihenfolge: Orden, dann Champ, dann gefangene Pokémon, dann höchstes Level</caption>
-    <thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col">Orden</th><th scope="col">Pokédex</th><th scope="col">Stärkstes Pokémon</th><th scope="col">Spielzeit</th><th scope="col">Gespeichert</th></tr></thead>
-    <tbody></tbody>
-  </table>
-  <p id="empty" hidden>Noch hat niemand gespeichert. Einloggen, spielen und im START-Menü SICHERN wählen!</p>
-  <p id="note" role="status">Lädt …</p>
-  <noscript>Die Bestenliste braucht JavaScript.</noscript>
+  <section id="rank" class="panel">
+    <header><h1>BESTENLISTE</h1><span id="page"></span><span id="state" class="poll" role="status">Lädt …</span><a href="/">Zum Spiel</a></header>
+    <table id="board" hidden>
+      <caption>Reihenfolge: Orden, dann Champ, dann gefangene Pokémon, dann höchstes Level</caption>
+      <thead><tr><th scope="col" class="r">Platz</th><th scope="col">Spieler</th><th scope="col">Orden</th><th scope="col">Pokédex</th><th scope="col" class="t">Stärkstes Pokémon</th><th scope="col">Spielzeit</th><th scope="col" class="s">Gespeichert</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="empty" hidden>Noch hat niemand gespeichert. Einloggen, spielen und im START-Menü SICHERN wählen!</p>
+    <p id="note"><span id="said">Lädt …</span><span class="more"> Mit EXTRAS erzeugte Pokémon zählen nicht.</span></p>
+    <noscript>Die Bestenliste braucht JavaScript.</noscript>
+  </section>
+  <section id="where" class="panel" aria-label="Wer spielt wo" hidden>
+    <div id="map" data-places="/kanto.json"><img src="/kanto.png" alt="Karte von Kanto"><svg id="lines" aria-hidden="true"></svg><div id="plates"></div></div>
+    <p id="nobody"></p>
+  </section>
+  <section id="news" class="panel" hidden><h2>NEUIGKEITEN</h2><ol id="list"></ol></section>
 </main>
-<script>
-'use strict';
-// Names and saves come from players: everything goes in as text, never as HTML.
-const EVERY = 10000, $ = id => document.getElementById(id), body = $('board').tBodies[0];
-const BADGE = ['Felsorden', 'Quellorden', 'Donnerorden', 'Farborden', 'Seelenorden', 'Sumpforden', 'Vulkanorden', 'Erdorden'];
-// the shapes and colors of the game's trainer card (drawBadge in src/game/menus.js)
-const SHAPE = ['..#...###.##########.###.', '..#...###.#####.###...#..', '#.#.#.###.##.##.###.#.#.#', '.#.#.##########.###...#..', '.###.#...##.#.##...#.###.', '######...##.#.##...######', '..#...#.#.#.#.#.#.#...#..', '.###.#######.#######.###.'];
-const COLOR = ['#80808c', '#2f86d8', '#d89400', '#3fa040', '#cc3f8c', '#b89400', '#dc4a20', '#2f9870'];
-const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-function badge(i, has) {
-  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 5 5'); s.setAttribute('shape-rendering', 'crispEdges'); s.setAttribute('aria-hidden', 'true');
-  const p = document.createElementNS(ns, 'path'); p.setAttribute('d', [...SHAPE[i]].map((c, k) => c === '#' ? `M${k % 5} ${Math.floor(k / 5)}h1v1h-1z` : '').join(''));
-  p.setAttribute('fill', has ? COLOR[i] : '#d6cbb2'); const t = document.createElementNS(ns, 'title'); t.textContent = BADGE[i] + (has ? '' : ' (fehlt noch)'); s.append(t, p); return s;
-}
-const ago = at => { const m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60000)); return !(m >= 0) ? '–' : m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} min` : m < 1440 ? `vor ${Math.floor(m / 60)} h` : new Date(at).toLocaleDateString('de-DE'); };
-function line(p) {
-  const tr = make('tr'), cell = (cls, head) => { const td = make('td', cls); if (head) td.dataset.h = head; tr.append(td); return td; };
-  cell('n rank r' + p.rank).textContent = p.rank;
-  const who = cell('who'); who.append(make('span', 'name', p.name), make('span', 'ed ' + (p.edition === 'blue' ? 'blue' : 'red'), p.edition === 'blue' ? 'BLAU' : 'ROT'), make('small', '', (p.champion ? '👑 Champ · ' : '') + 'spielt als ' + p.trainer));
-  const n = p.badges.filter(Boolean).length, b = cell('b', 'Orden'), g = make('span', 'badges'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', n + ' von 8 Orden: ' + (BADGE.filter((_, i) => p.badges[i]).join(', ') || 'keiner'));
-  p.badges.forEach((has, i) => g.append(badge(i, has))); b.append(g, make('small', '', n + ' / 8'));
-  const d = cell('d n', 'Pokédex'), bar = make('span', 'bar'), fill = make('i'); fill.style.width = p.caught / 151 * 100 + '%'; bar.append(fill); d.append(p.caught + ' / 151', bar, make('small', '', p.seen + ' gesehen'));
-  const t = cell('t n', 'Stärkstes'); if (p.top) t.append('Lv ' + p.top.level, make('small', '', p.top.species)); else t.textContent = '–';
-  cell('p n', 'Spielzeit').textContent = Math.floor(p.minutes / 60) + ':' + String(p.minutes % 60).padStart(2, '0') + ' h';
-  cell('s n', 'Gespeichert').textContent = ago(p.savedAt);
-  return tr;
-}
-let timer = 0;
-async function load() {
-  clearTimeout(timer);
-  try {
-    const r = await fetch('/api/scoreboard', { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); if (!r.ok) throw new Error(r.status);
-    const { players } = await r.json();
-    body.replaceChildren(...players.map(line)); $('board').hidden = !players.length; $('empty').hidden = !!players.length;
-    $('note').className = ''; $('note').textContent = 'Zeigt den letzten gespeicherten Stand. Mit EXTRAS erzeugte Pokémon zählen nicht.';
-  } catch (e) { $('note').className = 'bad'; $('note').textContent = 'Der Server antwortet gerade nicht. Neuer Versuch in 10 Sekunden.'; }
-  if (!document.hidden) timer = setTimeout(load, EVERY);
-}
-document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else load(); });
-load();
-</script>
+<script src="/scoreboard.js"></script>
 </body>
 </html>
