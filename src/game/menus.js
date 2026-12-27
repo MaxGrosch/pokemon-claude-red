@@ -17,11 +17,18 @@
     return S;
   };
   G.currentBox = () => G.fixBoxes(G.state).boxes[G.state.box];
-  G.saveGame = function () {
+  // the running game as it is stored. writeSave() puts it in the browser; saveGame() is the player's own SAVE, which also gives
+  // the game its place: from then on it saves itself (src/game/autosave.js)
+  G.packSave = function () {
     const S = G.fixBoxes(G.state);
-    const data = Object.assign({}, S, { edition: G.edition.of(S), party: S.party.map(m => m.toJSON()), boxes: S.boxes.map(b => b.map(m => m.toJSON())), savedAt: Date.now() });
-    return G.slots.set(data.edition, 'save', JSON.stringify(data));
+    return Object.assign({}, S, { edition: G.edition.of(S), party: S.party.map(m => m.toJSON()), boxes: S.boxes.map(b => b.map(m => m.toJSON())), savedAt: Date.now() });
   };
+  G.writeSave = function (data, text = JSON.stringify(data)) {
+    const ok = G.slots.set(data.edition, 'save', text);
+    if (G.autosave) G.autosave.wrote(text, ok);
+    return ok;
+  };
+  G.saveGame = function () { const ok = G.writeSave(G.packSave()); if (ok && G.autosave) G.autosave.arm(); return ok; };
   G.loadSave = function (ed) {
     try {
       ed = ed || G.edition.selected();

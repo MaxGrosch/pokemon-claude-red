@@ -104,11 +104,13 @@
   };
   function* resume() {
     G.startGame(G.loadSave());
+    if (G.autosave) G.autosave.begin(false);
     yield* G.fadeIn(20);
     if (G.cloud) G.cloud.opened();
     yield* G.trade.arrive(true); // POKéMON that came while the other edition was being played
   }
   G.titleScreen = function () {
+    if (G.autosave) G.autosave.stop();
     G.spawnScript((function* () {
       // the title shows the saved trainer's look
       if (G.cloud && G.cloud.resume && G.cloud.resume()) { savedLook(); yield* resume(); return; }
@@ -140,6 +142,7 @@
 
   G.newGameIntro = function* () {
     G.state = G.newState();
+    if (G.autosave) G.autosave.begin(true);
     if (G.applyLook) G.applyLook(G.state.look);
     G.state.trainerId = Math.floor(Math.random() * 65536);
     const sc = new OakIntro();

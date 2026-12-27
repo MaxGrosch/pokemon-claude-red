@@ -24,10 +24,11 @@
 
   async function api(path, method, body) {
     try {
+      if (body && typeof body !== 'string') body = JSON.stringify(body);
       // a laptop that's asleep must not hold up the title screen, nor every save after this one
       const save = /^save\?/.test(path) && method === 'PUT', signal = (method === 'GET' || save) && AbortSignal.timeout ? AbortSignal.timeout(save ? 20000 : 8000) : undefined;
-      const keepalive = save && document.hidden && new Blob([JSON.stringify(body)]).size < 60000; // outlives the page; browsers allow 64 KB for that
-      const r = await fetch(base + path, { method, signal, keepalive, headers: Object.assign({ 'Content-Type': 'application/json' }, acct ? { Authorization: 'Bearer ' + acct.token } : {}), body: body ? JSON.stringify(body) : undefined });
+      const keepalive = save && document.hidden && new Blob([body]).size < 60000; // outlives the page; browsers allow 64 KB for that
+      const r = await fetch(base + path, { method, signal, keepalive, headers: Object.assign({ 'Content-Type': 'application/json' }, acct ? { Authorization: 'Bearer ' + acct.token } : {}), body });
       const j = await r.json().catch(() => ({ ok: false, error: 'server' }));
       if (r.status === 401 && acct && !/^account\//.test(path)) { acct = null; keep(); } // the session ran out
       return Object.assign({ status: r.status }, j);
@@ -42,7 +43,8 @@
   function saveSlot(ed) {
     const get = (f, id) => G.slots.get(ed, f, id), put = (f, v, id) => G.slots.set(ed, f, v, id), del = (f, id) => G.slots.del(ed, f, id);
     const raw = () => get('save');
-    const savedAt = () => { try { return JSON.parse(raw()).savedAt || 0; } catch (e) { return 0; } };
+    // read off the text when there's just one: a full save takes a phone a while to parse, and this is asked all the time
+    const stampOf = text => { const l = String(text).match(/"savedAt":\d+/g) || []; if (l.length === 1) return +l[0].slice(10); try { return JSON.parse(text).savedAt || 0; } catch (e) { return 0; } }, savedAt = () => stampOf(raw());
     let own = null; if (FAMILY) try { own = JSON.parse(get('owner') || 'null'); } catch (e) {}
     const setOwn = o => { own = o; if (o) put('owner', JSON.stringify(o)); else del('owner'); };
     const cloud = () => acct.slots[ed]; // { synced, cloudAt }: the account's save this browser last had; what the account held at the login
@@ -70,9 +72,10 @@
     async function transfer(force, auto) {
       if (!raw() || !acct) return { ok: false, error: 'nothing' };
       if (FAMILY && own && !mine()) return { ok: false, error: 'foreign' };
-      const w = get('wtp'), sent = raw(), who = acct.id, save = JSON.parse(sent), tried = ((own && own.tried) || []).concat(save.savedAt).slice(-8), me = () => acct && acct.id === who;
+      if (auto && own && !dirty()) return { ok: true, updatedAt: own.synced }; // sent meanwhile, maybe for a trade: a new version now would be one the trade doesn't know
+      const w = get('wtp'), sent = raw(), who = acct.id, tried = ((own && own.tried) || []).concat(stampOf(sent)).slice(-8), me = () => acct && acct.id === who;
       if (own) setOwn(Object.assign({}, own, { tried }));
-      const put = () => api('save?edition=' + ed, 'PUT', { save, wtp: w ? JSON.parse(w) : null, base: cloud().synced || null, force: !!force, auto: !!auto });
+      const put = () => api('save?edition=' + ed, 'PUT', `{"save":${sent},"wtp":${w || 'null'},"base":${JSON.stringify(cloud().synced || null)},"force":${!!force},"auto":${!!auto}}`);
       let r = await put();
       if (r.status === 409 && r.error === 'newer save' && me() && own && sentBefore(r.save, tried)) { cloud().synced = r.updatedAt; keep(ed); r = await put(); }
       if (r.ok && me()) {
@@ -193,9 +196,9 @@
 
   // a game script waits on a promise frame by frame (the account box can take a while to fill in)
   function* waitFor(fn) { let done = false, val = null; fn().then(v => { val = v; done = true; }, () => { done = true; }); while (!done) yield; return val; }
-  function toast(text) {
+  function toast(text, ms = 2600) {
     const t = document.getElementById('cloud-toast'); if (!t) return;
-    t.textContent = text; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600);
+    t.textContent = text; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms);
   }
   G.cloud = { email: () => acct && acct.email };
   if (FAMILY) G.scoreboard = () => location.assign('scoreboard'); // everyone's badges and Pokédex (tools/scoreboard.py)
@@ -408,6 +411,24 @@
     fresh,
     // the game that was being played goes on after switchTo() started the page over
     resume(ask) { const ed = ss.get(RESUME_KEY); if (!ed || ask) return !!ed; ss.set(RESUME_KEY, ''); if (!G.edition.known(ed) || !G.hasSave(ed)) return false; G.edition.select(ed); return true; },
+  });
+
+  // ---------------- the game saves itself (src/game/autosave.js) ----------------
+  if (FAMILY && G.autosave) Object.assign(G.autosave.env, {
+    // a session that ran out while playing: it goes on here, and is sent after the next login
+    ready: () => { const s = here(); return !!s.own() && (!acct || s.mine()); },
+    loggedIn: () => !!acct,
+    unsent: () => here().dirty(),
+    // in a picture of its own, unless there won't be another
+    send: () => new Promise(r => document.hidden ? r() : setTimeout(r, 40)).then(() => here().upload(false, true)),
+    // is there really no game yet, here or in the account? Then the new one is this player's from its first save on
+    async vacant() {
+      const s = here(); if (!acct || s.raw()) return false;
+      const who = acct.id, r = await s.fetchSave(); if (!r.ok || r.save || !acct || acct.id !== who || s.raw()) return false;
+      s.cloud().synced = null; keep(s.ed); s.setOwn({ id: who, synced: null, at: null, wtp: null }); return true;
+    },
+    settle: r => r.error === 'traded' ? traded(here(), r, true) : clash(here(), r, true),
+    tell: text => toast(text, 7000),
   });
 
   // ---------------- title screen: CLOUD SAVE ----------------
