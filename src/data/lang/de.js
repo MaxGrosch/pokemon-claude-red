@@ -76,6 +76,7 @@
     // trades (src/game/trade.js, cloudsave.js, lounge.js)
     'Log in on the title screen to trade: both games are kept in your account.': 'Zum Tauschen bitte im Titelmenü anmelden: Beide Spiele liegen dann in deinem Account.',
     "This game traded POKéMON on another device in the meantime, so this older copy can't replace it.\fChoose {0} and then LOAD CLOUD SAVE on the title screen to go on from there.": 'In diesem Spiel wurde inzwischen auf einem anderen Gerät getauscht. Dieser ältere Stand kann es deshalb nicht ersetzen.\fWähle im Titelmenü {0} und dann SPIELSTAND LADEN, um dort weiterzuspielen.',
+    "This game traded POKéMON on another device and was then replaced in your account by a different game. This older copy can't be saved there any more.": 'In diesem Spiel wurde auf einem anderen Gerät getauscht, danach hat ein anderes Spiel in deinem Account seinen Platz eingenommen. Dieser ältere Stand lässt sich dort nicht mehr sichern.',
     'This browser has no room to save the game.': 'In diesem Browser ist kein Platz zum Sichern.', "Your account couldn't be reached. Nothing was traded.": 'Dein Account ist nicht erreichbar. Es wurde nichts getauscht.',
     '{0} has to log in first to trade.': '{0} muss sich zum Tauschen erst anmelden.', 'That is this very game on another device.': 'Das ist dasselbe Spiel auf einem anderen Gerät.',
     '{0} has arrived from {1}!': '{0} ist von {1} angekommen!', 'Trading': 'Tausch läuft', 'B: TITLE SCREEN': 'B: TITELMENÜ',

@@ -17,7 +17,7 @@ bare = lambda m: json.dumps({k: v for k, v in m.items() if k != 'arrived'}, sort
 class Trades(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.path = Path(self.tmp.name) / 't.db'
-        self.db = sqlite3.connect(self.path, check_same_thread=False); self.db.executescript(SAVES + trade.TABLES)
+        self.db = sqlite3.connect(self.path, check_same_thread=False); self.db.executescript(SAVES); trade.prepare(self.db)
         self.sides, n = [(1, 'red'), (1, 'blue'), (2, 'red'), (2, 'blue')], 0
         for acc, ed in self.sides:
             self.put(acc, ed, {'name': f'{ed}{acc}'.upper(), 'trainerId': acc * 10 + (ed == 'red'), 'map': trade.ZONE, 'edition': ed, 'party': [mon(n + i) for i in range(4)] + [mon(90 + n, egg=5)]}); n += 5
@@ -68,10 +68,10 @@ class Trades(unittest.TestCase):
             trade.checkpoint = lambda where: None
             # a device saves: what it had loaded now, or an old copy
             acc, ed = self.sides[rnd.randrange(4)]; now = self.get(acc, ed)[0]; old.append((acc, ed, now)); acc, ed, copy = rnd.choice(old[-30:]); now = self.get(acc, ed)[0]
-            if not trade.outdated(copy, now): self.put(acc, ed, copy)
+            if not trade.outdated(self.db, acc, ed, copy): self.put(acc, ed, copy)
             else: self.assertNotEqual(bare(copy), bare(now))
         self.assertEqual(self.everyone(), all_); self.assertGreater(done, 500)
-        self.assertGreater(sum(trade.outdated(s, self.get(a, e)[0]) for a, e, s in old), 1500, 'old copies were turned away')
+        self.assertGreater(sum(trade.outdated(self.db, a, e, s) for a, e, s in old), 1500, 'old copies were turned away')
 
     def test_the_power_goes_out(self):
         all_ = self.everyone(); before = self.rows()[0]
@@ -87,11 +87,33 @@ class Trades(unittest.TestCase):
         ts = [threading.Thread(target=go, args=(i,)) for i in range(20)]; [t.start() for t in ts]; [t.join() for t in ts]
         self.assertEqual(collections.Counter(out), {'done': 1, 'stale': 19}); self.assertEqual(self.everyone(), all_)
 
+    def test_new_games_in_between(self):
+        """the same with NEW GAMEs that replace a save, and every copy ever saved trying to come back: no POKéMON is ever there twice"""
+        rnd, copies, uid, traded, refused, back = random.Random(8), [(a, e, self.get(a, e)[0]) for a, e in self.sides], 1000, 0, 0, 0
+        for i in range(2000):
+            a, b = rnd.sample(range(4), 2); traded += trade.swap(self.db, f'op-{i}', self.side(a, rnd.randrange(4)), self.side(b, rnd.randrange(4))) == 'done'
+            copies += [(*self.sides[k], self.get(*self.sides[k])[0]) for k in (a, b)]
+            if rnd.random() < .1:
+                acc, ed = self.sides[rnd.randrange(4)]; uid += 10
+                fresh = {'name': 'NEU', 'trainerId': uid, 'map': trade.ZONE, 'edition': ed, 'party': [mon(uid + n) for n in range(4)]}; self.put(acc, ed, fresh); copies.append((acc, ed, fresh))
+            acc, ed, copy = rnd.choice(copies if rnd.random() < .5 else copies[-12:])
+            if trade.outdated(self.db, acc, ed, copy): refused += 1
+            else: back += trade.game(copy) != trade.game(self.get(acc, ed)[0]); self.put(acc, ed, copy)
+            twice = [m for m, n in self.everyone().items() if n > 1]; self.assertEqual(twice, [], f'step {i}')
+        for what, n in (('traded', traded), ('refused', refused), ('replaced games that came back', back)): self.assertGreater(n, 50, what)
+
     def test_old_copies(self):
-        s = {'name': 'A', 'trainerId': 5, 'swaps': 2}
-        self.assertTrue(trade.outdated({**s, 'swaps': 1}, s)); self.assertTrue(trade.outdated({'name': 'A', 'trainerId': 5}, s)); self.assertTrue(trade.outdated({**s, 'swaps': 'x'}, s))
-        for new in (s, {**s, 'trainerId': 6, 'swaps': 0}, {**s, 'swaps': 3}): self.assertFalse(trade.outdated(new, s))
-        self.assertFalse(trade.outdated(s, None))
+        old = lambda ed='red', acc=1, **s: trade.outdated(self.db, acc, ed, s); trade.note(self.db, 1, 'red', {'name': 'A', 'trainerId': 5, 'swaps': 2})
+        for less in ({}, {'swaps': 1}, {'swaps': 'x'}, {'swaps': -3}, {'swaps': True}): self.assertTrue(old(name='A', trainerId=5, **less), less)
+        for n in (2, 3): self.assertFalse(old(name='A', trainerId=5, swaps=n))
+        for other in ({'name': 'A', 'trainerId': 6}, {'name': 'B', 'trainerId': 5}, {}, {'ed': 'blue', 'name': 'A', 'trainerId': 5}, {'acc': 2, 'name': 'A', 'trainerId': 5}): self.assertFalse(old(**other), other)
+        trade.note(self.db, 1, 'red', {'name': 'A', 'trainerId': 5, 'swaps': 1}); self.assertTrue(old(name='A', trainerId=5, swaps=1), 'the number never goes down')
+
+    def test_a_database_from_before(self):
+        self.db.execute('DROP TABLE played'); save = {**self.get(1, 'red')[0], 'swaps': 3}; self.put(1, 'red', save)
+        self.db.execute("INSERT INTO saves VALUES (8, 'red', 'broken', 'v'), (9, 'red', '[]', 'v')"); self.db.commit(); before = self.rows()
+        for _ in range(2): trade.prepare(self.db); self.assertEqual(self.db.execute('SELECT account, edition, swaps FROM played').fetchall(), [(1, 'red', 3)])
+        self.assertTrue(trade.outdated(self.db, 1, 'red', {**save, 'swaps': 2})); self.assertEqual(self.rows(), before, 'the saves stay as they are')
 
 
 if __name__ == '__main__': unittest.main()

@@ -264,7 +264,8 @@
       if (yield* G.ask(G.T('Your account already has another save: {0}. Replace it with this game?', describe(r.save.save)))) r = yield* waitFor(() => s.upload(true));
       else { yield* G.say(G.T('Your account keeps that save. This game is saved on this device.')); return { ok: false, kept: true }; }
     }
-    if (r && r.error === 'traded') yield* G.say(G.T('This game traded POKéMON on another device in the meantime, so this older copy can\'t replace it.\fChoose {0} and then LOAD CLOUD SAVE on the title screen to go on from there.', G.cloudLabel()));
+    if (r && r.error === 'traded' && r.replaced) yield* G.say(G.T('This game traded POKéMON on another device and was then replaced in your account by a different game. This older copy can\'t be saved there any more.'));
+    else if (r && r.error === 'traded') yield* G.say(G.T('This game traded POKéMON on another device in the meantime, so this older copy can\'t replace it.\fChoose {0} and then LOAD CLOUD SAVE on the title screen to go on from there.', G.cloudLabel()));
     return r;
   }
 

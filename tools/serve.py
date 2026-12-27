@@ -114,7 +114,7 @@ def connect():
         db.execute('ALTER TABLE subscribers ADD COLUMN synced TEXT')  # newsletter status: NULL = not sent yet, 'ok', or the error
     if 'name' not in [r[1] for r in db.execute('PRAGMA table_info(accounts)')]:
         db.execute('ALTER TABLE accounts ADD COLUMN name TEXT')  # family mode: the name as typed, for the scoreboard (email holds its lower-case form)
-    db.commit(); split_saves_by_edition(db); backup_before_trades(db); db.executescript(trade.TABLES); return db
+    db.commit(); split_saves_by_edition(db); backup_before_trades(db); trade.prepare(db); return db
 
 BUTTONS, KEY_CODE = ('up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'), re.compile(r'^[A-Za-z0-9]{1,24}$')
 def clean_settings(d):
@@ -418,7 +418,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             row = db.execute('SELECT data, updated_at FROM saves WHERE account = ? AND edition = ?', (acc, ed)).fetchone()
             old = json.loads(row[0]) if row else {}
             # a copy from before a trade is refused even with force: it would bring back a POKéMON that has a new home (tools/trade.py)
-            if trade.outdated(d['save'], old.get('save')): return self.reply(409, {'ok': False, 'error': 'traded', 'save': old, 'updatedAt': row[1]})
+            if trade.outdated(db, acc, ed, d['save']):
+                now = old.get('save')  # replaced: the account has gone on with another game, so there's no newer copy of this one to load
+                return self.reply(409, {'ok': False, 'error': 'traded', 'replaced': not isinstance(now, dict) or trade.game(now) != trade.game(d['save']), 'save': old or None, 'updatedAt': row and row[1]})
             # never silently overwrite progress made on another device since this browser last synced
             if row and not d.get('force') and d.get('base') != row[1]:
                 return self.reply(409, {'ok': False, 'error': 'newer save', 'save': old, 'updatedAt': row[1]})

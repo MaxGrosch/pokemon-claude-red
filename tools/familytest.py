@@ -138,6 +138,18 @@ class Family(unittest.TestCase):
         for more in ({'base': b}, {'force': True}, {'base': blue['updatedAt']}): c, no = put('blue', {**old, 'badges': []}, **more); self.assertEqual((c, no['error'], no['updatedAt']), (409, 'traded', blue['updatedAt']))
         self.assertEqual(put('blue', blue['save']['save'], base=blue['updatedAt'])[0], 200); self.assertEqual(put('blue', game('BLAU', 'EEVEE', trainerId=99), force=True)[0], 200, 'a NEW GAME may replace it')
 
+    def test_an_old_copy_stays_out_after_a_new_game(self):
+        t = self.signup('Neustart')[1]['token']; mon = lambda sp: {'species': sp, 'level': 30, 'moves': []}
+        game = lambda ed, name, tid, sp: {'edition': ed, 'name': name, 'trainerId': tid, 'map': 'SocialZone', 'party': [mon(sp)]}
+        put = lambda ed, save: self.api('save?edition=' + ed, {'save': save, 'force': True}, t, 'PUT')
+        have = lambda: [self.api('save?edition=' + ed, token=t)[1]['save']['save']['party'][0]['species'] for ed in ('red', 'blue')]
+        old = game('red', 'ROT', 1, 'KADABRA'); a, b = put('red', old)[1]['updatedAt'], put('blue', game('blue', 'BLAU', 2, 'HAUNTER'))[1]['updatedAt']
+        done = self.api('trade/self', {'op': 'op-neustart', 'edition': 'red', 'at': a, 'slot': 0, 'twin': {'at': b, 'slot': 0}}, t)[1]; self.assertEqual(done['state'], 'done')
+        traded = done['saves']['red']['save']['save']; code, no = put('red', old); self.assertEqual((code, no['error'], no['replaced']), (409, 'traded', False))
+        self.assertEqual(put('red', game('red', 'NEU', 9, 'PIDGEY'))[0], 200, 'a NEW GAME may take the place')
+        code, no = put('red', old); self.assertEqual((code, no.get('error'), no.get('replaced')), (409, 'traded', True), 'and the copy from before the trade still stays out'); self.assertEqual(have(), ['PIDGEY', 'KADABRA'])
+        self.assertEqual(put('red', traded)[0], 200, 'the game as it was after the trade may come back'); self.assertEqual(have(), ['HAUNTER', 'KADABRA'])
+
     def test_trading_live(self):
         mon = lambda sp: {'species': sp, 'level': 9, 'dv': {'atk': 1, 'def': 2, 'spd': 3, 'spc': 4}, 'moves': []}; offer = lambda sp: {'s': sp, 'l': 9, 'd': [1, 2, 3, 4]}
         class Player:

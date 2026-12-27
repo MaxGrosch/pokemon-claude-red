@@ -174,4 +174,26 @@ const wild = (sp, o) => { // a wild battle without a screen
   const F = G.font; for (const lang of ['ABLE', 'NOT ABLE', 'KNOWS IT']) for (const w of [lang, G.T(lang)]) ok(F.measureSmall(w) <= 62, w + ' fits the tag');
 }
 
+// ---- a game saved on the water goes on SURFing (the save itself doesn't say so)
+{
+  const run = n => { while (n--) E.tick(); }; // without drawing: this looks at some 400 places
+  const again = () => { G.saveGame(); const l = G.loadSave(); E.scenes.length = 0; E.tasks.length = 0; G.scriptRunning = 0; G.startGame(l); run(6); }, music = G.music, heard = [], actorAt = G.Overworld.prototype.actorAt;
+  const at = () => [G.ow.map.name, G.ow.player.x, G.ow.player.y].join(), m0 = (x, y) => G.ow.map.isWater(x, y) && G.ow.map.passable(x, y), STEP = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }; let wet = 0, dry = 0, kinds = 0;
+  G.music = t => { heard.push(t); if (music) music(t); }; G.Overworld.prototype.actorAt = () => null; // people wander about and would be in the way now and then
+  for (const name of Object.keys(G.MAPDATA.maps)) {
+    const m = G.maps.getMap(name), water = [], land = [];
+    for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) if (m.warpAt(x, y) < 0) (m.isWater(x, y) && !m.passable(x, y) ? water : m.passable(x, y) ? land : []).push([x, y]);
+    if (!water.length) continue; kinds++;
+    for (const [list, swims] of [[water, true], [land, false]]) for (const f of [.1, .5, .9]) {
+      const c = list[Math.floor(list.length * f)]; if (!c) continue; const [x, y] = c; fresh(name, x, y); if (G.scriptRunning || at() !== [name, x, y].join()) continue; // a scene or a current took over
+      G.ow.surfing = swims; const ways = Object.keys(STEP).filter(d => G.ow.canMove(G.ow.player, d).ok); heard.length = 0; again(); if (G.scriptRunning || at() !== [name, x, y].join()) continue;
+      swims ? wet++ : dry++; eq([!!G.ow.surfing, Object.keys(STEP).filter(d => G.ow.canMove(G.ow.player, d).ok)], [swims, ways], `${name} ${x},${y} after loading`); eq(heard[heard.length - 1] === 'surf', swims, `${name} ${x},${y}: music`);
+      if (swims && ways.length) { const was = at(); G.input.injected[ways[0]] = true; run(24); G.input.injected[ways[0]] = false; run(20); ok(at() !== was, `${name} ${x},${y}: swims on`); }
+    }
+  }
+  ok(kinds > 20 && wet > 50 && dry > 40, `enough places: ${kinds} maps, ${wet} in the water, ${dry} on land`); G.music = music; G.Overworld.prototype.actorAt = actorAt;
+  fresh('VermilionDock', 14, 1); again(); eq([m0(14, 1), at(), !!G.ow.surfing], [true, 'VermilionDock,14,1', false], 'the gangway to the S.S.ANNE is water you can walk on: no SURFing there');
+  fresh('Route20', 0, 0); const m = G.maps.getMap('Route20'); for (let y = 2, hit = false; y < m.h && !hit; y++) for (let x = 6; x < m.w - 6 && !hit; x++) if (m.isWater(x, y)) { G.ow.load('Route20', x, y, 'left'); again(); shot('surf-loaded'); hit = true; }
+}
+
 console.log(`${count} checks, ${bad} failed`); process.exit(bad ? 1 : 0);
