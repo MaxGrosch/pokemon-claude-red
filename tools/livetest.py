@@ -83,6 +83,20 @@ class Alone(unittest.TestCase):
         self.assertEqual([live.same_site(h) for h in ({}, {'Origin': 'http://a:1', 'Host': 'A:1'}, {'Origin': 'http://evil', 'Host': 'a:1'}, {'Origin': 'null', 'Host': 'a'}, {'Origin': 'http://a:2', 'Host': 'a:1'})], [True, True, False, False, False])
 
 
+    def test_heartbeat(self):
+        """pings go out on time however much there is to tell"""
+        class Door: pass
+        for busy in (False, True):
+            here, there = socket.socketpair(); door = Door(); door.connection, door.rfile, door.wfile = here, here.makefile('rb'), here.makefile('wb', 0); was, live.PING = live.PING, .3
+            try:
+                hello = json.dumps({'t': 'watch', 'v': 1}).encode(); there.sendall(bytes([0x81, 0x80 | len(hello), 0, 0, 0, 0]) + hello); threading.Thread(target=self.live.serve, args=(door, 'x'), daemon=True).start()
+                end = time.time() + 1.4
+                while time.time() < end: busy and self.live.changed(); time.sleep(.05)
+                got = there.recv(1 << 16); self.assertIn(got.count(b'\x89\x00'), (2, 3, 4), busy); self.assertIn(b'\x81\x02[]', got) if not busy else None
+            finally: live.PING = was; there.close(); time.sleep(.4)
+            self.assertEqual(self.live.clients, [])
+
+
 class WS:
     """a browser's end of a WebSocket"""
     def __init__(self, port, hello, origin=True, host='127.0.0.1'):

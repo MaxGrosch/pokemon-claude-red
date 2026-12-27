@@ -137,6 +137,7 @@
       G.engine.push(new ShareScene(a));
     }
   };
+  G.shareToast = () => !!toast || toasts.length > 0; // other notices wait for it (src/game/live.js)
   function trophy(s, x, y) {
     const R = ['.######.', '########', '#.####.#', '#.####.#', '.######.', '..####..', '...##...', '..####..', '.######.'];
     R.forEach((r, j) => { for (let i = 0; i < 8; i++) if (r[i] === '#') s.pset(x + i, y + j, j < 2 ? hex('#fff0a0') : i < 3 ? hex('#f8d048') : hex('#d8a020')); });

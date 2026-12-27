@@ -107,7 +107,8 @@
     const ed = title(t.edition); actor.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[G.ow.player.dir];
     if (!(yield* G.ask(G.T('This is you: {0} from the {1}! Trade a POKéMON?', t.name, ed)))) return;
     if (!t.party.some(m => !m.isEgg)) { yield* say(G.T('There are only EGGs in that party.')); return; }
-    if (t.opened && !(yield* G.ask(G.T('The {0} was opened at {1} and not saved since. If it is still running somewhere, what was played there will be lost. Trade anyway?', ed, clock(t.opened))))) return;
+    if (t.running && !(yield* G.ask(G.T('The {0} is running on another device right now. What was played there since the last SAVE will be lost. Trade anyway?', ed)))) return;
+    if (!t.running && t.opened && !(yield* G.ask(G.T('The {0} was opened at {1} and not saved since. If it is still running somewhere, what was played there will be lost. Trade anyway?', ed, clock(t.opened))))) return;
     const pick = yield* SI.pickTeam(1, G.T('Trade which POKéMON?')); if (!pick) return;
     const j = yield* G.partyScreen({ party: t.party, msg: G.T('Trade for which one?'), pick: function* () { return true; } }); if (j < 0) return;
     const mine = pick[0], theirs = t.party[j], line = m => m.name + ' ' + G.T('Lv{0}', m.level);

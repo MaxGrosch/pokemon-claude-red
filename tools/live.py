@@ -16,6 +16,7 @@ import lounge
 
 VERSION = 1             # bump when old pages could no longer make sense of the messages; they then go quiet until reloaded
 MOST, PER_IP = 40, 8    # connections
+PING = 20               # a silent connection is taken for dead after 50 s, on either side
 LINGER = 15             # seconds somebody stays on the list after a dropped connection: a hiccup of the WLAN isn't leaving
 NEWS_AT_ONCE = 30
 PER_HOUR = 300          # new achievements one account can report
@@ -162,7 +163,7 @@ class Live:
             if new: self._tell('news')
 
     # ---------------- one connection: this thread reads, a second one writes
-    def next(self, c, waited=20):
+    def next(self, c, waited=PING):
         """what to send to c now: a list of messages, [] after `waited` quiet seconds, None when it's over"""
         with self.lock:
             if not (c.replies or c.who or c.news or c.board or c.closed): c.wake.wait(waited)
@@ -179,7 +180,7 @@ class Live:
     def serve(self, handler, ip):
         """runs on the request's own thread, after the handshake"""
         sock, rfile, wfile = handler.connection, handler.rfile, handler.wfile
-        sock.settimeout(50)  # pings go out every 20 s and browsers answer them, so a silent socket is a dead one
+        sock.settimeout(50)  # browsers answer the pings, so a silent socket is a dead one
         first = lounge.ws_read(rfile)
         try: hello = json.loads(first[1]) if first and first[0] == 1 else None
         except (ValueError, RecursionError): hello = None
@@ -187,11 +188,15 @@ class Live:
         c = Client(self.lock, ip); why = self.join(c, hello)
         if why: wfile.write(lounge.ws_frame(json.dumps([{'t': 'error', 'why': why}]).encode())); return
         def writer():
+            ping = time.monotonic() + PING
             try:
                 while True:
-                    batch = self.next(c)
+                    batch = self.next(c, max(0, ping - time.monotonic()))
                     if batch is None: break
-                    wfile.write(lounge.ws_frame(json.dumps(batch).encode()) if batch else lounge.ws_frame(b'', 9))
+                    # also when there's a lot to tell: a scoreboard says nothing by itself. Scripts never see a ping, so they get an empty list
+                    due = time.monotonic() >= ping
+                    if due: ping = time.monotonic() + PING; wfile.write(lounge.ws_frame(b'', 9))
+                    if batch or due: wfile.write(lounge.ws_frame(json.dumps(batch).encode()))
                     if batch: time.sleep(.25)  # whatever happens meanwhile goes out together
             except (OSError, ValueError): pass  # gone, or too slow: it catches up when it comes back
             finally:

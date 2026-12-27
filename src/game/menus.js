@@ -112,12 +112,13 @@
     ['DAY/NIGHT', O => onOff(O.dayNight !== false), O => { O.dayNight = O.dayNight === false; }],
     ['FOLLOWER', O => onOff(O.follower !== false), O => { O.follower = O.follower === false; }], // the lead POKéMON walking behind you (src/game/follower.js)
   ];
+  const NEWS = ['NEWS', O => onOff(O.news !== false), O => { O.news = O.news === false; }]; // what the family achieves (src/game/live.js)
   G.optionsMenu = function* () {
-    const O = G.state.options; let r = 0;
+    const O = G.state.options, rows = G.live.family ? [...OPTIONS, NEWS] : OPTIONS; let r = 0;
     for (;;) {
-      r = yield* G.choose(OPTIONS.map(([name, now]) => name + ': ' + now(O)).concat('CONTROLS', 'CANCEL'), { x: 120, y: 30, w: 190, sel: r });
-      if (OPTIONS[r]) OPTIONS[r][2](O);
-      else if (r === OPTIONS.length) yield* G.controlsMenu(); // keys and touch pad (src/game/controls.js)
+      r = yield* G.choose(rows.map(([name, now]) => name + ': ' + now(O)).concat('CONTROLS', 'CANCEL'), { x: 120, y: G.live.family ? 12 : 30, w: 190, sel: r });
+      if (rows[r]) rows[r][2](O);
+      else if (r === rows.length) yield* G.controlsMenu(); // keys and touch pad (src/game/controls.js)
       else return;
     }
   };
