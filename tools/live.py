@@ -76,7 +76,8 @@ class Live:
 
     # ---------------- what the rest of the server asks and says. Never call these with the database lock held
     def playing(self, account, edition):
-        with self.lock: return any(c.player == (account, edition) for c in self.clients)
+        """also for a moment after the connection dropped: the game is most likely still running"""
+        with self.lock: return self._connected((account, edition)) or self.clock() - self.left.get((account, edition), (None, -LINGER))[1] < LINGER
     def changed(self):
         """a save was written: scoreboards fetch the ranking again"""
         with self.lock:
@@ -84,6 +85,7 @@ class Live:
                 if c.watch: c.board = True; c.wake.notify_all()
 
     # ---------------- who is there
+    def _connected(self, player): return any(c.player == player for c in self.clients)
     def _entry(self, c): return {'who': c.account, 'name': c.name, 'edition': c.edition, 'look': c.look, **c.at}
     def who(self):
         """one entry per player and edition: the newest connection counts"""
@@ -128,7 +130,7 @@ class Live:
             if c not in self.clients: return
             self.clients.remove(c)
             if c.watch: return
-            if not bye and not self.playing(*c.player): self.left[c.player] = (self._entry(c), self.clock())
+            if not bye and not self._connected(c.player): self.left[c.player] = (self._entry(c), self.clock())
             self._tell('who')
 
     # ---------------- messages from a game

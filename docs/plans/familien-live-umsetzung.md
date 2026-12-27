@@ -2,7 +2,14 @@
 
 **Zielgruppe:** Coding Agent · **Basis:** `d9ddfd0` (`main`)
 **Konzept und Regeln R1–R11:** [`familien-live.md`](familien-live.md). Bei Widerspruch gilt dieses Dokument.
-**Status:** geplant, wartet auf Freigabe
+**Status:** Schritte 1 bis 9 umgesetzt (Teil A auf `feature/familien-live`). Teil B wartet auf Freigabe
+
+**Abweichungen in Teil A**
+- `GET /api/twin` meldet `running` als eigenes Feld statt über `opened`. So kann das Spiel „läuft gerade“ und „wurde um … geöffnet“ unterscheiden.
+- Der Sieg gegen den Champ wird nur als Eintrag in die Ruhmeshalle gemeldet, der unmittelbar folgt. Ein Zusammenfassen nach Zeit entfällt.
+- Zum Ping schickt der Server eine leere Liste: Skripte sehen Pings nicht und merken sonst erst nach Minuten, dass das WLAN weg ist.
+- Die TV-Tafel zeigt weder stärkstes Pokémon noch Speicherzeit, damit Namen und Orte Platz haben. Auf Handy und Tablet stehen beide.
+- Der Dauerlauf dauerte 50 s mit 8.453 Nachrichten statt 10 min Spielzeit.
 
 ## 1. Kritische Prüfung des Konzepts
 

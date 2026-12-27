@@ -56,6 +56,14 @@ Im START-Menü unter `EXTRAS`: `ATTACKE ERINNERN`, `EP-TEILER` und `TEMPO ×2`.
 
 `POKéMON ERHALTEN` und `ITEM ERHALTEN` sind bis auf Weiteres abgeschaltet. Bereits Erhaltenes bleibt in den Spielständen. Zum Einschalten in `src/game/extras.js` `giveaways: false` auf `true` setzen, den Server neu starten und das Spiel auf allen Geräten neu laden.
 
+## Wer spielt wo, und was gibt es Neues?
+
+- **Neuigkeiten:** Oben im Bild steht kurz, was die anderen gerade geschafft haben: Orden, TOP VIER, Champ, jede neue Pokémon-Art. Das erscheint nur beim Laufen, nie im Kampf oder während eines Textes. Mehrere Fänge werden zusammengefasst.
+- **Abschalten:** START → `OPTION` → `NEWS: AUS`. Das gilt nur für dich, die anderen lesen deine Erfolge weiterhin.
+- **Karte:** START → `EXTRAS` → `FAMILIE` zeigt, wer gerade wo ist. A wechselt zu den letzten 20 Neuigkeiten. Blasse Figuren sind kurz weg (anderer Tab, Handy gesperrt).
+- Dafür muss man angemeldet sein. In deiner Spielwelt tauchen die anderen nicht auf: Dort liegen Felsen und Bäume anders als bei ihnen.
+- Fällt das WLAN aus, läuft das Spiel weiter. Erfolge der letzten 24 Stunden werden nachgemeldet.
+
 ## Tauschen
 
 **Mit dir selbst, zwischen Rot und Blau**
@@ -67,6 +75,7 @@ Dein neues Pokémon entwickelt sich sofort. Das andere liegt im Team der anderen
 
 **Mit anderen:** wie bisher in der SOCIAL ZONE ansprechen und `TAUSCH` wählen. Beide müssen angemeldet sein.
 
+- Läuft deine andere Edition gerade auf einem anderen Gerät, warnt das Spiel vor dem Tausch. Dort zuerst `SICHERN`.
 - Ein Tausch sichert dein Spiel. Der Server ändert beide Spielstände gemeinsam oder gar nicht.
 - Pokémon wandern unverändert, mit EP, KP und AP. Geheilt werden sie nicht. Eier lassen sich nicht tauschen.
 - Hat ein anderes Gerät noch einen Stand von vor dem Tausch, kann es ihn nicht mehr sichern. Dann im Titelmenü auf den Spielernamen und `SPIELSTAND LADEN` gehen. Was auf dem Gerät seit dem Tausch gespielt wurde, ist verloren.
@@ -123,9 +132,13 @@ Im Titel- oder START-Menü `OPTION` → `STEUERUNG`:
 
 Die Einstellungen gehören zum Account und werden sofort gespeichert, unabhängig von SICHERN. Andere Geräte übernehmen sie beim Laden der Seite oder beim Login. Ohne Verbindung merkt sich das Gerät die Änderung und sendet sie später; es gilt die zuletzt gesendete.
 
-## Bestenliste
+## Bestenliste auf dem Fernseher
 
-`http://<Adresse>:8784/scoreboard` zeigt allen im WLAN **ohne Login** Orden, Pokédex, stärkstes Pokémon und Spielzeit. Der Link steht auch im Titelmenü. Die Seite aktualisiert sich alle 10 Sekunden, passend für ein Tablet oder den Fernseher.
+`http://<Adresse>:8784/scoreboard` zeigt allen im WLAN **ohne Login** links die Bestenliste, rechts die Karte mit allen, die gerade spielen, und darunter die Neuigkeiten. Der Link steht auch im Titelmenü. Handy und Tablet zeigen dasselbe untereinander, dazu das stärkste Pokémon.
+
+- **Am besten:** Laptop per HDMI anschließen und F11 drücken. Der Browser des Fernsehers geht meist auch. Den Bildschirmschoner am Gerät ausschalten, die Seite kann das ohne HTTPS nicht.
+- **Oben rechts steht, wie aktuell das Bild ist:** `Live` (Änderungen erscheinen sofort), `Alle 10 s` (ohne Live-Verbindung) oder `Server weg` (Bild wird grau, unten steht die Uhrzeit des Stands).
+- Ab 11 Zeilen blättert die Liste alle 12 Sekunden.
 
 - Wer beide Editionen spielt, hat zwei Zeilen: ROT und BLAU.
 - Es zählt der letzte mit SICHERN gespeicherte Stand **im Account**.

@@ -42,8 +42,8 @@ class Alone(unittest.TestCase):
     def test_devices(self):
         a, phone = self.join(), self.join(ip='b', at={'map': 'Route3', 'out': 'Route3'}); self.assertEqual(self.people(), [('Anna', 'red', 'Route3')], 'one game, two devices: the newer one')
         blue = self.join(1, 'blue'); self.assertEqual(len(self.people()), 2); self.assertTrue(self.live.playing(1, 'blue')); self.live.leave(blue, bye=True); self.assertEqual(len(self.people()), 1, 'said goodbye: gone at once'); self.assertFalse(self.live.playing(1, 'blue'))
-        self.live.leave(phone); self.assertEqual(self.people(), [('Anna', 'red', 'PalletTown')]); self.live.leave(a); self.live.leave(a); self.assertFalse(self.live.playing(1, 'red'))
-        self.now += 14; self.assertEqual(len(self.people()), 1, 'a dropped connection lingers'); tv = self.board(); self.got(tv); self.now += 1; self.assertEqual(self.people(), []); time.sleep(1.2); self.assertEqual(self.got(tv, 'who')['l'], [], 'and everyone is told')
+        self.live.leave(phone); self.assertEqual(self.people(), [('Anna', 'red', 'PalletTown')]); self.live.leave(a); self.live.leave(a)
+        self.now += 14; self.assertTrue(self.live.playing(1, 'red'), 'the game may well be running'); self.assertEqual(len(self.people()), 1, 'a dropped connection lingers'); tv = self.board(); self.got(tv); self.now += 1; self.assertEqual(self.people(), []); self.assertFalse(self.live.playing(1, 'red')); time.sleep(1.2); self.assertEqual(self.got(tv, 'who')['l'], [], 'and everyone is told')
         self.join(); self.live.leave(self.live.clients[-1]); self.join(); self.assertEqual(len(self.people()), 1); self.assertEqual(self.live.left, {})
 
     def test_news(self):
